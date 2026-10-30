@@ -10,6 +10,8 @@ import {readSessionPoint,subscribeSessionPoint,type SessionPoint} from "../_lib/
 import { localizeOrganizationName, localizeServiceName, useZhaoXiLocale } from "@zhaoxi/i18n";
 import { useZhaoXiCart } from "@zhaoxi/cart";
 import { getCached, isCachedFresh, setCached } from "../_lib/client-cache";
+import { loadModuleServices, moduleServicesKey, MODULE_SERVICES_TTL_MS } from "../_lib/service-catalog";
+import { thumbnailSrc } from "../_lib/image";
 import styles from "../services.module.css";
 
 type Service = {
@@ -55,9 +57,9 @@ export default function ServiceBrowser({ moduleCode }: { moduleCode: string }) {
   const { locale } = useZhaoXiLocale();
   const t = ui[locale];
   const { add, count } = useZhaoXiCart();
-  const [sessionPoint,setSessionPoint]=useState<SessionPoint|null>(null);
-  const locationKey=sessionPoint?`${sessionPoint.latitude.toFixed(4)}_${sessionPoint.longitude.toFixed(4)}`:"no-location";
-  const cacheKey = `service_browser_${moduleCode}_${locale}_${locationKey}`;
+  // Read the saved location synchronously so the first request already uses it (no second fetch).
+  const [sessionPoint,setSessionPoint]=useState<SessionPoint|null>(()=>readSessionPoint());
+  const cacheKey = moduleServicesKey(moduleCode, locale, sessionPoint);
   const initialCached = getCached<Service[]>(cacheKey);
   const [items, setItems] = useState<Service[]>(() => initialCached || []);
   const [status, setStatus] = useState<"loading" | "ready" | "error">(() => initialCached && initialCached.length > 0 ? "ready" : "loading");
@@ -67,24 +69,16 @@ export default function ServiceBrowser({ moduleCode }: { moduleCode: string }) {
   const [restaurantStatuses,setRestaurantStatuses]=useState<Record<string,RestaurantStatus>>(() => getCached<Record<string,RestaurantStatus>>(`restaurant_statuses_${moduleCode}`) || {});
   const [foodPricing,setFoodPricing]=useState<Record<string,FoodPrice>>({});
 
-  useEffect(()=>{setSessionPoint(readSessionPoint());return subscribeSessionPoint(setSessionPoint)},[]);
+  useEffect(()=>subscribeSessionPoint(setSessionPoint),[]);
 
   useEffect(() => {
     let cancelled = false;
     const load = (showLoading = false) => {
       if (showLoading && (!initialCached || initialCached.length === 0)) setStatus("loading");
-      const locationParams=new URLSearchParams({module:moduleCode,locale,limit:"100"});
-      if(sessionPoint){locationParams.set("lat",String(sessionPoint.latitude));locationParams.set("lng",String(sessionPoint.longitude))}
-      fetch(`/api/customer-nearby-services?${locationParams}`, {
-        cache: "no-store",
-        headers: { "cache-control": "no-cache" },
-      })
-        .then((response) => response.json())
-        .then((payload) => {
+      loadModuleServices<Service>(moduleCode, locale, sessionPoint)
+        .then((nextItems) => {
           if (cancelled) return;
-          const nextItems=Array.isArray(payload?.data)?payload.data:[];
           setItems(nextItems);
-          setCached(cacheKey, nextItems);
           if(moduleCode==="food"){
             const ids=Array.from(new Set(nextItems.map((x:Service)=>x.organizationId).filter(Boolean))) as string[];
             if(ids.length)fetch(`/api/restaurant-status?ids=${encodeURIComponent(ids.join(","))}`,{cache:"no-store"}).then(r=>r.json()).then(j=>{
@@ -101,8 +95,8 @@ export default function ServiceBrowser({ moduleCode }: { moduleCode: string }) {
           if (!cancelled && (!initialCached || initialCached.length === 0)) setStatus("error");
         });
     };
-    if (!isCachedFresh(cacheKey)) load(false);
-    const onFocus = () => { if (!isCachedFresh(cacheKey)) load(false); };
+    if (!isCachedFresh(cacheKey, MODULE_SERVICES_TTL_MS)) load(false);
+    const onFocus = () => { if (!isCachedFresh(cacheKey, MODULE_SERVICES_TTL_MS)) load(false); };
     window.addEventListener("focus", onFocus);
     return () => {
       cancelled = true;
@@ -178,7 +172,7 @@ export default function ServiceBrowser({ moduleCode }: { moduleCode: string }) {
 
   const isFood=moduleCode==="food";const currentMeta=(moduleMeta[locale]||moduleMeta["en-US"])[moduleCode]||{title:t.services};
 
-  if(!isFood){return <main className={styles.shell}><header className={styles.header}><div className={styles.foodHeaderBar}><Link href="/" className={styles.backButton}>‹ <span>{t.back}</span></Link><div className={styles.headerTitle}><span><CustomerServiceIcon serviceId={moduleCode} size={40}/></span><div><b>{currentMeta.title}</b><small>{filtered.length} {t.results}</small></div></div></div></header><section className={styles.body}><div className={styles.locationWrap}><CustomerLocationBar banner/></div><label className={styles.search}><CustomerIcon name="search"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t.serviceSearch}/></label>{status==="loading"&&<State text={t.loading}/>} {status==="error"&&<State text={t.error}/>} {status==="ready"&&!filtered.length&&<State text={t.empty}/>}<div className={styles.genericServiceList}>{filtered.map(item=>{const image=String(item.metadata?.imageUrl||"");return <Link href={`/service/${item.id}`} key={item.id} className={styles.genericServiceCard}>{image?<img src={image} alt=""/>:<span><CustomerServiceIcon serviceId={moduleCode} size={44}/></span>}<div><b>{localizeServiceName(locale, item.name || item.code)}</b><p>{item.summary}</p><small>{localizeOrganizationName(locale,item.organizationCode,item.organizationName,item.organizationMetadata)}</small>{item.distanceKm!==null&&item.distanceKm!==undefined&&<em className={styles.distanceBadge}>⌖ {item.distanceKm.toFixed(1)} km</em>}{Number(item.priceFrom||0)>0&&<strong>{money(Number(item.priceFrom),item.currency)}</strong>}</div><i>›</i></Link>})}</div></section><MiniTabBar/></main>}
+  if(!isFood){return <main className={styles.shell}><header className={styles.header}><div className={styles.foodHeaderBar}><Link href="/" className={styles.backButton}>‹ <span>{t.back}</span></Link><div className={styles.headerTitle}><span><CustomerServiceIcon serviceId={moduleCode} size={40}/></span><div><b>{currentMeta.title}</b><small>{filtered.length} {t.results}</small></div></div></div></header><section className={styles.body}><div className={styles.locationWrap}><CustomerLocationBar banner/></div><label className={styles.search}><CustomerIcon name="search"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t.serviceSearch}/></label>{status==="loading"&&<State text={t.loading}/>} {status==="error"&&<State text={t.error}/>} {status==="ready"&&!filtered.length&&<State text={t.empty}/>}<div className={styles.genericServiceList}>{filtered.map(item=>{const image=thumbnailSrc(String(item.metadata?.imageUrl||""),64);return <Link href={`/service/${item.id}`} key={item.id} className={styles.genericServiceCard}>{image?<img src={image} alt=""/>:<span><CustomerServiceIcon serviceId={moduleCode} size={44}/></span>}<div><b>{localizeServiceName(locale, item.name || item.code)}</b><p>{item.summary}</p><small>{localizeOrganizationName(locale,item.organizationCode,item.organizationName,item.organizationMetadata)}</small>{item.distanceKm!==null&&item.distanceKm!==undefined&&<em className={styles.distanceBadge}>⌖ {item.distanceKm.toFixed(1)} km</em>}{Number(item.priceFrom||0)>0&&<strong>{money(Number(item.priceFrom),item.currency)}</strong>}</div><i>›</i></Link>})}</div></section><MiniTabBar/></main>}
 
   return (
     <main className={styles.shell}>
@@ -237,7 +231,7 @@ export default function ServiceBrowser({ moduleCode }: { moduleCode: string }) {
                     return (
                       <article className={styles.menuItem} key={item.id} style={{ opacity: available ? 1 : 0.58 }}>
                         <Link href={available ? `/service/${item.id}` : "#"} onClick={(event) => { if (!available) event.preventDefault(); }} className={styles.menuMain}>
-                          {image ? <img src={image} alt={localizeServiceName(locale, item.name || item.code)} className={styles.menuImage} style={{ objectFit: "cover" }} /> : <div className={styles.menuImage}><CustomerServiceIcon serviceId="food" size={40}/></div>}
+                          {image ? <img src={thumbnailSrc(image, 96)} alt={localizeServiceName(locale, item.name || item.code)} className={styles.menuImage} style={{ objectFit: "cover" }} /> : <div className={styles.menuImage}><CustomerServiceIcon serviceId="food" size={40}/></div>}
                           <div><h3>{localizeServiceName(locale, item.name || item.code)}</h3><p>{item.summary}</p><strong>{unitPrice ? money(unitPrice, item.currency) : ""}</strong>{priceInfo?.promoActive&&<><small style={{marginLeft:6,textDecoration:"line-through",color:"#94a3b8"}}>{money(baseUnitPrice,item.currency)}</small><em style={{display:"inline-block",marginTop:4,padding:"3px 6px",borderRadius:999,background:"#fff7ed",color:"#c2410c",fontSize:8,fontStyle:"normal",fontWeight:850}}>{priceInfo.promotionLabel||t.promo}</em></>}{!available && <small style={{ display: "block", color: "#dc2626", fontWeight: 900, marginTop: 4 }}>{priceInfo?.scheduledAvailable===false?t.scheduledOff:t.soldOut}</small>}</div>
                         </Link>
                         <div className={styles.menuBottom}>

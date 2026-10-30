@@ -11,8 +11,10 @@ import PersonalizedHomeFeed from "./PersonalizedHomeFeed";
 import { CustomerShell } from "./CustomerShell";
 import { CustomerIcon } from "./CustomerIcon";
 import { CustomerServiceIcon } from "./CustomerServiceIcon";
-import { getCustomerServicePresentation } from "./customer-service-presentation";
+import { getCustomerServiceHref, getCustomerServicePresentation } from "./customer-service-presentation";
 import { useClientSWR } from "../_lib/client-cache";
+import { thumbnailSrc } from "../_lib/image";
+import { modulePrefetchProps } from "../_lib/service-catalog";
 import styles from "../hub.module.css";
 
 type ApiModule = { code?: string; name?: string; description?: string; icon?: string; route?: string };
@@ -35,14 +37,14 @@ const copy = {
 
 export default function CustomerHome(){
   const {locale}=useZhaoXiLocale();const session=useZhaoXiSession();const t=copy[locale];
-  const [recommendations,setRecommendations]=useState<PersonalizedRecommendation[]>([]);const[personalized,setPersonalized]=useState(false);const [offset,setOffset]=useState(0);const carouselRef=useRef<HTMLElement|null>(null);
+  const [offset,setOffset]=useState(0);const carouselRef=useRef<HTMLElement|null>(null);
   const[bannerEffect,setBannerEffect]=useState(0);
 
   const { data: uiConfigData } = useClientSWR<any>("customer_ui_config", async () => {
     const r = await fetch("/api/customer-ui-config", { cache: "no-store" });
     const j = await r.json();
     return j?.ok && j.data ? j.data : null;
-  }, { ttlMs: 300000 });
+  }, { ttlMs: 300000, persist: "local" });
   const uiConfig = uiConfigData;
 
   const fetchModules = useCallback(async (): Promise<ApiModule[]> => {
@@ -54,14 +56,18 @@ export default function CustomerHome(){
       return [];
     }
   }, [locale]);
-  const { data: apiModulesData } = useClientSWR<ApiModule[]>(`platform_modules_${locale}`, fetchModules, { ttlMs: 300000 });
+  const { data: apiModulesData } = useClientSWR<ApiModule[]>(`platform_modules_${locale}`, fetchModules, { ttlMs: 300000, persist: "local" });
   const apiModules = apiModulesData || [];
 
-  useEffect(()=>{
-    let alive=true;
-    fetch(`/api/customer-recommendations?locale=${encodeURIComponent(locale)}&limit=12&offset=${offset}`,{cache:"no-store"}).then(r=>r.json()).then(d=>{if(alive){setRecommendations(Array.isArray(d?.data)?d.data:[]);setPersonalized(Boolean(d?.personalized))}}).catch(()=>{if(alive){setRecommendations([]);setPersonalized(false)}});
-    return()=>{alive=false};
-  },[locale,offset]);
+  // Recommendations are slow to compute upstream: render the last result immediately and refresh in the background.
+  const fetchRecommendations = useCallback(async () => {
+    const r = await fetch(`/api/customer-recommendations?locale=${encodeURIComponent(locale)}&limit=12&offset=${offset}`, { cache: "no-store" });
+    const d = await r.json();
+    return { items: (Array.isArray(d?.data) ? d.data : []) as PersonalizedRecommendation[], personalized: Boolean(d?.personalized) };
+  }, [locale, offset]);
+  const { data: recommendationData } = useClientSWR(`customer_recommendations_${locale}_${offset}`, fetchRecommendations, { ttlMs: 120000, persist: "local", keepPreviousData: true });
+  const recommendations = recommendationData?.items || [];
+  const personalized = Boolean(recommendationData?.personalized);
 
   useEffect(()=>{const delay=Math.max(30000,Number(uiConfig?.recommendationCycleSeconds||60)*1000);const timer=window.setInterval(()=>setOffset(current=>(current+3)%12),delay);return()=>window.clearInterval(timer)},[uiConfig?.recommendationCycleSeconds]);
   useEffect(()=>{const timer=window.setInterval(()=>setBannerEffect(v=>(v+1)%landmarkSlides.length),WELCOME_SLIDE_INTERVAL_MS);return()=>window.clearInterval(timer)},[]);
@@ -73,7 +79,7 @@ export default function CustomerHome(){
   
   const modules=useMemo(()=>{
     const raw = apiModules.length
-      ? apiModules.map((item,index)=>{const fallback=serviceModules[index];const code=item.code||fallback?.id||`module-${index}`;return{code,name:item.name||(locale==="vi-VN"?fallback?.vi:fallback?.zh)||code,href:item.route||`/services/${code}`}})
+      ? apiModules.map((item,index)=>{const fallback=serviceModules[index];const code=item.code||fallback?.id||`module-${index}`;return{code,name:item.name||(locale==="vi-VN"?fallback?.vi:fallback?.zh)||code,href:getCustomerServiceHref(code,item.route||`/services/${code}`)}})
       : serviceModules.map(item=>({code:item.id,name:locale==="vi-VN"?item.vi:item.zh,href:item.customerHref}));
     return raw.slice(0, 8);
   },[apiModules,locale]);
@@ -96,10 +102,10 @@ export default function CustomerHome(){
         </Link>
       </div>
       <div className={styles.sectionRow}><h2>{t.module}</h2><Link href="/services">{t.more} ›</Link></div>
-      <section className={styles.serviceGrid}>{modules.map(item=>{const visual=getCustomerServicePresentation(item.code);return <Link href={item.href||"/"} key={item.code} className={item.code==="emergency"?styles.emergencyModule:styles.serviceItem} style={{"--service-accent":visual.accent,"--service-tint":visual.tint} as React.CSSProperties}><span><CustomerServiceIcon serviceId={item.code}/></span><b>{item.name}</b></Link>})}</section>
+      <section className={styles.serviceGrid}>{modules.map(item=>{const visual=getCustomerServicePresentation(item.code);return <Link href={item.href||"/"} key={item.code} {...modulePrefetchProps(item.href,locale)} className={item.code==="emergency"?styles.emergencyModule:styles.serviceItem} style={{"--service-accent":visual.accent,"--service-tint":visual.tint} as React.CSSProperties}><span><CustomerServiceIcon serviceId={item.code}/></span><b>{item.name}</b></Link>})}</section>
       <PersonalizedHomeFeed/>
       <div className={styles.sectionRow}><h2>{t.recommend}</h2><Link href="/discover">{t.more} ›</Link></div>
-      <section className={styles.recommendCarousel} ref={carouselRef}>{recommendations.slice(0,6).map(item=>{const price=formatMarketplacePrice(item.priceFrom,item.currency||"VND",locale);const meta=personalized?reason(item):item.kind==="module_fallback"?t.available:item.isNew?t.newPartner:item.usageCount>0?t.popular:(item.organizationName||t.available);return <Link href={item.href} className={styles.recommendCard} key={`${item.kind}-${item.id}`}><div className={styles.recommendImage} style={{backgroundImage:`url(${item.imageUrl||marketplaceFallbackImage(item.imageKey)})`}}><span className={styles.recommendBadge}><CustomerServiceIcon serviceId={item.moduleCode} size={22}/></span></div><b>{item.title}</b><span>{meta}</span>{price&&<strong>{price}</strong>}</Link>})}</section>
+      <section className={styles.recommendCarousel} ref={carouselRef}>{recommendations.slice(0,6).map(item=>{const price=formatMarketplacePrice(item.priceFrom,item.currency||"VND",locale);const meta=personalized?reason(item):item.kind==="module_fallback"?t.available:item.isNew?t.newPartner:item.usageCount>0?t.popular:(item.organizationName||t.available);return <Link href={item.href} className={styles.recommendCard} key={`${item.kind}-${item.id}`}><div className={styles.recommendImage} style={{backgroundImage:`url(${thumbnailSrc(item.imageUrl,180)||marketplaceFallbackImage(item.imageKey)})`}}><span className={styles.recommendBadge}><CustomerServiceIcon serviceId={item.moduleCode} size={22}/></span></div><b>{item.title}</b><span>{meta}</span>{price&&<strong>{price}</strong>}</Link>})}</section>
       <Link className={styles.emergencyStrip} href="/khan-cap"><span><CustomerServiceIcon serviceId="emergency"/></span><div><b>{t.emergency}</b><small>{locale==="vi-VN"?"Bệnh viện, công an, cứu hộ, phiên dịch":locale==="en-US"?"Hospital, police, rescue, interpretation":locale==="zh-TW"?"醫院、公安、救援、中文翻譯":"医院、公安、救援、中文翻译"}</small></div><CustomerIcon name="chevron"/></Link>
       <footer className={styles.customerFooter}>{locale==="vi-VN"?"Nền tảng dịch vụ đời sống ZhaoXi tại Đà Nẵng":locale==="en-US"?"ZhaoXi life services in Da Nang":locale==="zh-TW"?"趙喜峴港生活服務平台":"赵喜岘港生活服务平台"}</footer>
     </section>

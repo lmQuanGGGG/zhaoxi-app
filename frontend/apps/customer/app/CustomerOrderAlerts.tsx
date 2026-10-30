@@ -4,6 +4,7 @@ import {useCallback,useEffect,useState} from "react";
 import {useZhaoXiLocale,statusLabels} from "@zhaoxi/i18n";
 import {useVisiblePolling} from "@zhaoxi/hooks";
 import {playCustomerOrderChime,registerAudioUnlock,type OrderStageType} from "./_lib/customer-audio";
+import {loadNotificationPreferences,type NotificationPreferences} from "./_lib/notification-preferences";
 type Alert={id:string;requestId:string;requestCode:string;status:string;note?:string;serviceName?:string;moduleName?:string;createdAt:string};
 const housingEvent=(x:Alert)=>String(x.note||"").startsWith("HOUSING_MESSAGE:")||String(x.note||"").startsWith("HOUSING_APPOINTMENT_REMINDER:");
 const travelEvent=(x:Alert)=>String(x.note||"").startsWith("TRAVEL_MESSAGE:")||String(x.note||"").startsWith("TRAVEL_DEPARTURE_REMINDER:")||String(x.note||"").startsWith("TRAVEL_BOOKING_");
@@ -46,9 +47,11 @@ export default function CustomerOrderAlerts(){
       const codes=JSON.parse(localStorage.getItem("zhaoxi-request-codes")||"[]")as string[];
       if(!codes.length)return;
       const dismissed=new Set<string>(JSON.parse(localStorage.getItem("zhaoxi-dismissed-alert-stages")||"[]"));
-      const r=await fetch(`/api/platform-notifications?audience=customer&codes=${encodeURIComponent(codes.join(','))}&locale=${locale}`,{cache:'no-store'});
+      const[r,pref]=await Promise.all([
+        fetch(`/api/platform-notifications?audience=customer&codes=${encodeURIComponent(codes.join(','))}&locale=${locale}`,{cache:'no-store'}),
+        loadNotificationPreferences().catch(():NotificationPreferences=>({})),
+      ]);
       const p=await r.json();
-      const pr=await fetch("/api/customer-notifications/preferences",{cache:"no-store"}).then(x=>x.json()).catch(()=>null),pref=pr?.data||pr?.ok&&pr.data||{};
       const list=(Array.isArray(p?.data)?p.data:[]) as Alert[];
       const allowedByPref=(x:Alert)=>paymentEvent(x)?pref.paymentEnabled!==false:housingEvent(x)?pref.housingEnabled!==false:travelEvent(x)?pref.travelEnabled!==false:pref.orderEnabled!==false;
       const next=list.find(x=>(allowed.has(x.status)||housingEvent(x)||travelEvent(x)||paymentEvent(x))&&allowedByPref(x)&&!dismissed.has(keyFor(x)));

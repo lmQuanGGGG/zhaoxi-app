@@ -5,6 +5,7 @@ import {useState} from "react";
 import {useZhaoXiCart} from "@zhaoxi/cart";
 import {useZhaoXiLocale} from "@zhaoxi/i18n";
 import MiniTabBar from "../_components/MiniTabBar";
+import { thumbnailSrc } from "../_lib/image";
 
 const copy={
 "zh-CN":{title:"购物车",empty:"购物车为空",emptyHint:"从餐厅选择商品后会显示在这里。",continue:"继续选餐",total:"商品金额",remove:"删除",checkout:"去确认订单",locked:"每家餐厅独立结算",restaurant:"餐厅",items:"件",clear:"清空此购物车",summary:"购物车汇总"},
@@ -36,7 +37,7 @@ export default function CartPage(){
           </header>
          <div style={{display:"grid",gap:8,marginTop:10}}>
           {group.items.map(item=><article key={item.serviceId} style={{display:"grid",gridTemplateColumns:"52px 1fr",gap:9,padding:"8px 0",borderTop:"1px solid #edf2ef"}}>
-            {item.imageUrl?<img src={item.imageUrl} alt={item.name} style={{width:52,height:52,objectFit:"cover",borderRadius:12}}/>:<div style={{width:52,height:52,borderRadius:12,background:"#eefaf3",display:"grid",placeItems:"center"}}>🍽️</div>}
+            {item.imageUrl?<img src={thumbnailSrc(item.imageUrl,52)} alt={item.name} style={{width:52,height:52,objectFit:"cover",borderRadius:12}}/>:<div style={{width:52,height:52,borderRadius:12,background:"#eefaf3",display:"grid",placeItems:"center"}}>🍽️</div>}
             <div style={{minWidth:0}}>
               <div style={{display:"flex",justifyContent:"space-between",gap:8}}><b style={{fontSize:12,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{item.name}</b><button type="button" onClick={()=>remove(item.serviceId,item.organizationId)} style={removeButton}>{t.remove}</button></div>
               <small style={{display:"block",color:"#64748b",marginTop:3}}>{item.unitPrice.toLocaleString("vi-VN")} {item.currency}</small>

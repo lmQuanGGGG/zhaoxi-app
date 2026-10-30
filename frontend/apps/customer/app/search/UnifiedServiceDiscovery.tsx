@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useZhaoXiLocale } from "@zhaoxi/i18n";
 import MiniTabBar from "../_components/MiniTabBar";
+import { thumbnailSrc } from "../_lib/image";
 import { CustomerServiceIcon } from "../_components/CustomerServiceIcon";
 import SavedSearchControls from "./SavedSearchControls";
 const C = {
@@ -171,7 +172,7 @@ export default function UnifiedServiceDiscovery() {
               style={card}
             >
               {x.imageUrl ? (
-                <img src={x.imageUrl} alt="" style={img} />
+                <img src={thumbnailSrc(x.imageUrl,96)} alt="" loading="lazy" style={img} />
               ) : (
                 <div style={placeholder}><CustomerServiceIcon serviceId={x.moduleCode} size={48} /></div>
               )}
