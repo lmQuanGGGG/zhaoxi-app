@@ -1,0 +1,19 @@
+{
+  "name": "@zhaoxi/store-signup",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Store sign-up model shared by partner web and the ZhaoXi Partner app: per-service questions, validation, notes round trip, copy.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./modules": "./src/modules.ts",
+    "./form": "./src/form.ts",
+    "./copy": "./src/copy.ts"
+  },
+  "scripts": {
+    "test": "tsx --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  }
+}
