@@ -10,6 +10,8 @@ import type { Point } from "../src/api/types";
 import { useDebounced } from "../src/hooks";
 import { useI18n } from "../src/i18n";
 import { formatAddress, getLocationState, locate, searchAddress, setManualLocation } from "../src/location";
+import { MapFallback } from "../src/components/MapFallback";
+import { NATIVE_MAP } from "../src/maps";
 import { colors, shadow } from "../src/theme";
 import { BackButton, Button, Glass, ZxIcon, haptic } from "../src/ui";
 
@@ -50,7 +52,8 @@ export default function LocationScreen() {
     return () => { alive = false; clearTimeout(timer); };
   }, [point.latitude, point.longitude]);
 
-  const moveTo = (next: Point) => map.current?.animateToRegion({ ...next, latitudeDelta: 0.008, longitudeDelta: 0.008 } satisfies Region, 450);
+  // Without a native map (Android build lacking a Maps key) the point is set directly instead of by panning.
+  const moveTo = (next: Point) => (NATIVE_MAP ? map.current?.animateToRegion({ ...next, latitudeDelta: 0.008, longitudeDelta: 0.008 } satisfies Region, 450) : setPoint(next));
 
   const useCurrent = async () => {
     haptic.tap();
@@ -68,7 +71,7 @@ export default function LocationScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: "#E9EEF0" }}>
       <StatusBar style="dark" />
-      <MapView
+      {NATIVE_MAP ? <MapView
         ref={map}
         style={StyleSheet.absoluteFill}
         initialRegion={{ ...start, latitudeDelta: 0.012, longitudeDelta: 0.012 }}
@@ -80,16 +83,16 @@ export default function LocationScreen() {
           lift.value = withSpring(0, { damping: 12 });
           setPoint({ latitude: region.latitude, longitude: region.longitude });
         }}
-      />
+      /> : <View style={[StyleSheet.absoluteFill, { justifyContent: "center", padding: 24 }]}><MapFallback point={point} label={label} height={180} /></View>}
 
       {/* Fixed centre pin: the map moves underneath it */}
-      <View pointerEvents="none" style={styles.pinWrap}>
+      {NATIVE_MAP ? <View pointerEvents="none" style={styles.pinWrap}>
         <Animated.View style={[styles.pin, pin]}>
           <View style={styles.pinHead}><ZxIcon name="location" size={20} color={colors.white} strokeWidth={2.4} /></View>
           <View style={styles.pinStem} />
         </Animated.View>
         <View style={styles.pinShadow} />
-      </View>
+      </View> : null}
 
       <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
         <BackButton />
@@ -116,7 +119,7 @@ export default function LocationScreen() {
       ) : null}
 
       <View style={[styles.sheet, { paddingBottom: insets.bottom + 14 }, shadow("soft")]}>
-        <Text style={styles.hint}>{denied ? c.denied : c.hint}</Text>
+        {denied || NATIVE_MAP ? <Text style={styles.hint}>{denied ? c.denied : c.hint}</Text> : null}
         <View style={styles.addressRow}>
           <View style={styles.addressIcon}><ZxIcon name="location" size={18} color={colors.header} /></View>
           <Text style={styles.address} numberOfLines={2}>{resolving ? c.resolving : label || c.unnamed}</Text>

@@ -6,7 +6,9 @@ import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withRepeat, withTim
 import type { DeliveryJobStatus, DeliveryTracking } from "../api/types";
 import { shortDate } from "../format";
 import { useI18n } from "../i18n";
+import { NATIVE_MAP } from "../maps";
 import { colors, shadow } from "../theme";
+import { MapFallback } from "./MapFallback";
 import { Art3D, ArtLabel } from "../ui";
 
 // Labels from @zhaoxi/driver `deliveryStageLabel` and the PWA order page.
@@ -73,7 +75,8 @@ export function LiveDelivery({ tracking }: { tracking: DeliveryTracking }) {
           <Text style={styles.driverText}><Text style={{ fontWeight: "800" }}>{tracking.driver.displayName}</Text> · {tracking.driver.vehicleType}{tracking.driver.plateNumber ? ` · ${tracking.driver.plateNumber}` : ""}</Text>
         </View>
       ) : null}
-      {all.length ? (
+      {all.length && !NATIVE_MAP ? <MapFallback point={driver || dropoff || pickup} label={tracking.job.dropoffAddress} height={110} showHint={false} /> : null}
+      {all.length && NATIVE_MAP ? (
         <View style={styles.map}>
           <MapView ref={map} style={StyleSheet.absoluteFill} initialRegion={{ ...(driver || dropoff || pickup || all[0]!), latitudeDelta: 0.04, longitudeDelta: 0.04 }} showsCompass={false} toolbarEnabled={false} pitchEnabled={false}>
             {path.length > 1 ? <Polyline coordinates={path} strokeColor={colors.wechat} strokeWidth={4} /> : null}
