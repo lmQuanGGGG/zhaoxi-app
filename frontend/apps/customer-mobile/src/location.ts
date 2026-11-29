@@ -42,11 +42,23 @@ export function setManualLocation(point: Point, label: string) {
 export async function formatAddress(point: Point) {
   try {
     const [place] = await Location.reverseGeocodeAsync(point);
-    if (!place) return "";
-    return [place.name, place.street && place.street !== place.name ? place.street : null, place.district || place.subregion, place.city || place.region].filter(Boolean).join(", ");
+    const label = place ? [place.name, place.street && place.street !== place.name ? place.street : null, place.district || place.subregion, place.city || place.region].filter(Boolean).join(", ") : "";
+    if (label) return label;
   } catch {
-    return "";
+    // Android's on-device geocoder needs the location permission and Google Play services; fall through.
   }
+  return photonReverse(point).catch(() => "");
+}
+
+/** Reverse lookup on Photon (OpenStreetMap), the same source as the address search: no key, no Play services. */
+async function photonReverse({ latitude, longitude }: Point) {
+  const response = await fetch(`https://photon.komoot.io/reverse?limit=1&lat=${latitude}&lon=${longitude}`, { headers: { Accept: "application/json" } });
+  if (!response.ok) return "";
+  const data = (await response.json()) as { features?: PhotonFeature[] };
+  const p = data.features?.[0]?.properties;
+  if (!p) return "";
+  const street = p.street ? [p.housenumber, p.street].filter(Boolean).join(" ") : "";
+  return [p.name, street && street !== p.name ? street : null, p.district || p.locality, p.city || p.county].filter(Boolean).join(", ");
 }
 
 /** Reads the current GPS position. Prompts for permission only when `prompt` is true. */
