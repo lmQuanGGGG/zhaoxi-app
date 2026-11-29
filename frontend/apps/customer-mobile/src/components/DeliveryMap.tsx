@@ -2,15 +2,35 @@ import { useEffect, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import MapView, { Marker, type Region } from "react-native-maps";
 import type { Point } from "../api/types";
-import { NATIVE_MAP } from "../maps";
+import { WEB_MAP } from "../maps";
 import { colors } from "../theme";
-import { MapFallback } from "./MapFallback";
+import { WebMap, type WebMapHandle } from "./WebMap";
 
 const DA_NANG: Point = { latitude: 16.0544, longitude: 108.2022 };
 
 /** Native counterpart of the PWA LocationPicker map: drag the pin or tap to choose the delivery point. */
 export function DeliveryMap(props: { point: Point | null; onChange: (point: Point) => void }) {
-  return NATIVE_MAP ? <NativeDeliveryMap {...props} /> : <MapFallback point={props.point} />;
+  return WEB_MAP ? <AndroidDeliveryMap {...props} /> : <NativeDeliveryMap {...props} />;
+}
+
+/** Android: same interactions on the MapLibre web map (drag the pin or tap). */
+function AndroidDeliveryMap({ point, onChange }: { point: Point | null; onChange: (point: Point) => void }) {
+  const map = useRef<WebMapHandle>(null);
+  const center = point || DA_NANG;
+  useEffect(() => {
+    if (point) map.current?.animateTo(point, 15.5);
+  }, [point?.latitude, point?.longitude]);
+  return (
+    <WebMap
+      ref={map}
+      style={styles.wrap}
+      center={center}
+      zoom={13.5}
+      markers={[{ id: "pin", point: center, color: colors.brandDeep, draggable: true }]}
+      onPress={onChange}
+      onMarkerDragEnd={(_, next) => onChange(next)}
+    />
+  );
 }
 
 function NativeDeliveryMap({ point, onChange }: { point: Point | null; onChange: (point: Point) => void }) {

@@ -6,7 +6,6 @@ import type { Point } from "../api/types";
 import { useDebounced } from "../hooks";
 import { useI18n } from "../i18n";
 import { formatAddress, getLocationState, locate, searchAddress } from "../location";
-import { NATIVE_MAP } from "../maps";
 import { colors, shadow } from "../theme";
 import { Art3D, ArtLabel, GlassFill, PressableScale, ZxIcon } from "../ui";
 import { DeliveryMap } from "./DeliveryMap";
@@ -69,7 +68,7 @@ export function AddressPicker({ title, point, onChange }: { title?: string; poin
         </Animated.View>
       ) : null}
       <DeliveryMap point={point} onChange={async (next) => onChange(next, await formatAddress(next))} />
-      {NATIVE_MAP ? <Text style={styles.hint}>{c.hint}</Text> : null}
+      <Text style={styles.hint}>{c.hint}</Text>
     </View>
   );
 }

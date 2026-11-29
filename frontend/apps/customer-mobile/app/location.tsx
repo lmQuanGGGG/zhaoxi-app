@@ -10,8 +10,8 @@ import type { Point } from "../src/api/types";
 import { useDebounced } from "../src/hooks";
 import { useI18n } from "../src/i18n";
 import { formatAddress, getLocationState, locate, searchAddress, setManualLocation } from "../src/location";
-import { MapFallback } from "../src/components/MapFallback";
-import { NATIVE_MAP } from "../src/maps";
+import { WebMap, type WebMapHandle } from "../src/components/WebMap";
+import { WEB_MAP } from "../src/maps";
 import { colors, shadow } from "../src/theme";
 import { BackButton, Button, Glass, ZxIcon, haptic } from "../src/ui";
 
@@ -30,6 +30,7 @@ export default function LocationScreen() {
   const { locale } = useI18n();
   const c = copy[locale];
   const map = useRef<MapView>(null);
+  const webMap = useRef<WebMapHandle>(null);
   const start = getLocationState().point || DA_NANG;
   const [point, setPoint] = useState<Point>(start);
   const [label, setLabel] = useState(getLocationState().label);
@@ -52,8 +53,7 @@ export default function LocationScreen() {
     return () => { alive = false; clearTimeout(timer); };
   }, [point.latitude, point.longitude]);
 
-  // Without a native map (Android build lacking a Maps key) the point is set directly instead of by panning.
-  const moveTo = (next: Point) => (NATIVE_MAP ? map.current?.animateToRegion({ ...next, latitudeDelta: 0.008, longitudeDelta: 0.008 } satisfies Region, 450) : setPoint(next));
+  const moveTo = (next: Point) => (WEB_MAP ? webMap.current?.animateTo(next, 16.5) : map.current?.animateToRegion({ ...next, latitudeDelta: 0.008, longitudeDelta: 0.008 } satisfies Region, 450));
 
   const useCurrent = async () => {
     haptic.tap();
@@ -71,7 +71,7 @@ export default function LocationScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: "#E9EEF0" }}>
       <StatusBar style="dark" />
-      {NATIVE_MAP ? <MapView
+      {!WEB_MAP ? <MapView
         ref={map}
         style={StyleSheet.absoluteFill}
         initialRegion={{ ...start, latitudeDelta: 0.012, longitudeDelta: 0.012 }}
@@ -83,16 +83,29 @@ export default function LocationScreen() {
           lift.value = withSpring(0, { damping: 12 });
           setPoint({ latitude: region.latitude, longitude: region.longitude });
         }}
-      /> : <View style={[StyleSheet.absoluteFill, { justifyContent: "center", padding: 24 }]}><MapFallback point={point} label={label} height={180} /></View>}
+      /> : (
+        // Android: same fixed-centre-pin behaviour on the MapLibre web map.
+        <WebMap
+          ref={webMap}
+          style={StyleSheet.absoluteFill}
+          center={start}
+          zoom={16}
+          onPanStart={() => { if (lift.value === 0) lift.value = withSpring(12, { damping: 14 }); }}
+          onRegionChange={(center) => {
+            lift.value = withSpring(0, { damping: 12 });
+            setPoint(center);
+          }}
+        />
+      )}
 
       {/* Fixed centre pin: the map moves underneath it */}
-      {NATIVE_MAP ? <View pointerEvents="none" style={styles.pinWrap}>
+      <View pointerEvents="none" style={styles.pinWrap}>
         <Animated.View style={[styles.pin, pin]}>
           <View style={styles.pinHead}><ZxIcon name="location" size={20} color={colors.white} strokeWidth={2.4} /></View>
           <View style={styles.pinStem} />
         </Animated.View>
         <View style={styles.pinShadow} />
-      </View> : null}
+      </View>
 
       <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
         <BackButton />
@@ -119,7 +132,7 @@ export default function LocationScreen() {
       ) : null}
 
       <View style={[styles.sheet, { paddingBottom: insets.bottom + 14 }, shadow("soft")]}>
-        {denied || NATIVE_MAP ? <Text style={styles.hint}>{denied ? c.denied : c.hint}</Text> : null}
+        <Text style={styles.hint}>{denied ? c.denied : c.hint}</Text>
         <View style={styles.addressRow}>
           <View style={styles.addressIcon}><ZxIcon name="location" size={18} color={colors.header} /></View>
           <Text style={styles.address} numberOfLines={2}>{resolving ? c.resolving : label || c.unnamed}</Text>

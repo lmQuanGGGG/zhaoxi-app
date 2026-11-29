@@ -1,8 +1,5 @@
 import type { ExpoConfig } from "expo/config";
 
-/** Google Maps SDK key for Android (Maps SDK for Android, restricted to vn.zhaoxi.app + the signing SHA-1). */
-const androidMapsKey = (process.env.GOOGLE_MAPS_ANDROID_API_KEY || "").trim();
-
 const config: ExpoConfig = {
   name: "ZhaoXi",
   slug: "zhaoxi",
@@ -36,10 +33,6 @@ const config: ExpoConfig = {
   },
   android: {
     package: "vn.zhaoxi.app",
-    // react-native-maps draws Google Maps on Android, and the Maps SDK kills the app ("API key not found")
-    // the moment a map mounts without a key. Builds without GOOGLE_MAPS_ANDROID_API_KEY show src/maps.ts'
-    // map-less fallback instead (extra.androidMaps).
-    ...(androidMapsKey ? { config: { googleMaps: { apiKey: androidMapsKey } } } : {}),
     adaptiveIcon: { foregroundImage: "./assets/adaptive-icon.png", backgroundColor: "#00323A" },
     permissions: ["POST_NOTIFICATIONS", "VIBRATE", "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"],
     blockedPermissions: [
@@ -64,7 +57,6 @@ const config: ExpoConfig = {
   experiments: { typedRoutes: false },
   extra: {
     apiUrl: process.env.EXPO_PUBLIC_API_URL || "https://zhaoxi-app-puce.vercel.app",
-    androidMaps: Boolean(androidMapsKey),
     eas: { projectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID || "dbbe73f4-8b81-4266-b23d-3c0710a7d0df" },
   },
 };
