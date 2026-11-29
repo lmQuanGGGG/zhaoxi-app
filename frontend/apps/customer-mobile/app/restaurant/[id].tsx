@@ -16,7 +16,7 @@ import { keys } from "../../src/query";
 import { colors } from "../../src/theme";
 import { AppImage, BackButton, ErrorState, PhotoCounter, Screen, Skeleton, SkeletonList } from "../../src/ui";
 
-const copy = { "vi-VN": "Toàn bộ thực đơn", "en-US": "Full menu", "zh-CN": "全部菜单", "zh-TW": "全部菜單" } as const;
+const copy = { "vi-VN": "Toàn bộ thực đơn", "en-US": "Full menu", "zh-CN": "全部菜单", "zh-TW": "全部菜單", "ko-KR": "전체 메뉴" } as const;
 
 export default function RestaurantScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();

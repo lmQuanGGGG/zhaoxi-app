@@ -22,7 +22,7 @@ import { keys } from "../../src/query";
 import { colors, shadow } from "../../src/theme";
 import { AppImage, BackButton, EmptyState, ErrorState, GlassFill, HeaderFade, PressableScale, Screen, ServiceArt, ServiceBadge, SkeletonList, ZxIcon, servicePalettes } from "../../src/ui";
 
-const resultUnit = { "vi-VN": "kết quả", "en-US": "results", "zh-CN": "个结果", "zh-TW": "個結果" } as const;
+const resultUnit = { "vi-VN": "kết quả", "en-US": "results", "zh-CN": "个结果", "zh-TW": "個結果", "ko-KR": "개 결과" } as const;
 
 export default function ModuleBrowser() {
   const { module = "food" } = useLocalSearchParams<{ module: string }>();

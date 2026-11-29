@@ -16,6 +16,7 @@ const copy = {
   "en-US": { all: "All", bed: "beds", price: "Price range", min: "Min", max: "Max", sort: "Sort", nearest: "Nearest", priceLow: "Price low → high", priceHigh: "Price high → low", newest: "Newest", availableOnly: "Available only", housingRequests: "My rental inquiries", travelRequests: "My travel bookings", filters: "More filters", clear: "Clear" },
   "zh-CN": { all: "全部", bed: "卧室", price: "价格", min: "最低", max: "最高", sort: "排序", nearest: "距离最近", priceLow: "价格从低到高", priceHigh: "价格从高到低", newest: "最新房源", availableOnly: "仅看可租", housingRequests: "我的租房意向", travelRequests: "我的旅游预约", filters: "更多筛选", clear: "清除" },
   "zh-TW": { all: "全部", bed: "臥室", price: "價格", min: "最低", max: "最高", sort: "排序", nearest: "距離最近", priceLow: "價格低至高", priceHigh: "價格高至低", newest: "最新房源", availableOnly: "只看可租", housingRequests: "我的租房意向", travelRequests: "我的旅遊預約", filters: "更多篩選", clear: "清除" },
+  "ko-KR": { all: "전체", bed: "침실", price: "가격대", min: "최소", max: "최대", sort: "정렬", nearest: "가까운 순", priceLow: "낮은 가격순", priceHigh: "높은 가격순", newest: "최신순", availableOnly: "입주 가능만", housingRequests: "내 임대 문의", travelRequests: "내 여행 예약", filters: "필터 더보기", clear: "초기화" },
 } as const;
 
 type Sort = "distance" | "priceAsc" | "priceDesc" | "newest";

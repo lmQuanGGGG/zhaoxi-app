@@ -17,6 +17,7 @@ const copy = {
   "en-US": { title: "ZhaoXi Help Center", search: "Search for answers…", empty: "No matching help articles", support: "Still need help?", supportHint: "Chat directly with ZhaoXi Support", message: "Open Message Center" },
   "zh-CN": { title: "赵喜帮助中心", search: "搜索答案…", empty: "暂无匹配的帮助文章", support: "仍需要帮助？", supportHint: "直接与赵喜客服聊天", message: "打开消息中心" },
   "zh-TW": { title: "趙喜幫助中心", search: "搜尋答案…", empty: "暫無符合的幫助文章", support: "仍需要協助？", supportHint: "直接與趙喜客服聊天", message: "開啟訊息中心" },
+  "ko-KR": { title: "ZhaoXi 도움말 센터", search: "답변 검색…", empty: "일치하는 도움말이 없어요", support: "아직 도움이 필요하신가요?", supportHint: "ZhaoXi 고객센터와 바로 채팅하세요", message: "메시지 센터 열기" },
 } as const;
 
 export default function HelpCenter() {

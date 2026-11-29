@@ -25,12 +25,12 @@ import { HeroCard, HomeBackdrop, HomeHeader, QuickActions, ServiceArc } from "..
 import { ArtLabel, Art3D, AppImage, GlassFill, PressableScale, Screen, SectionTitle, ServiceArt, ServiceIcon, Skeleton, StatusPill, ZxIcon } from "../../src/ui";
 
 const landmarks = [
-  { image: require("../../assets/landmarks/dragon-bridge.webp"), label: { "vi-VN": "Cầu Rồng", "en-US": "Dragon Bridge", "zh-CN": "龙桥", "zh-TW": "龍橋" } },
-  { image: require("../../assets/landmarks/ba-na-hills.webp"), label: { "vi-VN": "Bà Nà Hills", "en-US": "Ba Na Hills", "zh-CN": "巴拿山", "zh-TW": "巴拿山" } },
-  { image: require("../../assets/landmarks/my-khe-beach.webp"), label: { "vi-VN": "Biển Mỹ Khê", "en-US": "My Khe Beach", "zh-CN": "美溪海滩", "zh-TW": "美溪海灘" } },
-  { image: require("../../assets/landmarks/marble-mountains.webp"), label: { "vi-VN": "Ngũ Hành Sơn", "en-US": "Marble Mountains", "zh-CN": "五行山", "zh-TW": "五行山" } },
-  { image: require("../../assets/landmarks/linh-ung.webp"), label: { "vi-VN": "Chùa Linh Ứng", "en-US": "Linh Ung Pagoda", "zh-CN": "灵应寺", "zh-TW": "靈應寺" } },
-  { image: require("../../assets/landmarks/han-river.webp"), label: { "vi-VN": "Sông Hàn", "en-US": "Han River", "zh-CN": "韩江", "zh-TW": "韓江" } },
+  { image: require("../../assets/landmarks/dragon-bridge.webp"), label: { "vi-VN": "Cầu Rồng", "en-US": "Dragon Bridge", "zh-CN": "龙桥", "zh-TW": "龍橋", "ko-KR": "용다리" } },
+  { image: require("../../assets/landmarks/ba-na-hills.webp"), label: { "vi-VN": "Bà Nà Hills", "en-US": "Ba Na Hills", "zh-CN": "巴拿山", "zh-TW": "巴拿山", "ko-KR": "바나힐" } },
+  { image: require("../../assets/landmarks/my-khe-beach.webp"), label: { "vi-VN": "Biển Mỹ Khê", "en-US": "My Khe Beach", "zh-CN": "美溪海滩", "zh-TW": "美溪海灘", "ko-KR": "미케 해변" } },
+  { image: require("../../assets/landmarks/marble-mountains.webp"), label: { "vi-VN": "Ngũ Hành Sơn", "en-US": "Marble Mountains", "zh-CN": "五行山", "zh-TW": "五行山", "ko-KR": "오행산" } },
+  { image: require("../../assets/landmarks/linh-ung.webp"), label: { "vi-VN": "Chùa Linh Ứng", "en-US": "Linh Ung Pagoda", "zh-CN": "灵应寺", "zh-TW": "靈應寺", "ko-KR": "린응사" } },
+  { image: require("../../assets/landmarks/han-river.webp"), label: { "vi-VN": "Sông Hàn", "en-US": "Han River", "zh-CN": "韩江", "zh-TW": "韓江", "ko-KR": "한강" } },
 ] as const;
 
 const locationCopy = {
@@ -38,6 +38,7 @@ const locationCopy = {
   "en-US": { title: "Current location", hint: "ZhaoXi will prioritise services near you", choose: "Choose location" },
   "zh-CN": { title: "当前位置", hint: "赵喜将优先推荐您附近的服务", choose: "选择位置" },
   "zh-TW": { title: "目前位置", hint: "趙喜將優先推薦您附近的服務", choose: "選擇位置" },
+  "ko-KR": { title: "현재 위치", hint: "ZhaoXi가 가까운 서비스를 먼저 보여드려요", choose: "위치 선택" },
 } as const;
 
 export default function HomeScreen() {
@@ -77,6 +78,7 @@ export default function HomeScreen() {
     "en-US": { title: "Explore", highlight: "without limits", more: "See all", all: "All" },
     "zh-CN": { title: "探索", highlight: "无限精彩", more: "查看全部", all: "全部" },
     "zh-TW": { title: "探索", highlight: "無限精彩", more: "查看全部", all: "全部" },
+    "ko-KR": { title: "끝없는", highlight: "탐색", more: "전체 보기", all: "전체" },
   }[locale];
   const overHeaderSV = useSharedValue(true);
   const scrollY = useSharedValue(0);
@@ -93,6 +95,7 @@ export default function HomeScreen() {
     "en-US": { locate: "Location", coupons: "Offers", favorites: "Favorites", payments: "Payments", emergency: "Emergency", support: "Support", landmarks: "Explore Da Nang" },
     "zh-CN": { locate: "位置", coupons: "优惠", favorites: "收藏", payments: "支付", emergency: "紧急", support: "客服", landmarks: "探索岘港" },
     "zh-TW": { locate: "位置", coupons: "優惠", favorites: "收藏", payments: "支付", emergency: "緊急", support: "客服", landmarks: "探索峴港" },
+    "ko-KR": { locate: "위치", coupons: "쿠폰", favorites: "찜", payments: "결제", emergency: "긴급", support: "고객센터", landmarks: "다낭 둘러보기" },
   }[locale];
   const arcTiles = resolveModules(modules.data, locale);
 

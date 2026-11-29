@@ -1,4 +1,5 @@
-import { statusLabels, type ZhaoXiLocale } from "@zhaoxi/i18n";
+import { statusLabels } from "@zhaoxi/i18n";
+import type { ZhaoXiLocale } from "../i18n";
 import { useEffect } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";

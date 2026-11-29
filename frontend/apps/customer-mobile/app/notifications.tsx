@@ -20,8 +20,8 @@ import { Art3D } from "../src/ui/service-icons";
 import type { NotificationCategory } from "../src/api/types";
 
 const filters = ["all", "order", "housing", "travel", "payment", "saved_search"] as const;
-const centerTitle = { "vi-VN": "Trung tâm thông báo", "en-US": "Notification Center", "zh-CN": "通知中心", "zh-TW": "通知中心" } as const;
-const viewLabel = { "vi-VN": "Xem", "en-US": "View", "zh-CN": "查看", "zh-TW": "查看" } as const;
+const centerTitle = { "vi-VN": "Trung tâm thông báo", "en-US": "Notification Center", "zh-CN": "通知中心", "zh-TW": "通知中心", "ko-KR": "알림 센터" } as const;
+const viewLabel = { "vi-VN": "Xem", "en-US": "View", "zh-CN": "查看", "zh-TW": "查看", "ko-KR": "보기" } as const;
 /** 3D art per category, on the same soft halo as the rest of the app (no flat dots). */
 function NoticeArt({ category }: { category: NotificationCategory }) {
   if (category === "housing" || category === "travel" || category === "payment") return <ServiceTile code={category} size={44} />;

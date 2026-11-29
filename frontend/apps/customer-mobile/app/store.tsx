@@ -22,6 +22,7 @@ const copy = {
   "en-US": { title: "Your store", register: "Open a store", registerNew: "Open another store", guestTitle: "Sign in to open a store", guestBody: "Stores use your ZhaoXi account: sign in or sign up, then send your store profile right here.", signIn: "Sign in to ZhaoXi", failed: "Couldn't open the sign-up page. Check your connection and try again.", retry: "Retry" },
   "zh-CN": { title: "我的店铺", register: "开通店铺", registerNew: "开通新店铺", guestTitle: "登录后开通店铺", guestBody: "店铺使用您的赵喜账号：登录或注册后，直接在应用内提交店铺资料。", signIn: "登录赵喜", failed: "无法打开注册页面，请检查网络后重试。", retry: "重试" },
   "zh-TW": { title: "我的店鋪", register: "開通店鋪", registerNew: "開通新店鋪", guestTitle: "登入後開通店鋪", guestBody: "店鋪使用您的趙喜帳號：登入或註冊後，直接在應用內提交店鋪資料。", signIn: "登入趙喜", failed: "無法開啟註冊頁面，請檢查網路後重試。", retry: "重試" },
+  "ko-KR": { title: "내 매장", register: "매장 열기", registerNew: "매장 하나 더 열기", guestTitle: "로그인하고 매장을 열어보세요", guestBody: "매장은 ZhaoXi 계정으로 운영돼요. 로그인 또는 회원가입 후 이곳에서 바로 매장 정보를 보내세요.", signIn: "ZhaoXi 로그인", failed: "등록 페이지를 열지 못했어요. 연결을 확인하고 다시 시도해 주세요.", retry: "다시 시도" },
 } as const;
 
 /**

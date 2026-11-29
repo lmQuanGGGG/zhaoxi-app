@@ -14,12 +14,14 @@ const descriptions: Record<string, Record<PaymentMethod, string>> = {
   "zh-CN": { cash_on_delivery: "送达时支付现金或转账", bank_transfer: "银行转账付款", wechat_pay: "微信跨境在线支付" },
   "zh-TW": { cash_on_delivery: "送達時支付現金或轉帳", bank_transfer: "銀行轉帳付款", wechat_pay: "微信跨境線上支付" },
   "en-US": { cash_on_delivery: "Pay with cash or transfer on delivery", bank_transfer: "Bank transfer payment", wechat_pay: "Online payment via WeChat Pay" },
+  "ko-KR": { cash_on_delivery: "받을 때 현금 또는 이체로 결제", bank_transfer: "계좌이체 결제", wechat_pay: "WeChat Pay 온라인 결제" },
 };
 const copy = {
   "vi-VN": { disabled: "Chưa kích hoạt", title: "Chuyển khoản cho quán", instruction: "Lưu QR rồi mở bằng app ngân hàng để chuyển khoản. Chuyển xong hãy bấm nút bên dưới để mở khóa đặt đơn.", save: "Lưu / chia sẻ ảnh QR", confirm: "Tôi đã chuyển khoản", confirmed: "Đã xác nhận chuyển khoản", saveFailed: "Không lưu được ảnh QR" },
   "en-US": { disabled: "Not enabled", title: "Transfer to the store", instruction: "Save the QR and open it in your banking app to transfer, then confirm below to unlock order placement.", save: "Save / share QR image", confirm: "I have transferred", confirmed: "Transfer confirmed", saveFailed: "Could not save the QR image" },
   "zh-CN": { disabled: "尚未启用", title: "向商家转账", instruction: "保存二维码后用银行 App 扫码转账，完成后点击下方按钮以解锁下单。", save: "保存 / 分享二维码", confirm: "我已转账", confirmed: "已确认转账", saveFailed: "无法保存二维码" },
   "zh-TW": { disabled: "尚未啟用", title: "向商家轉帳", instruction: "儲存 QR 後用銀行 App 掃碼轉帳，完成後點擊下方按鈕以解鎖下單。", save: "儲存 / 分享 QR", confirm: "我已轉帳", confirmed: "已確認轉帳", saveFailed: "無法儲存 QR" },
+  "ko-KR": { disabled: "사용 안 함", title: "매장 계좌로 이체", instruction: "QR을 저장한 뒤 은행 앱에서 열어 이체하고, 아래에서 확인을 누르면 주문할 수 있어요.", save: "QR 이미지 저장 / 공유", confirm: "이체 완료했어요", confirmed: "이체 확인됨", saveFailed: "QR 이미지를 저장하지 못했어요" },
 } as const;
 
 const methods: PaymentMethod[] = ["cash_on_delivery", "bank_transfer", "wechat_pay"];

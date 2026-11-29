@@ -17,12 +17,14 @@ const stageLabels: Record<string, Record<DeliveryJobStatus, string>> = {
   "zh-CN": { searching_driver: "正在寻找骑手", assigned: "骑手已接单", picked_up: "已取货", delivering: "配送中", delivered: "已送达", cancelled: "配送已取消" },
   "zh-TW": { searching_driver: "正在尋找騎手", assigned: "騎手已接單", picked_up: "已取貨", delivering: "配送中", delivered: "已送達", cancelled: "配送已取消" },
   "en-US": { searching_driver: "Finding driver", assigned: "Driver assigned", picked_up: "Picked up", delivering: "Delivering", delivered: "Delivered", cancelled: "Delivery cancelled" },
+  "ko-KR": { searching_driver: "기사 찾는 중", assigned: "기사 배정됨", picked_up: "픽업 완료", delivering: "배달 중", delivered: "배달 완료", cancelled: "배달 취소됨" },
 };
 const copy = {
   "vi-VN": { timeline: "Tiến trình giao hàng", toPickup: "Đang đến điểm lấy", toDropoff: "Đang đến điểm giao", stale: "Vị trí cập nhật chậm" },
   "en-US": { timeline: "Delivery timeline", toPickup: "Heading to pickup", toDropoff: "Heading to drop-off", stale: "Location updates are delayed" },
   "zh-CN": { timeline: "配送进度", toPickup: "前往取货点", toDropoff: "前往送达点", stale: "位置更新较慢" },
   "zh-TW": { timeline: "配送進度", toPickup: "前往取貨點", toDropoff: "前往送達點", stale: "位置更新較慢" },
+  "ko-KR": { timeline: "배달 진행 상황", toPickup: "픽업하러 가는 중", toDropoff: "배달지로 가는 중", stale: "위치 업데이트가 지연되고 있어요" },
 } as const;
 
 const point = (lat?: string | null, lng?: string | null): LatLng | null => {

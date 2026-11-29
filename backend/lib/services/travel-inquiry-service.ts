@@ -1,5 +1,6 @@
 import {and,eq} from "drizzle-orm";
 import {getDb} from "@/db";
+import {normalizeLocale} from "@/lib/locale";
 import {modules,organizations,serviceRequests,serviceRequestStatusHistory,services} from "@/db/schema";
 import {partnerWebPushService} from "@/lib/services/partner-web-push-service";
 
@@ -47,7 +48,7 @@ export class TravelInquiryService{
   };
   const[created]=await db.insert(serviceRequests).values({
    requestCode,moduleId:row.moduleId,serviceId:row.serviceId,assignedOrganizationId:row.organizationId,status:"assigned",
-   customerId:input.customerId,customerName,customerPhone,title:`Travel inquiry · ${row.serviceCode}`,description:clean(input.notes,2000)||undefined,locale:clean(input.locale,10)||"zh-CN",
+   customerId:input.customerId,customerName,customerPhone,title:`Travel inquiry · ${row.serviceCode}`,description:clean(input.notes,2000)||undefined,locale:normalizeLocale(clean(input.locale,10)),
    addressText:clean(metadata.departurePoint||metadata.destination||"",1000)||"Travel experience",details
   }).returning();
   await db.insert(serviceRequestStatusHistory).values({requestId:created.id,toStatus:"assigned",note:"TRAVEL_INQUIRY_ASSIGNED_TO_PARTNER"});

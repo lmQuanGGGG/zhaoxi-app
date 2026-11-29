@@ -171,9 +171,9 @@ export default function CheckoutScreen() {
 
   if (service.isPending) return <Screen soft><View style={{ padding: 14 }}><SkeletonList count={4} /></View></Screen>;
   const partnerName = localizeOrganizationName(locale, data?.organization?.code, data?.organization?.name, data?.organization?.metadata);
-  const soonest = ({ "vi-VN": "Sớm nhất", "en-US": "Soonest", "zh-CN": "尽快", "zh-TW": "盡快" } as const)[locale];
-  const confirmTitle = ({ "vi-VN": "Xác nhận đơn dịch vụ", "en-US": "Confirm service order", "zh-CN": "确认服务订单", "zh-TW": "確認服務訂單" } as const)[locale];
-  const deliveryTitle = ({ "vi-VN": "Vị trí giao hàng", "en-US": "Delivery location", "zh-CN": "配送位置", "zh-TW": "配送位置" } as const)[locale];
+  const soonest = ({ "vi-VN": "Sớm nhất", "en-US": "Soonest", "zh-CN": "尽快", "zh-TW": "盡快", "ko-KR": "최대한 빨리" } as const)[locale];
+  const confirmTitle = ({ "vi-VN": "Xác nhận đơn dịch vụ", "en-US": "Confirm service order", "zh-CN": "确认服务订单", "zh-TW": "確認服務訂單", "ko-KR": "서비스 주문 확인" } as const)[locale];
+  const deliveryTitle = ({ "vi-VN": "Vị trí giao hàng", "en-US": "Delivery location", "zh-CN": "配送位置", "zh-TW": "配送位置", "ko-KR": "배달 위치" } as const)[locale];
 
   return (
     <Screen soft>

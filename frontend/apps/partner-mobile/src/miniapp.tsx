@@ -19,7 +19,8 @@ export default function PartnerMiniApp({ context, bridge }: MiniAppProps) {
   const { screen, order, org } = context.launch;
   const capsuleInset = context.capsule.width + context.capsule.right + CAPSULE_GAP;
   const host = useMemo<PartnerHost>(() => ({
-    language: LANGUAGE[context.locale] ?? "vi",
+    // A locale Partner has no copy for (the host maps ko-KR to en-US already) reads English, not Vietnamese.
+    language: LANGUAGE[context.locale] ?? "en",
     capsuleInset,
     launch: { screen: screen === "messages" ? "messages" : screen === "orders" ? "orders" : undefined, order: order || undefined, organizationId: org || undefined },
     userId,

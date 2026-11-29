@@ -78,6 +78,7 @@ const tileCopy = {
   "en-US": { housing: "Rental inquiries", travel: "Travel bookings" },
   "zh-CN": { housing: "租房意向", travel: "旅游预约" },
   "zh-TW": { housing: "租房意向", travel: "旅遊預約" },
+  "ko-KR": { housing: "임대 문의", travel: "여행 예약" },
 } as const;
 
 /** Entry to the housing / travel trackers (PWA /housing/requests, /travel/requests). */

@@ -19,9 +19,9 @@ import { colors, shadow } from "../../src/theme";
 import { Art3D, ArtLabel, HeaderFade, ListRow, PressableScale, Screen, ServicesGem, styles as ui, type MenuArtKind } from "../../src/ui";
 import { toast } from "../../src/ui/toast";
 
-const feedbackLabel = { "vi-VN": "Gửi phản hồi Beta", "en-US": "Beta feedback", "zh-CN": "Beta 反馈", "zh-TW": "Beta 回饋" } as const;
-const miniAppsLabel = { "vi-VN": "Mini app", "en-US": "Mini apps", "zh-CN": "小程序", "zh-TW": "小程式" } as const;
-const partnerHint = { "vi-VN": "Đơn hàng, tin nhắn, doanh thu", "en-US": "Orders, messages, revenue", "zh-CN": "订单、消息、营业额", "zh-TW": "訂單、訊息、營業額" } as const;
+const feedbackLabel = { "vi-VN": "Gửi phản hồi Beta", "en-US": "Beta feedback", "zh-CN": "Beta 反馈", "zh-TW": "Beta 回饋", "ko-KR": "베타 의견 보내기" } as const;
+const miniAppsLabel = { "vi-VN": "Mini app", "en-US": "Mini apps", "zh-CN": "小程序", "zh-TW": "小程式", "ko-KR": "미니앱" } as const;
+const partnerHint = { "vi-VN": "Đơn hàng, tin nhắn, doanh thu", "en-US": "Orders, messages, revenue", "zh-CN": "订单、消息、营业额", "zh-TW": "訂單、訊息、營業額", "ko-KR": "주문, 메시지, 매출" } as const;
 const partnerApp = findMiniApp(PARTNER_MINIAPP_ID);
 
 export default function ProfileScreen() {

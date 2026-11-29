@@ -1,4 +1,4 @@
-import type { ZhaoXiLocale } from "@zhaoxi/i18n";
+import type { ZhaoXiLocale } from "./i18n";
 
 type Step = { title: string; detail: string };
 // Same wording as the PWA order page (order/[id]/page.tsx fulfillmentTimeline).
@@ -43,6 +43,16 @@ export const fulfillmentCopy: Record<ZhaoXiLocale, Record<string, Step>> = {
     EXTERNAL_DELIVERY_DELIVERED: { title: "外送員已到達", detail: "請下樓取餐" },
     FOOD_ORDER_CANCELLED: { title: "訂單已取消", detail: "此訂單不會繼續處理" },
   },
+  "ko-KR": {
+    PARTNER_ACCEPTED_FOOD_ORDER: { title: "음식점이 주문을 수락했어요", detail: "음식점에서 음식 준비를 시작했어요" },
+    FOOD_PREPARING: { title: "음식 준비 중", detail: "음식점에서 주문하신 메뉴를 만들고 있어요" },
+    FOOD_READY_FOR_PICKUP: { title: "음식이 준비됐어요", detail: "기사님의 픽업을 기다리고 있어요" },
+    AUTO_READY_FOR_EXTERNAL_PICKUP: { title: "음식이 준비됐어요", detail: "기사님의 픽업을 기다리고 있어요" },
+    EXTERNAL_COURIER_BOOKED: { title: "배달 기사 배정 완료", detail: "기사님이 음식점에서 음식을 픽업할 예정이에요" },
+    FOOD_HANDED_TO_COURIER: { title: "기사님이 음식을 픽업했어요", detail: "기사님이 고객님 주소로 배달 중이에요" },
+    EXTERNAL_DELIVERY_DELIVERED: { title: "기사님이 도착했어요", detail: "내려오셔서 주문하신 음식을 받아주세요" },
+    FOOD_ORDER_CANCELLED: { title: "주문이 취소됐어요", detail: "이 주문은 더 이상 처리되지 않아요" },
+  },
 };
 
 /** Ordered milestones for the food progress bar. */
@@ -54,6 +64,7 @@ export const milestoneLabels: Record<ZhaoXiLocale, Record<FoodMilestone, string>
   "en-US": { placed: "Placed", preparing: "Preparing", ready_for_pickup: "Ready", courier_booked: "Courier", handed_off: "On the way", delivered: "Arrived" },
   "zh-CN": { placed: "已下单", preparing: "制作中", ready_for_pickup: "已备好", courier_booked: "已派单", handed_off: "配送中", delivered: "已送达" },
   "zh-TW": { placed: "已下單", preparing: "製作中", ready_for_pickup: "已備好", courier_booked: "已派單", handed_off: "配送中", delivered: "已送達" },
+  "ko-KR": { placed: "주문 접수", preparing: "준비 중", ready_for_pickup: "준비 완료", courier_booked: "기사 배정", handed_off: "배달 중", delivered: "도착" },
 };
 
 export const paymentMethodLabels: Record<ZhaoXiLocale, Record<string, string>> = {
@@ -61,6 +72,7 @@ export const paymentMethodLabels: Record<ZhaoXiLocale, Record<string, string>> =
   "en-US": { cash_on_delivery: "Cash on delivery", bank_transfer: "Bank transfer", wechat_pay: "WeChat Pay" },
   "zh-CN": { cash_on_delivery: "货到付款", bank_transfer: "银行转账", wechat_pay: "微信支付" },
   "zh-TW": { cash_on_delivery: "貨到付款", bank_transfer: "銀行轉帳", wechat_pay: "微信支付" },
+  "ko-KR": { cash_on_delivery: "만나서 결제", bank_transfer: "계좌이체", wechat_pay: "WeChat Pay" },
 };
 
 export const paymentStatusLabels: Record<ZhaoXiLocale, Record<string, string>> = {
@@ -68,4 +80,5 @@ export const paymentStatusLabels: Record<ZhaoXiLocale, Record<string, string>> =
   "en-US": { pending: "Pending", awaiting_payment: "Awaiting confirmation", cash_due: "Pay on delivery", cash_collected: "Cash collected", paid: "Paid", failed: "Failed", refunded: "Refunded", cancelled: "Cancelled" },
   "zh-CN": { pending: "待支付", awaiting_payment: "等待确认转账", cash_due: "货到付款", cash_collected: "已收现金", paid: "已支付", failed: "支付失败", refunded: "已退款", cancelled: "已取消" },
   "zh-TW": { pending: "待付款", awaiting_payment: "等待確認轉帳", cash_due: "貨到付款", cash_collected: "已收現金", paid: "已付款", failed: "付款失敗", refunded: "已退款", cancelled: "已取消" },
+  "ko-KR": { pending: "대기 중", awaiting_payment: "확인 대기", cash_due: "받을 때 결제", cash_collected: "현금 수령 완료", paid: "결제 완료", failed: "실패", refunded: "환불 완료", cancelled: "취소됨" },
 };

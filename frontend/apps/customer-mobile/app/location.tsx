@@ -22,6 +22,7 @@ const copy = {
   "en-US": { search: "Search street, building, place…", current: "Use current location", confirm: "Confirm location", hint: "Drag the map to place the pin", resolving: "Finding address…", noResult: "No matching address", denied: "Location permission is off — search or drag the map", unnamed: "Pinned location" },
   "zh-CN": { search: "搜索街道、大楼或地点…", current: "使用当前位置", confirm: "确认位置", hint: "拖动地图，把图钉放到准确位置", resolving: "正在获取地址…", noResult: "没有找到匹配的地址", denied: "未开启定位权限——请搜索或拖动地图", unnamed: "地图上选定的位置" },
   "zh-TW": { search: "搜尋街道、大樓或地點…", current: "使用目前位置", confirm: "確認位置", hint: "拖動地圖，把圖釘放到準確位置", resolving: "正在取得地址…", noResult: "找不到符合的地址", denied: "未開啟定位權限——請搜尋或拖動地圖", unnamed: "地圖上選定的位置" },
+  "ko-KR": { search: "거리, 건물, 장소 검색…", current: "현재 위치 사용", confirm: "위치 확인", hint: "지도를 움직여 핀을 놓으세요", resolving: "주소 찾는 중…", noResult: "일치하는 주소가 없어요", denied: "위치 권한이 꺼져 있어요 — 검색하거나 지도를 움직여 주세요", unnamed: "선택한 위치" },
 } as const;
 
 /** Full-screen location picker: fixed centre pin over a draggable map, address search and GPS shortcut. */

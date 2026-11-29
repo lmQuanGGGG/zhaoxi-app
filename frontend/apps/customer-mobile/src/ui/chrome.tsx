@@ -19,8 +19,8 @@ import { colors, shadow } from "../theme";
 import { GlassFill, LIQUID_GLASS } from "./glass";
 import { CartIcon, ZxIcon, type ZxIconName } from "./icons";
 
-const roleLabel: Record<string, string> = { "vi-VN": "Khách hàng", "en-US": "Customer", "zh-CN": "客户", "zh-TW": "客戶" };
-const localeShort: Record<string, string> = { "vi-VN": "VI", "en-US": "EN", "zh-CN": "ZH", "zh-TW": "ZH-TW" };
+const roleLabel: Record<string, string> = { "vi-VN": "Khách hàng", "en-US": "Customer", "zh-CN": "客户", "zh-TW": "客戶", "ko-KR": "고객" };
+const localeShort: Record<string, string> = { "vi-VN": "VI", "en-US": "EN", "zh-CN": "ZH", "zh-TW": "ZH-TW", "ko-KR": "KO" };
 
 /** Height of the global top bar below the status bar. */
 export const TOPBAR_HEIGHT = 60;

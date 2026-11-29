@@ -20,6 +20,7 @@ const copy = {
   "en-US": { title: "Explore ZhaoXi services", placeholder: "Search restaurants, homes, travel, partners…", saved: "Saved searches", savedEmpty: "No saved searches yet", storefront: "View storefront ›", services: "Services" },
   "zh-CN": { title: "探索赵喜服务", placeholder: "搜索餐厅、住房、旅游、商家…", saved: "已保存的搜索", savedEmpty: "暂无保存的搜索", storefront: "查看店铺 ›", services: "服务" },
   "zh-TW": { title: "探索趙喜服務", placeholder: "搜尋餐廳、住房、旅遊、商家…", saved: "已儲存的搜尋", savedEmpty: "暫無儲存的搜尋", storefront: "查看店鋪 ›", services: "服務" },
+  "ko-KR": { title: "ZhaoXi 서비스 탐색", placeholder: "음식점, 집, 여행, 파트너 검색…", saved: "저장한 검색", savedEmpty: "저장한 검색이 없어요", storefront: "매장 보기 ›", services: "서비스" },
 } as const;
 
 export default function ExploreScreen() {

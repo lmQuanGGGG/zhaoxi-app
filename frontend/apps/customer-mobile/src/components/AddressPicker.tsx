@@ -15,6 +15,7 @@ const copy = {
   "en-US": { search: "Search street, number or place", current: "Current location", hint: "Drag the map or tap to drop the pin" },
   "zh-CN": { search: "搜索街道、门牌或地点", current: "当前位置", hint: "拖动或点击地图放置图钉" },
   "zh-TW": { search: "搜尋街道、門牌或地點", current: "目前位置", hint: "拖動或點擊地圖放置圖釘" },
+  "ko-KR": { search: "도로명, 번지 또는 장소 검색", current: "현재 위치", hint: "지도를 움직이거나 눌러서 핀을 놓으세요" },
 } as const;
 
 /**

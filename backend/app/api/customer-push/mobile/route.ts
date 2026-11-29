@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { customerMobilePushDevices } from "@/db/schema";
+import { withLocaleFallback } from "@/lib/locale";
 import { authenticatedSession } from "@/lib/auth-request";
 import { failure, success } from "@/lib/core/api-response";
 
@@ -22,7 +23,8 @@ export async function POST(request: Request) {
   if (!validExpoToken(expoPushToken) || !["ios", "android"].includes(platform)) {
     return failure("Invalid mobile push registration.", 422, undefined, "PUSH_REGISTRATION_INVALID");
   }
-  const locale = LOCALES.has(String(body?.locale)) ? String(body.locale) : null;
+  const requested = withLocaleFallback(String(body?.locale ?? ""));
+  const locale = LOCALES.has(requested) ? requested : null;
   const deviceId = String(body?.deviceId || "").slice(0, 180) || null;
   const promotionsEnabled = body?.promotionsEnabled !== false;
   await getDb().insert(customerMobilePushDevices).values({
