@@ -8,7 +8,11 @@
 export const MINIAPP_RUNTIME_VERSION = 1;
 
 export type MiniAppPlatform = "ios" | "android";
-export type MiniAppLocale = "vi-VN" | "zh-CN" | "zh-TW" | "en-US";
+/**
+ * Ngôn ngữ host đang hiển thị. Host có thể thêm ngôn ngữ mà không tăng runtime (ko-KR được thêm sau bản đầu),
+ * nên mini app luôn phải có nhánh dự phòng cho giá trị nó chưa biết: `copy[context.locale] ?? copy["en-US"]`.
+ */
+export type MiniAppLocale = "vi-VN" | "zh-CN" | "zh-TW" | "en-US" | "ko-KR";
 
 /**
  * Quyền mini app khai trong `miniapp.json`. Quyền nằm trong phần được ký của

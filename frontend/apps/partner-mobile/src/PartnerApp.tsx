@@ -6,12 +6,12 @@ import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Animated, AppState, Easing, Image, Keyboard, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, TouchableWithoutFeedback, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { getOrderHistory, getPartnerOrganizations, getQueue, getRestaurantAnalytics, fulfill, loadAuth, login, loginWithHandoff, loginWithPhone, logout, registerPush, switchPartnerOrganization, updateKitchen } from "./api";
+import { configureApi, getOrderHistory, getPartnerOrganizations, getQueue, getRestaurantAnalytics, fulfill, loadAuth, login, loginWithHandoff, loginWithPhone, logout, registerPush, switchPartnerOrganization, updateKitchen } from "./api";
 import { configureNotifications, getPushToken, hostPushReason, isPartnerPush, notifyNewOrder } from "./notifications";
 import { ServiceOrderCard, ServiceOrderModal } from "./service-orders";
 import { C, s } from "./styles";
 import type { AnalyticsData, AuthState, Order, OrderStage, PartnerOrganization, QueueData } from "./types";
-import { Language, LANGUAGES, LANGUAGE_STORAGE_KEY, I18N } from "./i18n";
+import { Language, LANGUAGES, LANGUAGE_STORAGE_KEY, I18N, isLanguage } from "./i18n";
 import { GlassFill } from "./glass";
 import { images } from "./images";
 import { WebView } from "react-native-webview";
@@ -101,25 +101,25 @@ function Login({
     try {
       onDone(await onHandoff());
     } catch (e) {
-      setError(e instanceof Error ? e.message : (lang === "vi" ? "Không thể đăng nhập." : lang === "en" ? "Unable to log in." : "无法登录。"));
+      setError(e instanceof Error ? e.message : t.loginFailed);
     } finally {
       setBusy(false);
     }
   }
   async function submit() {
     if (mode === "account" && (username.trim().length < 3 || password.length < 6)) {
-      return setError(lang === "vi" ? "Nhập tài khoản và mật khẩu tối thiểu 6 ký tự." : lang === "en" ? "Enter username and password (min 6 characters)." : "请输入账号和密码（至少6位）。");
+      return setError(t.loginAccountInvalid);
     }
     const digits = phone.replace(/\D/g, "").replace(/^84/, "").replace(/^0/, "");
     if (mode === "phone" && (digits.length < 8 || digits.length > 10 || !/^\d{6}$/.test(pin))) {
-      return setError(lang === "vi" ? "Nhập số điện thoại Việt Nam và mã PIN đủ 6 số." : lang === "en" ? "Enter valid Vietnam phone number and 6-digit PIN." : "请输入有效的越南手机号和6位PIN码。");
+      return setError(t.loginPhoneInvalid);
     }
     setBusy(true); setError("");
     try {
       const id = await deviceId();
       onDone(mode === "phone" ? await loginWithPhone(`+84${digits}`, pin, id) : await login(username, password, id));
     } catch (e) {
-      setError(e instanceof Error ? e.message : (lang === "vi" ? "Không thể đăng nhập." : lang === "en" ? "Unable to log in." : "无法登录。"));
+      setError(e instanceof Error ? e.message : t.loginFailed);
     } finally {
       setBusy(false);
     }
@@ -316,7 +316,7 @@ function OrderCard({
       {interactive && !cancelled && !completed && (
         <View style={s.actions}>
           <Pressable disabled={busy} style={[s.button, s.buttonGreen, { flex: 1, opacity: busy ? 0.65 : 1 }]} onPress={onAction}>
-            {busy ? <ActivityIndicator color="white"/> : <Text style={s.buttonText}>{order.stage === "assigned" ? (t.nextAction.assigned?.label || "Nhận đơn") : next?.label || t.stageLabel[order.stage] || "OK"}</Text>}
+            {busy ? <ActivityIndicator color="white"/> : <Text style={s.buttonText}>{order.stage === "assigned" ? (t.nextAction.assigned?.label || t.serviceOrder.actions.food_delivery.accept) : next?.label || t.stageLabel[order.stage] || "OK"}</Text>}
           </Pressable>
           <Pressable disabled={busy} style={[s.button, s.buttonRed, { flex: 0.85, opacity: busy ? 0.65 : 1 }]} onPress={onCancel}>
             <Text style={s.buttonRedText}>{t.cancelOrder}</Text>
@@ -369,7 +369,7 @@ function OrderModal({
       }
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Không thể cập nhật đơn.");
+      setError(e instanceof Error ? e.message : t.serviceOrder.actionFailed);
     } finally {
       setSubmitting(false);
     }
@@ -515,7 +515,7 @@ function pushResponseKey(response: Notifications.NotificationResponse) {
   return `${response.notification.request.identifier}@${response.notification.date}`;
 }
 
-function GreenSphereAnalysisLoader({ visible, title, desc }: { visible: boolean; title: string; desc: string }) {
+function GreenSphereAnalysisLoader({ visible, title, desc, status }: { visible: boolean; title: string; desc: string; status: string }) {
   if (!visible) return null;
 
   return (
@@ -562,7 +562,7 @@ function GreenSphereAnalysisLoader({ visible, title, desc }: { visible: boolean;
             }}
           >
             <Text style={{ color: C.green, fontSize: 13, fontWeight: "800", textAlign: "center" }}>
-              Đang phân tích số liệu kinh doanh…
+              {status}
             </Text>
           </View>
         </View>
@@ -668,14 +668,14 @@ function Main({
     setSwitchingStore(true);
     try {
       const next = await switchPartnerOrganization(id);
-      const targetStoreName = next?.session?.organizationName || organizations.find(x => x.id === id)?.name || "Gian hàng mới";
+      const targetStoreName = next?.session?.organizationName || organizations.find(x => x.id === id)?.name || t.storeFallbackName;
       setStoreModal(false);
       setStoreDropdownOpen(false);
       onAuth(next);
       setSwitchedStoreName(targetStoreName);
       setTimeout(() => setSwitchedStoreName(null), 3000);
     } catch (e) {
-      setPushStatus(e instanceof Error ? e.message : "Không thể đổi gian hàng.");
+      setPushStatus(e instanceof Error ? e.message : t.switchStoreFailed);
     } finally {
       setSwitchingStore(false);
     }
@@ -704,7 +704,7 @@ function Main({
           notified.current.add(firstIncoming.requestId);
           notified.current.add(firstIncoming.requestCode);
           if (!pushReady.current) {
-            void notifyNewOrder(firstIncoming, { customSound: !host, organizationId: orgId });
+            void notifyNewOrder(firstIncoming, t, { customSound: !host, organizationId: orgId });
           }
         }
       } else if (!initialized.current && firstWaiting && !chatOpen) {
@@ -752,7 +752,7 @@ function Main({
     } finally {
       setLoading(false);
     }
-  }, [orgId, host, selectOrder]);
+  }, [orgId, host, selectOrder, t]);
 
   const handleNotificationTarget = useCallback(async (targetId?: string) => {
     analyticsCacheRef.current.clear();
@@ -812,7 +812,7 @@ function Main({
         .catch(e => {
           // Không còn là thành viên gian hàng đó (backend từ chối): ở lại gian hàng hiện tại.
           pendingPush.current = null;
-          setPushStatus(e instanceof Error ? e.message : "Không thể đổi gian hàng.");
+          setPushStatus(e instanceof Error ? e.message : t.switchStoreFailed);
         })
         .finally(() => setSwitchingStore(false));
       return;
@@ -965,8 +965,8 @@ function Main({
     void (async () => {
       // Trong host mới: kênh Android và quyền thông báo do host lo, token lấy qua bridge để host biết mà gỡ khi đăng xuất.
       const result = hostPushToken
-        ? await hostPushToken().then(value => ({ token: value.token, reason: value.token ? "" : hostPushReason(value.reason) }))
-        : await configureNotifications().then(getPushToken);
+        ? await hostPushToken().then(value => ({ token: value.token, reason: value.token ? "" : hostPushReason(value.reason, t) }))
+        : await configureNotifications(t).then(() => getPushToken(t));
       if (!alive) return;
       if (!result.token) return setPushStatus(result.reason);
       pushToken.current = result.token;
@@ -978,7 +978,7 @@ function Main({
         pushReady.current = false;
         setPushStatus(t.pushLocalOnly);
       }
-    })().catch(e => setPushStatus(e instanceof Error ? e.message : "Không thể bật thông báo."));
+    })().catch(e => setPushStatus(e instanceof Error ? e.message : t.push.failed));
     return () => { alive = false; };
   }, [orgId, t, host?.getPushToken]);
 
@@ -1054,7 +1054,7 @@ function Main({
       invalidateAnalyticsCache();
     } catch (e) {
       await load();
-      setActionError(e instanceof Error ? e.message : "Không thể chuyển trạng thái đơn.");
+      setActionError(e instanceof Error ? e.message : t.advanceFailed);
     } finally {
       setActionBusy("");
     }
@@ -1083,7 +1083,7 @@ function Main({
       invalidateAnalyticsCache();
     } catch (e) {
       await load();
-      setActionError(e instanceof Error ? e.message : "Không thể hủy đơn.");
+      setActionError(e instanceof Error ? e.message : t.cancelFailed);
     } finally {
       setActionBusy("");
     }
@@ -1567,11 +1567,12 @@ function Main({
               {LANGUAGES.map(item => (
                 <Pressable
                   key={item.code}
-                  style={[s.languageButton, lang === item.code && s.languageButtonActive]}
+                  // Bốn ô trên một hàng: lề ngang hẹp và chữ tự co để "Tiếng Việt" không xuống dòng.
+                  style={[s.languageButton, { paddingHorizontal: 4 }, lang === item.code && s.languageButtonActive]}
                   onPress={() => void onChangeLanguage(item.code)}
                 >
                   <Text style={[s.languageBadge, lang === item.code && s.languageBadgeActive]}>{item.sub}</Text>
-                  <Text style={[s.languageText, lang === item.code && s.languageTextActive]}>{item.label}</Text>
+                  <Text style={[s.languageText, lang === item.code && s.languageTextActive]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{item.label}</Text>
                 </Pressable>
               ))}
             </View>
@@ -1625,7 +1626,7 @@ function Main({
               )}
             </>
           )}
-          <Pressable style={[s.button, s.buttonGhost, { marginBottom: 10 }]} onPress={() => void configureNotifications()}>
+          <Pressable style={[s.button, s.buttonGhost, { marginBottom: 10 }]} onPress={() => void configureNotifications(t)}>
             <Text style={s.buttonGhostText}>{t.testPushChannel}</Text>
           </Pressable>
           <Pressable style={[s.button, s.buttonRed]} onPress={() => void logout(pushToken.current).finally(onLogout)}>
@@ -1684,7 +1685,7 @@ function Main({
             <Text style={s.confirmText}>
               {confirmAction?.kind === "cancel"
                 ? t.confirmCancelDesc
-                : t.confirmAdvanceDesc(confirmAction?.order.stage === "assigned" ? (t.nextAction.assigned?.label || "Nhận đơn") : (t.nextAction[confirmAction?.order.stage || "assigned"]?.label || ""))}
+                : t.confirmAdvanceDesc(confirmAction?.order.stage === "assigned" ? (t.nextAction.assigned?.label || t.serviceOrder.actions.food_delivery.accept) : (t.nextAction[confirmAction?.order.stage || "assigned"]?.label || ""))}
             </Text>
             <View style={s.confirmActions}>
               <Pressable style={s.confirmCancel} onPress={() => setConfirmAction(null)}>
@@ -1787,6 +1788,7 @@ function Main({
         visible={analyticsLoading}
         title={t.analyzingTitle}
         desc={t.analyzingDesc}
+        status={t.analyzingStatus}
       />
       <Modal visible={customModalVisible} transparent animationType="slide" onRequestClose={() => setCustomModalVisible(false)}>
         <View style={s.centerModalBackdrop}>
@@ -1805,7 +1807,7 @@ function Main({
                   },
                 },
                 {
-                  label: "7 ngày",
+                  label: t.d7,
                   action: () => {
                     const to = new Date().toISOString().slice(0, 10);
                     const from = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
@@ -1814,7 +1816,7 @@ function Main({
                   },
                 },
                 {
-                  label: "30 ngày",
+                  label: t.d30,
                   action: () => {
                     const to = new Date().toISOString().slice(0, 10);
                     const from = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
@@ -1823,7 +1825,7 @@ function Main({
                   },
                 },
                 {
-                  label: "Tháng này",
+                  label: t.thisMonth,
                   action: () => {
                     const now = new Date();
                     const from = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
@@ -1914,13 +1916,19 @@ export function PartnerApp({ host }: { host?: PartnerHost }) {
   const [storedLang, setLang] = useState<Language>("vi");
   const [handoffError, setHandoffError] = useState("");
   const lang = host?.language ?? storedLang;
+  const t = I18N[lang];
+  // Gọi khi render (trước mọi effect của con): lỗi do `src/api.ts` ném ra theo đúng ngôn ngữ đang hiển thị.
+  configureApi({ language: lang });
+  // Qua ref: đổi ngôn ngữ không được làm `handoffLogin` đổi theo (effect lấy phiên bên dưới sẽ chạy lại).
+  const loginRequired = useRef(t.zhaoxiLoginRequired);
+  loginRequired.current = t.zhaoxiLoginRequired;
   const inHost = Boolean(host);
   const hostUserId = host?.userId ?? null;
   const createHandoff = host?.createHandoff ?? null;
 
   // Mini app: đổi phiên khách của host lấy phiên partner (backend chỉ cấp cho thành viên gian hàng).
   const handoffLogin = useCallback(async () => {
-    if (!createHandoff || !hostUserId) throw new Error("Cần đăng nhập ZhaoXi trước.");
+    if (!createHandoff || !hostUserId) throw new Error(loginRequired.current);
     return loginWithHandoff(await createHandoff(), await deviceId(), hostUserId);
   }, [createHandoff, hostUserId]);
 
@@ -1947,7 +1955,7 @@ export function PartnerApp({ host }: { host?: PartnerHost }) {
   useEffect(() => {
     if (inHost) return;
     void AsyncStorage.getItem(LANGUAGE_STORAGE_KEY).then(saved => {
-      if (saved === "vi" || saved === "en" || saved === "zh") setLang(saved);
+      if (isLanguage(saved)) setLang(saved);
     });
   }, [inHost]);
 
@@ -1955,8 +1963,6 @@ export function PartnerApp({ host }: { host?: PartnerHost }) {
     setLang(next);
     await AsyncStorage.setItem(LANGUAGE_STORAGE_KEY, next);
   }, []);
-
-  const t = I18N[lang];
 
   if (auth === undefined) {
     return (

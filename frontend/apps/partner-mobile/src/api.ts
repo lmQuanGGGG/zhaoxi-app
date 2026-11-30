@@ -1,16 +1,24 @@
 import * as SecureStore from "expo-secure-store";
+import { I18N, type Language } from "./i18n";
 import type { AnalyticsData, AuthState, Order, OrderChatAttachment, OrderChatMessage, OrderChatSummary, OrderChatThread, OrderFact, PartnerOrderAction, PartnerOrderKind, PartnerOrganization, QueueData, Session } from "./types";
 
 const AUTH_KEY = "zhaoxi.partner.auth.v1";
 const configuredUrl = process.env.EXPO_PUBLIC_API_URL || "https://zhaoxi-app-puce.vercel.app";
 let API_URL = configuredUrl.replace(/\/$/, "");
 let deviceName = "ZhaoXi Partner Mobile";
+let language: Language = "vi";
 
-/** Mini app: dùng backend của host (`context.host.apiUrl`), để một bundle chạy đúng mọi môi trường. */
-export function configureApi(options: { apiUrl?: string; deviceName?: string }) {
+/**
+ * Mini app: dùng backend của host (`context.host.apiUrl`), để một bundle chạy đúng mọi môi trường.
+ * `language`: ngôn ngữ đang hiển thị, để lỗi ném ra từ file này đúng thứ tiếng người dùng đang đọc.
+ */
+export function configureApi(options: { apiUrl?: string; deviceName?: string; language?: Language }) {
   if (options.apiUrl) API_URL = options.apiUrl.replace(/\/+$/, "");
   if (options.deviceName) deviceName = options.deviceName;
+  if (options.language) language = options.language;
 }
+
+const copy = () => I18N[language].api;
 
 let auth: AuthState | null = null;
 let refreshPromise: Promise<AuthState | null> | null = null;
@@ -63,14 +71,7 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
   const body = await response.json().catch(() => null);
   if (!response.ok || !body?.ok) {
     const code = String(body?.error?.code || "");
-    const localizedErrors: Record<string, string> = {
-      EXTERNAL_FULFILLMENT_REQUIRED: "Đơn hàng cũ này không hỗ trợ cập nhật trạng thái trên ứng dụng.",
-      INVALID_FULFILLMENT_TRANSITION: "Trạng thái đơn đã thay đổi. Vui lòng tải lại danh sách.",
-      REQUEST_NOT_FOUND: "Không tìm thấy đơn hàng này.",
-      PARTNER_FORBIDDEN: "Bạn không có quyền cập nhật đơn của gian hàng này.",
-      BANK_TRANSFER_VERIFICATION_REQUIRED: "Cần xác nhận thanh toán chuyển khoản trước khi nhận đơn.",
-    };
-    throw new Error(localizedErrors[code] || body?.error?.message || code || `API ${response.status}`);
+    throw new Error(copy().errors[code] || body?.error?.message || code || `API ${response.status}`);
   }
   return body.data as T;
 }
@@ -83,10 +84,10 @@ export async function login(username: string, password: string, deviceId: string
       body: JSON.stringify({ role: "partner", mode: "login", username: username.trim().toLowerCase(), password, locale: "vi-VN", deviceId, deviceName }),
     });
   } catch {
-    throw new Error(`Không kết nối được máy chủ ${API_URL}. Hãy kiểm tra backend đang chạy.`);
+    throw new Error(copy().network(API_URL));
   }
   const body = await response.json().catch(() => null);
-  if (!response.ok || !body?.ok) throw new Error(body?.error?.message || "Đăng nhập thất bại.");
+  if (!response.ok || !body?.ok) throw new Error(body?.error?.message || copy().loginFailed);
   return finishPartnerLogin(body.data);
 }
 
@@ -98,10 +99,10 @@ export async function loginWithPhone(phone: string, pin: string, deviceId: strin
       body: JSON.stringify({ role: "partner", phone, pin, deviceId, deviceName }),
     });
   } catch {
-    throw new Error(`Không kết nối được máy chủ ${API_URL}. Hãy kiểm tra backend đang chạy.`);
+    throw new Error(copy().network(API_URL));
   }
   const body = await response.json().catch(() => null);
-  if (!response.ok || !body?.ok) throw new Error(body?.error?.message || "Số điện thoại hoặc mã PIN không chính xác.");
+  if (!response.ok || !body?.ok) throw new Error(body?.error?.message || copy().pinLoginFailed);
   return finishPartnerLogin(body.data);
 }
 
@@ -114,16 +115,16 @@ export async function loginWithHandoff(code: string, deviceId: string, hostUserI
       body: JSON.stringify({ code, deviceId, deviceName }),
     });
   } catch {
-    throw new Error(`Không kết nối được máy chủ ${API_URL}. Hãy kiểm tra backend đang chạy.`);
+    throw new Error(copy().network(API_URL));
   }
   const body = await response.json().catch(() => null);
-  if (!response.ok || !body?.ok) throw new Error(body?.error?.message || "Không vào được gian hàng bằng tài khoản ZhaoXi.");
+  if (!response.ok || !body?.ok) throw new Error(body?.error?.message || copy().handoffFailed);
   return finishPartnerLogin(body.data, hostUserId);
 }
 
 async function finishPartnerLogin(value: unknown, hostUserId?: string) {
   const data = value as AuthState | undefined;
-  if (data?.session?.role !== "partner" || !data.session.organizationId) throw new Error("Tài khoản chưa được gán vào cửa hàng partner.");
+  if (data?.session?.role !== "partner" || !data.session.organizationId) throw new Error(copy().noStore);
   await saveAuth(hostUserId ? { ...data, hostUserId } : data);
   return auth!;
 }
@@ -137,7 +138,7 @@ export async function logout(expoPushToken?: string) {
 export const getPartnerOrganizations = () => request<{ organizations: PartnerOrganization[] }>("/api/account/me");
 export async function switchPartnerOrganization(organizationId: string) {
   const session = await request<Session>("/api/auth/session/organization", { method: "POST", body: JSON.stringify({ organizationId }) });
-  if (!auth) throw new Error("Phiên đăng nhập đã hết hạn.");
+  if (!auth) throw new Error(copy().sessionExpired);
   await saveAuth({ ...auth, session });
   return auth;
 }
@@ -178,8 +179,8 @@ function mapServiceRequest(row: Record<string, unknown>, organizationId: string)
     requestId: String(row.id || ""), organizationId, kind, moduleName: row.moduleName ? String(row.moduleName) : undefined,
     facts: asArray<OrderFact>(row.orderFacts), actions: asArray<PartnerOrderAction>(row.partnerActions),
     requestCode: String(row.requestCode || ""), status, stage,
-    priority: String(d.kitchenPriority || "normal") as Order["priority"], serviceName: String(row.serviceName || row.title || row.requestCode || "Đơn hàng"),
-    customerName: String(row.customerName || "Khách hàng"), customerPhone: String(d.recipientPhone || row.customerPhone || ""), addressText: String(row.addressText || ""),
+    priority: String(d.kitchenPriority || "normal") as Order["priority"], serviceName: String(row.serviceName || row.title || row.requestCode || copy().orderFallback),
+    customerName: String(row.customerName || copy().customerFallback), customerPhone: String(d.recipientPhone || row.customerPhone || ""), addressText: String(row.addressText || ""),
     quantity: Number(d.quantity || 1), totalAmount: Number(d.totalAmount || 0), itemSubtotal: Number(d.itemSubtotal ?? d.itemSubtotalBeforeCoupon ?? 0),
     deliveryGrossFee: Number(d.deliveryGrossFee || 0), deliverySubsidy: Number(d.deliverySubsidy || 0), customerDeliveryFee: Number(d.deliveryCustomerFee ?? d.customerDeliveryFee ?? 0), deliveryDistanceKm: Number(d.deliveryDistanceKm || 0),
     paymentMethod: String(d.paymentMethod || ""), paymentStatus: String(d.paymentStatus || ""), estimatedMinutes: Number(d.estimatedMinutes || 0), estimatedReadyAt: readyAt,

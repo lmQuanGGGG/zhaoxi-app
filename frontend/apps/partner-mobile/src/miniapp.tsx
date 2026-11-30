@@ -9,7 +9,7 @@ import { PartnerApp, type PartnerHost } from "./PartnerApp";
  * component này với `{ context, bridge }`; Partner nhận ngôn ngữ, backend, người dùng, tham số mở và lệnh
  * đóng từ host, còn phiên partner lấy bằng mã đổi vai trò (`bridge.createRoleHandoff`).
  */
-const LANGUAGE: Record<MiniAppLocale, Language> = { "vi-VN": "vi", "en-US": "en", "zh-CN": "zh", "zh-TW": "zh" };
+const LANGUAGE: Record<MiniAppLocale, Language> = { "vi-VN": "vi", "en-US": "en", "zh-CN": "zh", "zh-TW": "zh", "ko-KR": "ko" };
 const CAPSULE_GAP = 10;
 
 export default function PartnerMiniApp({ context, bridge }: MiniAppProps) {
@@ -19,7 +19,7 @@ export default function PartnerMiniApp({ context, bridge }: MiniAppProps) {
   const { screen, order, org } = context.launch;
   const capsuleInset = context.capsule.width + context.capsule.right + CAPSULE_GAP;
   const host = useMemo<PartnerHost>(() => ({
-    // A locale Partner has no copy for (the host maps ko-KR to en-US already) reads English, not Vietnamese.
+    // A locale Partner has no copy for (a language the host adds later) reads English, not Vietnamese.
     language: LANGUAGE[context.locale] ?? "en",
     capsuleInset,
     launch: { screen: screen === "messages" ? "messages" : screen === "orders" ? "orders" : undefined, order: order || undefined, organizationId: org || undefined },

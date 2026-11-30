@@ -22,9 +22,11 @@ const COPY = {
   vi: { title: "Tin nhắn", empty: "Chưa có tin nhắn", emptyDesc: "Khách nhắn theo đơn sẽ hiện ở đây.", placeholder: "Nhắn khách…", you: "Bạn", seen: "Đã xem", start: "Nhắn cho khách về đơn này", noStore: "Đơn không còn thuộc gian hàng này", error: "Không gửi được, thử lại.", photo: "Ảnh", camera: "Chụp ảnh", photoLimit: "Tối đa 5 ảnh mỗi lần gửi", cameraDenied: "Hãy cho phép dùng camera trong Cài đặt", failed: "Chưa gửi được", retry: "Gửi lại", discard: "Xoá" },
   en: { title: "Messages", empty: "No messages yet", emptyDesc: "Customer messages about orders appear here.", placeholder: "Message the customer…", you: "You", seen: "Seen", start: "Message the customer about this order", noStore: "This order no longer belongs to this store", error: "Could not send, try again.", photo: "Photo", camera: "Take photo", photoLimit: "Up to 5 photos per message", cameraDenied: "Allow camera access in Settings", failed: "Not sent", retry: "Retry", discard: "Delete" },
   zh: { title: "消息", empty: "暂无消息", emptyDesc: "客户关于订单的消息会显示在这里。", placeholder: "回复客户…", you: "我", seen: "已读", start: "就此订单联系客户", noStore: "该订单已不属于本店", error: "发送失败，请重试。", photo: "图片", camera: "拍照", photoLimit: "每次最多 5 张图片", cameraDenied: "请在设置中允许使用相机", failed: "发送失败", retry: "重发", discard: "删除" },
+  ko: { title: "메시지", empty: "메시지가 없어요", emptyDesc: "주문에 대한 고객 메시지가 여기에 표시돼요.", placeholder: "고객에게 메시지 보내기…", you: "나", seen: "읽음", start: "이 주문에 대해 고객에게 메시지를 보내 보세요", noStore: "이 주문은 더 이상 이 매장의 주문이 아니에요", error: "보내지 못했어요. 다시 시도해 주세요.", photo: "사진", camera: "사진 촬영", photoLimit: "한 번에 사진 5장까지 보낼 수 있어요", cameraDenied: "설정에서 카메라 사용을 허용해 주세요", failed: "전송 실패", retry: "재전송", discard: "삭제" },
 } as const;
 
-export const orderChatCopy = (lang: Language) => COPY[lang] || COPY.vi;
+/** Kiểu trả về lấy theo bản tiếng Việt: ngôn ngữ nào thiếu khoá (hoặc thiếu cả ngôn ngữ) là lỗi biên dịch. */
+export const orderChatCopy = (lang: Language): Record<keyof typeof COPY["vi"], string> => COPY[lang] || COPY.vi;
 
 /** True for the push the backend sends when a customer writes in an order chat. */
 export function isOrderMessagePush(data: unknown): data is { orderId: string; kind: "order_message" } {

@@ -77,6 +77,24 @@ const copy = {
     build: "版本",
     source: { dev: "開發伺服器", network: "網路", cache: "快取" },
   },
+  "ko-KR": {
+    eyebrow: "샘플 미니앱",
+    subtitle: "ZhaoXi 호스트 안에서 실행 중",
+    session: "호스트 세션",
+    guest: "게스트 (로그인 전)",
+    login: "로그인",
+    bridge: "브리지 사용해 보기",
+    api: "ZhaoXi API 호출",
+    apiOk: "API 응답",
+    toast: "호스트 토스트 표시",
+    toastText: "미니앱에서 인사드려요 👋",
+    haptic: "가벼운 진동",
+    route: "쿠폰 열기 (호스트 화면)",
+    close: "미니앱 닫기",
+    counter: "카운터 (로컬 상태)",
+    build: "버전",
+    source: { dev: "개발 서버", network: "네트워크", cache: "캐시" },
+  },
 } satisfies Record<MiniAppLocale, unknown>;
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
