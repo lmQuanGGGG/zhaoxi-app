@@ -6,11 +6,11 @@ import {apiLocale,useZhaoXiAppLocale} from "@zhaoxi/i18n";
 import {CustomerPageHeader,CustomerShell} from "../../_components/CustomerShell";
 
 const C={
- "vi-VN":{back:"Trợ giúp",helpful:"Bài này có hữu ích không?",yes:"Có",no:"Không",support:"Liên hệ hỗ trợ"},
- "zh-CN":{back:"帮助",helpful:"这篇文章有帮助吗？",yes:"有",no:"没有",support:"联系支持"},
- "zh-TW":{back:"幫助",helpful:"這篇文章有幫助嗎？",yes:"有",no:"沒有",support:"聯絡支援"},
- "en-US":{back:"Help",helpful:"Was this article helpful?",yes:"Yes",no:"No",support:"Contact support"},
- "ko-KR":{back:"도움말",helpful:"도움이 되었나요?",yes:"네",no:"아니요",support:"고객센터 문의"}
+ "vi-VN":{back:"Trợ giúp",helpful:"Bài này có hữu ích không?",yes:"Có",no:"Không",support:"Liên hệ hỗ trợ",thanks:"Cảm ơn bạn đã phản hồi!"},
+ "zh-CN":{back:"帮助",helpful:"这篇文章有帮助吗？",yes:"有",no:"没有",support:"联系支持",thanks:"感谢您的反馈！"},
+ "zh-TW":{back:"幫助",helpful:"這篇文章有幫助嗎？",yes:"有",no:"沒有",support:"聯絡支援",thanks:"感謝您的回饋！"},
+ "en-US":{back:"Help",helpful:"Was this article helpful?",yes:"Yes",no:"No",support:"Contact support",thanks:"Thanks for your feedback!"},
+ "ko-KR":{back:"도움말",helpful:"도움이 되었나요?",yes:"네",no:"아니요",support:"고객센터 문의",thanks:"의견을 보내 주셔서 감사해요!"}
 } as const;
 
 export default function HelpArticle({slug}:{slug:string}){
@@ -52,7 +52,7 @@ export default function HelpArticle({slug}:{slug:string}){
          <button onClick={()=>void vote(false)} style={{border:"1px solid #E2E8F0",borderRadius:10,padding:"7px 14px",background:"#FFFFFF",color:"#64748B",fontWeight:750,fontSize:12,cursor:"pointer"}}>👎 {t.no}</button>
         </div>
        ) : (
-        <small style={{display:"block",marginTop:8,color:"#059669",fontWeight:700}}>✓ Cảm ơn bạn đã phản hồi!</small>
+        <small style={{display:"block",marginTop:8,color:"#059669",fontWeight:700}}>✓ {t.thanks}</small>
        )}
       </section>
 

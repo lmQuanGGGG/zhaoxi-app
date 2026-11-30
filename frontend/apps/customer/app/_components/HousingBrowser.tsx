@@ -58,6 +58,7 @@ const C = {
     filters: "更多筛选",
     clear: "清除",
     verified: "赵喜认证",
+    countUnit: "套房源",
   },
   "zh-TW": {
     title: "租房",
@@ -87,6 +88,7 @@ const C = {
     filters: "更多篩選",
     clear: "清除",
     verified: "趙喜認證",
+    countUnit: "間房源",
   },
   "vi-VN": {
     title: "Thuê nhà",
@@ -116,6 +118,7 @@ const C = {
     filters: "Bộ lọc nâng cao",
     clear: "Xóa lọc",
     verified: "ZhaoXi xác thực",
+    countUnit: "căn hộ",
   },
   "en-US": {
     title: "Housing",
@@ -145,6 +148,7 @@ const C = {
     filters: "More filters",
     clear: "Clear",
     verified: "ZhaoXi verified",
+    countUnit: "listings",
   },
   "ko-KR": {
     title: "집 임대",
@@ -174,6 +178,7 @@ const C = {
     filters: "필터 더보기",
     clear: "초기화",
     verified: "ZhaoXi 인증",
+    countUnit: "개 매물",
   },
 } as const;
 const money = (v: number, c = "VND") =>
@@ -294,7 +299,7 @@ export default function HousingBrowser() {
             <span><CustomerServiceIcon serviceId="housing" size={36} /></span>
             <div>
               <b>{t.title}</b>
-              <small>{shown.length} {locale==="ko-KR"?"개 매물":locale==="vi-VN"?"căn hộ":"kết quả"}</small>
+              <small>{shown.length} {t.countUnit}</small>
             </div>
           </div>
           <Link
