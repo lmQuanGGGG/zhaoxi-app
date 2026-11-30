@@ -1,5 +1,6 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { MiniAppLocale, MiniAppProps } from "@zhaoxi/miniapp-sdk";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { configureApi } from "./api";
 import type { Language } from "./i18n";
 import { PartnerApp, type PartnerHost } from "./PartnerApp";
@@ -12,15 +13,51 @@ import { PartnerApp, type PartnerHost } from "./PartnerApp";
 const LANGUAGE: Record<MiniAppLocale, Language> = { "vi-VN": "vi", "en-US": "en", "zh-CN": "zh", "zh-TW": "zh", "ko-KR": "ko" };
 const CAPSULE_GAP = 10;
 
+/** Nơi host ZhaoXi lưu ngôn ngữ người dùng đã chọn (`customer-mobile/src/i18n`, AsyncStorage dùng chung với host). */
+const HOST_LOCALE_KEY = "zhaoxi.locale.v1";
+/** Đọc không xong trong chừng này thì thôi chờ, hiện theo `context.locale`: không bao giờ để mini app trắng màn. */
+const HOST_LOCALE_WAIT_MS = 600;
+
+/**
+ * Host ZhaoXi ≤ 1.0.1 đổi tiếng Hàn thành `en-US` trước khi đưa cho mini app (hợp đồng lúc đó chưa có ko-KR), nên
+ * `en-US` có thể là tiếng Hàn. Hỏi lại đúng nguồn host dùng: ngôn ngữ đã lưu, chưa lưu thì ngôn ngữ của máy.
+ * Host mới đưa thẳng `ko-KR`; ở đó `en-US` là người dùng chọn tiếng Anh thật và khoá đã lưu cũng nói vậy.
+ */
+async function hostShowsKorean(): Promise<boolean> {
+  try {
+    const stored = await AsyncStorage.getItem(HOST_LOCALE_KEY);
+    if (stored) return stored === "ko-KR";
+    return /^ko\b/i.test(Intl.DateTimeFormat().resolvedOptions().locale);
+  } catch {
+    return false;
+  }
+}
+
 export default function PartnerMiniApp({ context, bridge }: MiniAppProps) {
   // Gọi khi render (trước mọi effect của con): API của Partner trỏ đúng backend host đang dùng.
   configureApi({ apiUrl: context.host.apiUrl, deviceName: "ZhaoXi Partner (mini app)" });
   const userId = context.user && !context.user.isGuest ? context.user.id : null;
   const { screen, order, org } = context.launch;
   const capsuleInset = context.capsule.width + context.capsule.right + CAPSULE_GAP;
+  // `null`: đang hỏi host cũ có phải tiếng Hàn không (vài mili giây), chưa vẽ để khỏi nháy tiếng Anh rồi đổi.
+  const maybeKorean = context.locale === "en-US";
+  const [korean, setKorean] = useState<boolean | null>(maybeKorean ? null : false);
+  useEffect(() => {
+    if (!maybeKorean) {
+      setKorean(false);
+      return;
+    }
+    let alive = true;
+    const giveUp = setTimeout(() => alive && setKorean((current) => current ?? false), HOST_LOCALE_WAIT_MS);
+    void hostShowsKorean().then((value) => alive && setKorean(value));
+    return () => {
+      alive = false;
+      clearTimeout(giveUp);
+    };
+  }, [maybeKorean]);
   const host = useMemo<PartnerHost>(() => ({
     // A locale Partner has no copy for (a language the host adds later) reads English, not Vietnamese.
-    language: LANGUAGE[context.locale] ?? "en",
+    language: korean ? "ko" : LANGUAGE[context.locale] ?? "en",
     capsuleInset,
     launch: { screen: screen === "messages" ? "messages" : screen === "orders" ? "orders" : undefined, order: order || undefined, organizationId: org || undefined },
     userId,
@@ -30,6 +67,7 @@ export default function PartnerMiniApp({ context, bridge }: MiniAppProps) {
     toast: (message: string) => bridge.toast(message, "success"),
     // Host cũ chưa có getPushToken: Partner tự lấy token qua expo-notifications (shared module) như bản 1.0.0.
     getPushToken: typeof bridge.getPushToken === "function" ? () => bridge.getPushToken() : null,
-  }), [context.locale, capsuleInset, screen, order, org, userId, bridge]);
+  }), [context.locale, korean, capsuleInset, screen, order, org, userId, bridge]);
+  if (korean === null) return null;
   return <PartnerApp host={host}/>;
 }
