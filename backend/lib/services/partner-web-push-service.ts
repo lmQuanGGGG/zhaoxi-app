@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { after } from "next/server";
 import { getDb } from "@/db";
 import { partnerMobilePushDevices, partnerPushSubscriptions } from "@/db/schema";
+import { sendExpoPush } from "@/lib/services/expo-push";
 import { partnerMobilePushTargets, partnerPushData, partnerPushStore, storeAlertTitle } from "@/lib/services/partner-mobile-push-targets";
 import { newOrderAlertTitle, partnerOrderKind } from "@/lib/services/partner-order-presentation";
 
@@ -18,19 +19,13 @@ async function sendMobilePush(organizationId:string,message:{title:string;body:s
   if(!uniqueActive.length)return {sent:0,enabled:true};
   // Owners of several stores get every store's alerts: the title names the store, `data` carries its id.
   const title=storeAlertTitle(store.name,message.title);
-  const response=await fetch("https://exp.host/--/api/v2/push/send",{
-    method:"POST",
-    headers:{"content-type":"application/json","accept":"application/json","accept-encoding":"gzip, deflate"},
-    body:JSON.stringify(uniqueActive.map(device=>({
-      to:device.token,title,body:message.body,
-      sound:"order_alert.wav",priority:"high",channelId:"new-orders",
-      data:partnerPushData(store,{orderId:message.orderId,kind:message.kind,moduleCode:message.moduleCode||null,screen:"orders"}),
-      categoryId:"ORDER_ACTIONS",mutableContent:true,
-    }))),
-  });
-  if(!response.ok)return {sent:0,enabled:false};
-  const payload=await response.json().catch(()=>null) as {data?:Array<{status?:string;details?:{error?:string}}> }|null;
-  const receipts=Array.isArray(payload?.data)?payload.data:[];
+  // One request per Expo project: the Partner app and the ZhaoXi host have different ones (see expo-push.ts).
+  const receipts=await sendExpoPush(uniqueActive.map(device=>({
+    to:device.token,title,body:message.body,
+    sound:"order_alert.wav",priority:"high",channelId:"new-orders",
+    data:partnerPushData(store,{orderId:message.orderId,kind:message.kind,moduleCode:message.moduleCode||null,screen:"orders"}),
+    categoryId:"ORDER_ACTIONS",mutableContent:true,
+  })));
   await Promise.all(receipts.map(async(receipt,index)=>{
     if(receipt?.details?.error==="DeviceNotRegistered"&&uniqueActive[index]){
       await getDb().update(partnerMobilePushDevices).set({enabled:false,updatedAt:new Date()}).where(eq(partnerMobilePushDevices.id,uniqueActive[index].id));

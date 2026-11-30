@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { MiniAppPushToken } from "@zhaoxi/miniapp-sdk";
 import { useQuery } from "@tanstack/react-query";
+import * as Application from "expo-application";
 import { useEffect } from "react";
 import { Platform } from "react-native";
 import { ApiError, getAuth, isGuest, request } from "../api/client";
@@ -22,6 +23,9 @@ import { PARTNER_MINIAPP_ID } from "./registry";
  * - `/api/account/me` cho thấy tài khoản không còn là đối tác.
  * Gỡ hỏng (mất mạng) thì giữ bản ghi, thử lại ở lần kế tiếp. Backend còn lọc thành viên gian hàng lúc gửi,
  * nên nhân viên bị gỡ khỏi gian hàng không nhận push dù máy chưa kịp gỡ.
+ *
+ * Host cũng tự đăng ký token đó bằng phiên của chính mình ngay khi biết tài khoản là thành viên gian hàng
+ * (`claimPartnerPush`): chủ gian hàng đăng nhập ZhaoXi là nhận thông báo đơn, không cần mở mini app trước.
  */
 const GRANT_KEY = "zhaoxi.miniapp.push.v1";
 type PushGrant = { token: string; userId: string; miniapps: string[] };
@@ -57,6 +61,45 @@ export async function getMiniAppPushToken(miniappId: string): Promise<MiniAppPus
   return { token, platform: platform(), reason: "" };
 }
 
+/**
+ * Mã máy gửi kèm đăng ký, giống hệt mini app / app Partner gửi (`PartnerApp.tsx`): backend gộp theo mã này để
+ * một iPhone cài cả hai app chỉ kêu một lần.
+ */
+async function vendorDeviceId() {
+  try {
+    return (Platform.OS === "android" ? Application.getAndroidId() : await Application.getIosIdForVendorAsync()) || "";
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Host tự đăng ký nhận thông báo gian hàng cho máy này (POST `/api/partner-push/mobile` bằng phiên host; backend
+ * chỉ nhận khi tài khoản là thành viên đang hoạt động của một gian hàng). Không hỏi quyền thông báo: chưa cấp
+ * quyền thì bỏ qua, mini app sẽ hỏi khi được mở. Không ném lỗi; hỏng thì lần mở app sau thử lại.
+ */
+async function claimPartnerPush(userId: string) {
+  const { token } = await getExpoPushToken(false);
+  if (!token) return;
+  const previous = await readGrant();
+  if (previous && (previous.token !== token || previous.userId !== userId)) await releaseMiniAppPush();
+  try {
+    await request("/api/partner-push/mobile", { method: "POST", body: JSON.stringify({ expoPushToken: token, platform: platform(), deviceId: await vendorDeviceId() }) });
+  } catch {
+    return;
+  }
+  // Phiên đã đổi trong lúc chờ mạng (đăng xuất, đổi tài khoản): đăng ký vừa tạo thuộc về người cũ, gỡ luôn bằng
+  // phiên hiện tại (backend gỡ theo token); guard sẽ đăng ký lại nếu người mới cũng là thành viên gian hàng.
+  const auth = getAuth();
+  if (!auth || isGuest(auth) || auth.session.userId !== userId) {
+    await request(RELEASE_PATH[PARTNER_MINIAPP_ID], { method: "DELETE", body: JSON.stringify({ expoPushToken: token }) }).catch(() => undefined);
+    return;
+  }
+  const current = await readGrant();
+  const miniapps = current ? [...new Set([...current.miniapps, PARTNER_MINIAPP_ID])] : [PARTNER_MINIAPP_ID];
+  await AsyncStorage.setItem(GRANT_KEY, JSON.stringify({ token, userId, miniapps } satisfies PushGrant));
+}
+
 let releasing: Promise<void> | null = null;
 
 /** Gỡ token của máy khỏi backend của mọi mini app đã nhận nó. Không ném lỗi; hỏng thì giữ phần còn lại để thử lại. */
@@ -84,22 +127,28 @@ export function releaseMiniAppPush(): Promise<void> {
   return releasing;
 }
 
-/** Gắn ở gốc app: gỡ đăng ký push của mini app khi phiên đổi người hoặc tài khoản không còn là đối tác. */
+/**
+ * Gắn ở gốc app: gỡ đăng ký push của mini app khi phiên đổi người hoặc tài khoản không còn là đối tác, và đăng ký
+ * nhận thông báo gian hàng cho máy này khi tài khoản là thành viên gian hàng (mỗi lần mở app / đổi phiên một lần).
+ */
 export function useMiniAppPushGuard() {
   const { userId, guest } = useSession();
   const signedIn = Boolean(userId) && !guest;
   // Cùng khoá với `useMiniAppAccess`: không gọi thêm request.
   const account = useQuery({ queryKey: keys.accountAccess(userId), queryFn: getAccountAccess, enabled: signedIn, staleTime: 5 * 60_000 });
   const notPartner = signedIn && account.isSuccess && !isPartnerAccount(account.data);
+  // Chỉ thành viên gian hàng đang hoạt động: backend từ chối người chỉ có vai trò partner mà chưa gắn gian hàng.
+  const storeMember = signedIn && account.isSuccess && account.data.organizations.some((organization) => (organization.status ?? "active") === "active");
   useEffect(() => {
     if (!userId) return;
     let alive = true;
-    void readGrant().then((grant) => {
-      if (!alive || !grant) return;
-      if (grant.userId !== userId || guest || notPartner) void releaseMiniAppPush();
+    void readGrant().then(async (grant) => {
+      if (!alive) return;
+      if (grant && (grant.userId !== userId || guest || notPartner)) await releaseMiniAppPush();
+      if (alive && storeMember) await claimPartnerPush(userId);
     });
     return () => {
       alive = false;
     };
-  }, [userId, guest, notPartner]);
+  }, [userId, guest, notPartner, storeMember]);
 }

@@ -80,9 +80,33 @@ describe("partner push to the ZhaoXi host app", { skip: isLocal ? false : "set T
     // Registering again (mini app reopened) never duplicates the device.
     assert.equal((await POST(call(ownerPartnerSession, "POST", { organizationId: orgId, expoPushToken: hostToken, platform: "ios", deviceId: idfv }))).status, 200);
     assert.equal((await POST(call(staffPartnerSession, "POST", { organizationId: orgId, expoPushToken: staffToken, platform: "android", deviceId: `android-${runId}` }))).status, 200);
-    // A customer session cannot register store alerts.
-    assert.equal((await POST(call(ownerCustomerSession, "POST", { organizationId: orgId, expoPushToken: `ExponentPushToken[x${runId}]`, platform: "ios" }))).status, 401);
+    // A signed-in user who is not a member of any store cannot register store alerts.
+    assert.equal((await POST(call(strangerSession, "POST", { expoPushToken: `ExponentPushToken[x${runId}]`, platform: "ios" }))).status, 403);
     assert.equal((await devices()).length, 3);
+  });
+
+  it("the ZhaoXi host registers its own token with the member's customer session, before the mini app is ever opened", async () => {
+    const { POST } = await import("@/app/api/partner-push/mobile/route");
+    const { partnerWebPushService } = await import("@/lib/services/partner-web-push-service");
+    // Owner's second phone: only ZhaoXi installed, signed in, mini app never opened there.
+    const secondPhone = `ExponentPushToken[second${runId}]`;
+    assert.equal((await POST(call(ownerCustomerSession, "POST", { expoPushToken: secondPhone, platform: "android", deviceId: `android2-${runId}` }))).status, 200);
+    const orderId = crypto.randomUUID();
+    await partnerWebPushService.sendNewOrder(orgId, { id: orderId, requestCode: "ZX-H1", customerName: "Khách", moduleCode: "food" });
+    assert.deepEqual(tokensFor(orderId), [hostToken, secondPhone, staffToken].sort());
+    // The host launching again on the first iPhone refreshes the row the mini app made and keeps its store.
+    const [other] = await sql`insert into organizations (code, type, name, status) values (${"ZX-PUSH0-" + runId}, 'restaurant', 'Gian hàng khác', 'active') returning id`;
+    await sql`insert into organization_members (organization_id, user_id, role, is_active) values (${other.id}, ${ownerId}, 'owner', true)`;
+    assert.equal((await POST(call(ownerCustomerSession, "POST", { expoPushToken: hostToken, platform: "ios", deviceId: idfv }))).status, 200);
+    const [row] = await sql`select organization_id, device_id from partner_mobile_push_devices where expo_push_token = ${hostToken}`;
+    assert.equal(row.organization_id, orgId);
+    assert.equal(row.device_id, idfv);
+    await sql`delete from organization_members where organization_id = ${other.id}`;
+    // Malformed token and anonymous calls are refused.
+    assert.equal((await POST(call(ownerCustomerSession, "POST", { expoPushToken: "nope", platform: "ios" }))).status, 422);
+    assert.equal((await POST(new Request("http://localhost/api/partner-push/mobile", { method: "POST", body: JSON.stringify({ expoPushToken: secondPhone, platform: "android" }) }))).status, 401);
+    // Leaves the following cases as they were: only the three original devices.
+    await sql`delete from partner_mobile_push_devices where expo_push_token = ${secondPhone}`;
   });
 
   it("new order: one alert per device (the app opened last), tagged with the mini app id, old fields kept", async () => {

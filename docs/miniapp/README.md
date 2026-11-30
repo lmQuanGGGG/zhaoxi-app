@@ -503,3 +503,19 @@ Chưa thử: push thật, Android, app Partner độc lập trên máy (cùng m�
 3. Host: sửa nhỏ ở `notifications.ts` (truyền `org`), đi cùng lần phát hành host kế tiếp; không gấp.
 4. App Partner độc lập (`partner-mobile`): cùng mã, cần build + nộp bản mới nếu muốn app riêng cũng tự đổi gian hàng.
 
+
+## 13. Push gian hàng không tới máy: lô gửi lẫn hai Expo project (01/12/2026)
+
+**Triệu chứng**: chủ gian hàng chỉ thấy thông báo đơn khi đang ở trong mini app (đó là thông báo cục bộ do mini app tự dò đơn), còn push thật không tới, kể cả app Partner độc lập.
+
+**Nguyên nhân**: app Partner (`@…/zhaoxi-partner`) và host ZhaoXi (`@…/zhaoxi`) là hai Expo project, mỗi app một token. Backend gửi mọi token của gian hàng trong **một** request; Expo từ chối cả request khi token thuộc nhiều project (`PUSH_TOO_MANY_EXPERIENCE_IDS`, HTTP 400), nên không máy nào nhận. Mã cũ coi `!response.ok` là "gửi 0" và không ghi log. Test tích hợp giả Expo luôn trả `ok` nên không bắt được.
+
+**Sửa**:
+
+| Phần | Việc |
+| --- | --- |
+| Backend | [`lib/services/expo-push.ts`](../../backend/lib/services/expo-push.ts): `sendExpoPush()` dùng chung cho push đơn mới, báo chuyển khoản và chat. Gặp lỗi lẫn project thì đọc `details` (project → token), gửi lại mỗi project một request, nhớ token thuộc project nào trong bộ nhớ của instance để lần sau gom sẵn. Mọi lần Expo từ chối đều ghi log. Không migration. |
+| Backend | `POST /api/partner-push/mobile` nhận thêm phiên host (không phải partner, không phải guest) của **thành viên gian hàng đang hoạt động**: đăng ký token của host, không cần `organizationId`. Người không thuộc gian hàng nào: 403. Dòng mini app đã đăng ký giữ nguyên gian hàng. |
+| Host | [`src/miniapps/push.ts`](../../frontend/apps/customer-mobile/src/miniapps/push.ts): `useMiniAppPushGuard()` gọi `claimPartnerPush()` mỗi lần mở app / đổi phiên khi `/api/account/me` có gian hàng đang hoạt động. Gửi cùng mã máy với mini app (IDFV / ANDROID_ID) để backend gộp theo máy. Không hỏi quyền thông báo. Chủ gian hàng đăng nhập ZhaoXi là nhận push, không cần mở mini app trước. Cần bản host mới; host cũ vẫn chạy như trước (đăng ký khi mở mini app). |
+
+**Kiểm thử**: `npm run test:partner-push` 19/19 (thêm `tests/expo-push.test.ts`: lô lẫn project được tách, giữ thứ tự ticket, lần sau gom sẵn, chia lô 100, Expo lỗi không ném; test tích hợp thêm ca host tự đăng ký), `test:partner-orders` 16/16, `tsc` backend và customer-mobile sạch. **Chưa thử** push thật qua Expo trên máy.
