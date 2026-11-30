@@ -519,3 +519,21 @@ Chưa thử: push thật, Android, app Partner độc lập trên máy (cùng m�
 | Host | [`src/miniapps/push.ts`](../../frontend/apps/customer-mobile/src/miniapps/push.ts): `useMiniAppPushGuard()` gọi `claimPartnerPush()` mỗi lần mở app / đổi phiên khi `/api/account/me` có gian hàng đang hoạt động. Gửi cùng mã máy với mini app (IDFV / ANDROID_ID) để backend gộp theo máy. Không hỏi quyền thông báo. Chủ gian hàng đăng nhập ZhaoXi là nhận push, không cần mở mini app trước. Cần bản host mới; host cũ vẫn chạy như trước (đăng ký khi mở mini app). |
 
 **Kiểm thử**: `npm run test:partner-push` 19/19 (thêm `tests/expo-push.test.ts`: lô lẫn project được tách, giữ thứ tự ticket, lần sau gom sẵn, chia lô 100, Expo lỗi không ném; test tích hợp thêm ca host tự đăng ký), `test:partner-orders` 16/16, `tsc` backend và customer-mobile sạch. **Chưa thử** push thật qua Expo trên máy.
+
+
+## 14. Push đơn mới / báo chuyển khoản theo ngôn ngữ của từng máy (01/12/2026)
+
+**Trước đây**: backend soạn tiêu đề push đơn mới và "💳 Khách đã báo chuyển khoản" bằng tiếng Việt viết cứng, mọi máy của gian hàng nhận cùng một chuỗi, dù app Partner đã có vi / en / zh / ko.
+
+**Bây giờ**:
+
+| Phần | Việc |
+| --- | --- |
+| Backend | `partner_mobile_push_devices.language` (`varchar(8)`, mặc định `vi`). **Có migration**: [`migrations/0014_partner_push_language.sql`](../../backend/migrations/0014_partner_push_language.sql), chạy bằng `npm run db:apply:partner-push-language` (`-- --check` chỉ xem trạng thái). Chỉ thêm cột, chạy lại không sao, **phải chạy trước khi deploy backend** (mã mới đọc cột này khi gửi push và khi đăng ký máy). |
+| Backend | `POST /api/partner-push/mobile` nhận thêm `language`: `vi` / `en` / `zh` / `ko` (mã vùng như `ko-KR`, `zh-TW` tính theo ngôn ngữ); giá trị lạ → `en`; **không gửi → giữ nguyên ngôn ngữ máy đang có** (máy mới: `vi`). Nhờ vậy app cũ và host (đăng ký token lúc mở app, không gửi ngôn ngữ) không kéo máy về tiếng Việt sau khi mini app đã báo tiếng Hàn. |
+| Backend | [`lib/services/partner-push-copy.ts`](../../backend/lib/services/partner-push-copy.ts): tiêu đề bốn ngôn ngữ, cùng câu chữ với `push.newOrder` của app. [`partner-web-push-service.ts`](../../backend/lib/services/partner-web-push-service.ts) soạn tiêu đề một lần cho mỗi ngôn ngữ đang dùng rồi gửi mọi máy trong cùng lô Expo (mỗi message mang tiêu đề riêng, nên không phải tách request theo ngôn ngữ). `data`, cách ghép tên gian hàng, âm báo, kênh Android giữ nguyên. Web Push của Partner web vẫn tiếng Việt (subscription web chưa có ngôn ngữ). Push tin nhắn khách không có chữ riêng nên không đổi. |
+| App Partner + mini app | `registerPush` gửi kèm ngôn ngữ đang hiển thị; effect đăng ký push đã chạy lại theo `t` nên đổi ngôn ngữ là đăng ký lại. Cần bản app / mini app mới; bản cũ vẫn nhận tiếng Việt như trước. |
+
+**Chưa làm**: host ZhaoXi tự đăng ký token (`claimPartnerPush`, §13) chưa gửi ngôn ngữ, nên chủ gian hàng chưa từng mở mini app trên máy đó nhận tiếng Việt cho tới khi mở mini app một lần. Phần chữ thân push báo chuyển khoản (tên khách · số tiền · mã đơn) không phụ thuộc ngôn ngữ; số tiền vẫn định dạng kiểu `vi-VN`.
+
+**Kiểm thử** (Postgres 18 cục bộ tạm, không ghi production): `npm run test:partner-push` 30/30 (thêm `tests/partner-push-copy.test.ts`: đọc ngôn ngữ từ request, máy cũ đọc `vi`, tiêu đề từng ngôn ngữ, một tiêu đề cho mỗi ngôn ngữ; test tích hợp thêm ca máy tiếng Hàn + máy gửi `ja` → tiếng Anh, host đăng ký lại không gửi ngôn ngữ vẫn giữ tiếng Hàn, đổi sang tiếng Trung là push kế tiếp đổi theo), `test:partner-orders` 15/15, migration 0014 thử trên bảng chưa có cột (dòng cũ nhận `vi`, chạy lần hai không lỗi), `tsc` backend và partner-mobile sạch. **Chưa thử** push thật qua Expo trên máy.

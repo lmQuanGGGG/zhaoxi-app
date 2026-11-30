@@ -3,6 +3,7 @@ import { getDb } from "@/db";
 import { organizationMembers, organizations, partnerMobilePushDevices } from "@/db/schema";
 import { authenticatedSession } from "@/lib/auth-request";
 import { errorResponse, json } from "@/lib/api";
+import { partnerPushLanguageFromRequest } from "@/lib/services/partner-push-copy";
 import { mayManageOrganization } from "@/lib/security/route-authorization";
 
 export const dynamic = "force-dynamic";
@@ -29,6 +30,10 @@ async function firstActiveStore(userId: string) {
  * store alerts reach a member who signed in to ZhaoXi but has not opened the mini app on this phone yet. Alerts
  * are targeted by user and active membership (partner-mobile-push-targets.ts), so the store written here is only
  * informational; a row the mini app already registered keeps its store.
+ * `language` (vi, en, zh, ko; anything else reads English): the language the app is showing, in which the
+ * device's order and payment alerts are written. A registration without it (app versions before the field, the
+ * ZhaoXi host) leaves the device's language as it is: Vietnamese for a new device, and whatever the mini app
+ * last sent for a host token the host refreshes at launch.
  */
 export async function POST(request: Request) {
   const session = await authenticatedSession(request);
@@ -37,6 +42,9 @@ export async function POST(request: Request) {
   const expoPushToken = String(body?.expoPushToken || "");
   const platform = String(body?.platform || "");
   const deviceId = String(body?.deviceId || "").slice(0, 180) || null;
+  const language = partnerPushLanguageFromRequest(body?.language);
+  // Spread into the upsert only when the app sent one, so an older caller never resets the device to Vietnamese.
+  const languageUpdate = language ? { language } : {};
   if (!validExpoToken(expoPushToken) || !["ios", "android"].includes(platform)) {
     return errorResponse("Invalid mobile push registration.", 422);
   }
@@ -44,18 +52,18 @@ export async function POST(request: Request) {
     if (session.authMethod === "guest") return errorResponse("Partner required.", 401);
     const organizationId = await firstActiveStore(session.userId);
     if (!organizationId) return errorResponse("Store membership required.", 403);
-    await getDb().insert(partnerMobilePushDevices).values({ userId: session.userId, organizationId, expoPushToken, platform, deviceId }).onConflictDoUpdate({
+    await getDb().insert(partnerMobilePushDevices).values({ userId: session.userId, organizationId, expoPushToken, platform, deviceId, ...languageUpdate }).onConflictDoUpdate({
       target: partnerMobilePushDevices.expoPushToken,
-      set: { userId: session.userId, platform, deviceId, enabled: true, updatedAt: new Date() },
+      set: { userId: session.userId, platform, deviceId, ...languageUpdate, enabled: true, updatedAt: new Date() },
     });
     return json({ ok: true });
   }
   const organizationId = String(body?.organizationId || session.organizationId || "");
   if (!organizationId) return errorResponse("Invalid mobile push registration.", 422);
   if (!(await mayManageOrganization(session, organizationId))) return errorResponse("Organization not found.", 404);
-  await getDb().insert(partnerMobilePushDevices).values({ userId: session.userId, organizationId, expoPushToken, platform, deviceId }).onConflictDoUpdate({
+  await getDb().insert(partnerMobilePushDevices).values({ userId: session.userId, organizationId, expoPushToken, platform, deviceId, ...languageUpdate }).onConflictDoUpdate({
     target: partnerMobilePushDevices.expoPushToken,
-    set: { userId: session.userId, organizationId, platform, deviceId, enabled: true, updatedAt: new Date() },
+    set: { userId: session.userId, organizationId, platform, deviceId, ...languageUpdate, enabled: true, updatedAt: new Date() },
   });
   return json({ ok: true });
 }

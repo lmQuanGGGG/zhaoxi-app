@@ -5,7 +5,8 @@ import { getDb } from "@/db";
 import { partnerMobilePushDevices, partnerPushSubscriptions } from "@/db/schema";
 import { sendExpoPush } from "@/lib/services/expo-push";
 import { partnerMobilePushTargets, partnerPushData, partnerPushStore, storeAlertTitle } from "@/lib/services/partner-mobile-push-targets";
-import { newOrderAlertTitle, partnerOrderKind } from "@/lib/services/partner-order-presentation";
+import { partnerOrderKind } from "@/lib/services/partner-order-presentation";
+import { DEFAULT_PARTNER_PUSH_LANGUAGE, newOrderPushTitle, paymentReportedPushTitle, titlesByLanguage, type PartnerPushLanguage } from "@/lib/services/partner-push-copy";
 
 export type PartnerNewOrder = { id: string; requestCode: string; customerName: string; moduleCode?: string | null };
 
@@ -13,15 +14,17 @@ const publicKey=process.env.ZHAOXI_WEB_PUSH_PUBLIC_KEY;
 const privateKey=process.env.ZHAOXI_WEB_PUSH_PRIVATE_KEY;
 const enabled=Boolean(publicKey&&privateKey);
 if(enabled)webpush.setVapidDetails("mailto:admin@zhaoxi.vn",publicKey!,privateKey!);
-async function sendMobilePush(organizationId:string,message:{title:string;body:string;orderId:string;kind:"new_order"|"payment_reported";moduleCode?:string|null}){
+async function sendMobilePush(organizationId:string,message:{title:(language:PartnerPushLanguage)=>string;body:string;orderId:string;kind:"new_order"|"payment_reported";moduleCode?:string|null}){
   // Active members only, one per token and per physical device (see partner-mobile-push-targets.ts).
   const [uniqueActive,store]=await Promise.all([partnerMobilePushTargets(organizationId),partnerPushStore(organizationId)]);
   if(!uniqueActive.length)return {sent:0,enabled:true};
   // Owners of several stores get every store's alerts: the title names the store, `data` carries its id.
-  const title=storeAlertTitle(store.name,message.title);
+  // Written once per language the store's devices show; every device still goes out in the same Expo batch,
+  // where each message carries its own title.
+  const titles=titlesByLanguage(uniqueActive.map(device=>device.language),language=>storeAlertTitle(store.name,message.title(language)));
   // One request per Expo project: the Partner app and the ZhaoXi host have different ones (see expo-push.ts).
   const receipts=await sendExpoPush(uniqueActive.map(device=>({
-    to:device.token,title,body:message.body,
+    to:device.token,title:titles.get(device.language),body:message.body,
     sound:"order_alert.wav",priority:"high",channelId:"new-orders",
     data:partnerPushData(store,{orderId:message.orderId,kind:message.kind,moduleCode:message.moduleCode||null,screen:"orders"}),
     categoryId:"ORDER_ACTIONS",mutableContent:true,
@@ -36,8 +39,10 @@ async function sendMobilePush(organizationId:string,message:{title:string;body:s
 export const partnerWebPushService={
   publicKey:()=>publicKey||null,
   async sendNewOrder(organizationId:string,order:PartnerNewOrder){
-    const title=newOrderAlertTitle(partnerOrderKind(order.moduleCode));
-    const mobile=sendMobilePush(organizationId,{title,body:`${order.requestCode} · ${order.customerName}`,orderId:order.id,kind:"new_order",moduleCode:order.moduleCode});
+    const kind=partnerOrderKind(order.moduleCode);
+    // Partner web keeps its Vietnamese title: web push subscriptions carry no language.
+    const title=newOrderPushTitle(kind,DEFAULT_PARTNER_PUSH_LANGUAGE);
+    const mobile=sendMobilePush(organizationId,{title:language=>newOrderPushTitle(kind,language),body:`${order.requestCode} · ${order.customerName}`,orderId:order.id,kind:"new_order",moduleCode:order.moduleCode});
     if(!enabled)return mobile;
     const subscriptions=await getDb().select().from(partnerPushSubscriptions).where(eq(partnerPushSubscriptions.organizationId,organizationId));
     let sent=0;
@@ -50,7 +55,7 @@ export const partnerWebPushService={
     try{after(run)}catch{void run()}
   },
   async sendPaymentReported(organizationId:string,order:{id:string;requestCode:string;customerName:string;amount:string;currency:string}){
-    const mobile=sendMobilePush(organizationId,{title:"💳 Khách đã báo chuyển khoản",body:`${order.customerName} · ${Number(order.amount).toLocaleString("vi-VN")} ${order.currency} · ${order.requestCode}`,orderId:order.id,kind:"payment_reported"});
+    const mobile=sendMobilePush(organizationId,{title:paymentReportedPushTitle,body:`${order.customerName} · ${Number(order.amount).toLocaleString("vi-VN")} ${order.currency} · ${order.requestCode}`,orderId:order.id,kind:"payment_reported"});
     if(!enabled)return mobile;
     const subscriptions=await getDb().select().from(partnerPushSubscriptions).where(eq(partnerPushSubscriptions.organizationId,organizationId));
     let sent=0;
