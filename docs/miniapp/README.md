@@ -160,7 +160,7 @@ So với VSP, ZhaoXi **không mã hoá bundle khi lưu**: sandbox iOS + Data Pro
 
 Host render `default export` của mini app với `MiniAppProps = { context, bridge }` và bọc `MiniAppProvider` (mini app gọi được `useMiniApp()`).
 
-- `context`: `app` (id, name, version, source `dev|network|cache`), `host` (appVersion, runtime, platform, **apiUrl**), `locale` (vi-VN / zh-CN / zh-TW / en-US, đổi ngôn ngữ ở host thì mini app render lại), `user` (chỉ khi có `user.profile`), `theme` (màu, bo góc của host), `capsule` (khung nút kính để mini app chừa chỗ), `launch` (query param của `zhaoxi://miniapp/<id>?…`).
+- `context`: `app` (id, name, version, source `dev|network|cache`), `host` (appVersion, runtime, platform, **apiUrl**), `locale` (vi-VN / zh-CN / zh-TW / en-US / ko-KR, đổi ngôn ngữ ở host thì mini app render lại; host có thể thêm ngôn ngữ mà không tăng runtime nên mini app phải có nhánh dự phòng `?? copy["en-US"]`), `user` (chỉ khi có `user.profile`), `theme` (màu, bo góc của host), `capsule` (khung nút kính để mini app chừa chỗ), `launch` (query param của `zhaoxi://miniapp/<id>?…`).
 - `bridge`: `close()`, `toast()`, `haptic()`, `openUrl()` (http/https/tel/mailto/sms), `openHostRoute('/coupons')` (`navigation.host`, đi qua `routeForWebHref` của host), `requestLogin()`, `request('/api/…')` (`api.zhaoxi`: gọi backend bằng phiên host, có refresh 401, mini app **không thấy token**; chỉ nhận đường dẫn `/api/…`), `getAccessToken()` (`auth.token`, chỉ cho mini app nội bộ).
 - Mini app **không** dùng expo-router (host chỉ có một cây route). Nhiều màn: state nội bộ, hoặc `@react-navigation/native-stack` trong `NavigationIndependentTree` (react-native-screens là shared).
 
@@ -236,7 +236,7 @@ Kế hoạch cũ (giữ app độc lập, dùng chung mã) đã làm xong. Ảnh
   - Đổi mã thất bại (ví dụ `PARTNER_NOT_LINKED`): hiện màn đăng nhập Partner có thêm nút "Vào bằng tài khoản ZhaoXi".
   - `bridge.request` nay chặn mọi đường dẫn `/api/auth/…`, để quyền `api.zhaoxi` không tự xin được mã đổi vai trò.
 - **API URL**: `configureApi({ apiUrl: context.host.apiUrl })`; một bundle chạy đúng mọi môi trường.
-- **Ngôn ngữ**: theo `context.locale` (vi-VN → vi, zh-* → zh, en-US → en), ẩn bộ chọn ngôn ngữ riêng.
+- **Ngôn ngữ**: theo `context.locale` (vi-VN → vi, zh-* → zh, en-US → en, ko-KR → ko từ bản 1.0.4; giá trị lạ → en), ẩn bộ chọn ngôn ngữ riêng.
 - **Điều hướng**: `context.launch` `?screen=orders|messages&order=<id>` mở thẳng đơn hoặc cuộc chat. Host map `/miniapp/:id?…` trong `links.ts`.
 - **Đóng**: nút "×" của host; nút "Đăng xuất" ở tab Cài đặt của Partner đăng xuất gian hàng rồi `bridge.close()`.
 - **Giao diện trong host**: header chừa `context.capsule`, petrol `#00323A` như header host; nút kính chuyển `chrome: "light"`.

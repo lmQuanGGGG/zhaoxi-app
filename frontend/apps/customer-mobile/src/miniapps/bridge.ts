@@ -43,13 +43,11 @@ export const miniAppTheme: MiniAppTheme = {
 };
 
 /**
- * The mini app contract (`MiniAppLocale`) only knows the four web locales and
- * already-published bundles index their copy by it. Korean users get English
- * there until a runtime bump adds ko-KR to the contract.
+ * The host hands its own locale to the mini app, Korean included. Bundles published before ko-KR
+ * joined the contract do not have it in their copy tables and fall back on their own (`?? "en"` in
+ * Partner). The annotation makes a locale added to the app but not to `MiniAppLocale` a compile error.
  */
-function toMiniAppLocale(locale: ZhaoXiLocale): MiniAppLocale {
-  return locale === "ko-KR" ? "en-US" : locale;
-}
+const toMiniAppLocale = (locale: ZhaoXiLocale): MiniAppLocale => locale;
 
 const OPEN_URL_SCHEMES = /^(https?|tel|mailto|sms):/i;
 const HANDOFF_ROLES = new Set<MiniAppHandoffRole>(["partner"]);

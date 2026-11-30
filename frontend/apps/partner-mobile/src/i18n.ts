@@ -1,4 +1,4 @@
-export type Language = "vi" | "en" | "zh";
+export type Language = "vi" | "en" | "zh" | "ko";
 
 export const LANGUAGE_STORAGE_KEY = "zhaoxi_partner_language_v1";
 
@@ -6,9 +6,12 @@ export const LANGUAGES: Array<{ code: Language; label: string; sub: string }> = 
   { code: "vi", label: "Tiếng Việt", sub: "VI" },
   { code: "en", label: "English", sub: "EN" },
   { code: "zh", label: "中文", sub: "中" },
+  { code: "ko", label: "한국어", sub: "KO" },
 ];
 
-export const I18N = {
+export const isLanguage = (value: unknown): value is Language => LANGUAGES.some(item => item.code === value);
+
+const COPY = {
   vi: {
     // Navigation
     orders: "Đơn hàng",
@@ -199,6 +202,54 @@ export const I18N = {
       confirmYes: "Đồng ý",
       confirmNo: "Quay lại",
       actionFailed: "Không thể cập nhật đơn. Vui lòng thử lại.",
+    },
+
+    // Lỗi và câu phụ ở màn đăng nhập, đơn hàng, doanh thu
+    loginFailed: "Không thể đăng nhập.",
+    loginAccountInvalid: "Nhập tài khoản và mật khẩu tối thiểu 6 ký tự.",
+    loginPhoneInvalid: "Nhập số điện thoại Việt Nam và mã PIN đủ 6 số.",
+    zhaoxiLoginRequired: "Cần đăng nhập ZhaoXi trước.",
+    analyzingStatus: "Đang phân tích số liệu kinh doanh…",
+    thisMonth: "Tháng này",
+    storeFallbackName: "Gian hàng mới",
+    switchStoreFailed: "Không thể đổi gian hàng.",
+    advanceFailed: "Không thể chuyển trạng thái đơn.",
+    cancelFailed: "Không thể hủy đơn.",
+
+    // Thông báo: trạng thái ở tab Cài đặt, kênh Android, chuông cục bộ khi có đơn mới
+    push: {
+      failed: "Không thể bật thông báo.",
+      simulator: "Push cần chạy trên điện thoại thật.",
+      denied: "Bạn chưa cho phép thông báo.",
+      deniedHost: "Bạn chưa cho phép thông báo cho app ZhaoXi.",
+      noProject: "Chưa cấu hình EXPO_PUBLIC_EAS_PROJECT_ID.",
+      noProjectHost: "Bản ZhaoXi này chưa cấu hình push.",
+      signedOut: "Đăng nhập ZhaoXi để nhận thông báo đơn hàng.",
+      openOrder: "Mở đơn hàng",
+      ordersChannel: "Đơn hàng mới",
+      ordersChannelDesc: "Chuông lớn cho đơn hàng cần xác nhận",
+      messagesChannel: "Tin nhắn khách hàng",
+      messagesChannelDesc: "Tin nhắn mới của khách trong đơn hàng",
+      newOrder: { food_delivery: "🔔 Có đơn hàng mới", housing_inquiry: "🏠 Có yêu cầu thuê nhà mới", travel_booking: "🧭 Có yêu cầu đặt tour mới", service_booking: "🔔 Có đơn dịch vụ mới" },
+    },
+
+    // Lỗi do src/api.ts ném ra (mã lỗi backend, mất kết nối, đăng nhập) và tên thay thế khi đơn thiếu dữ liệu
+    api: {
+      errors: {
+        EXTERNAL_FULFILLMENT_REQUIRED: "Đơn hàng cũ này không hỗ trợ cập nhật trạng thái trên ứng dụng.",
+        INVALID_FULFILLMENT_TRANSITION: "Trạng thái đơn đã thay đổi. Vui lòng tải lại danh sách.",
+        REQUEST_NOT_FOUND: "Không tìm thấy đơn hàng này.",
+        PARTNER_FORBIDDEN: "Bạn không có quyền cập nhật đơn của gian hàng này.",
+        BANK_TRANSFER_VERIFICATION_REQUIRED: "Cần xác nhận thanh toán chuyển khoản trước khi nhận đơn.",
+      } as Record<string, string>,
+      network: (url: string) => `Không kết nối được máy chủ ${url}. Hãy kiểm tra backend đang chạy.`,
+      loginFailed: "Đăng nhập thất bại.",
+      pinLoginFailed: "Số điện thoại hoặc mã PIN không chính xác.",
+      handoffFailed: "Không vào được gian hàng bằng tài khoản ZhaoXi.",
+      noStore: "Tài khoản chưa được gán vào cửa hàng partner.",
+      sessionExpired: "Phiên đăng nhập đã hết hạn.",
+      orderFallback: "Đơn hàng",
+      customerFallback: "Khách hàng",
     },
   },
   en: {
@@ -392,6 +443,54 @@ export const I18N = {
       confirmNo: "Back",
       actionFailed: "Unable to update the order. Please try again.",
     },
+
+    // Errors and helper copy on the login, order and revenue screens
+    loginFailed: "Unable to log in.",
+    loginAccountInvalid: "Enter username and password (min 6 characters).",
+    loginPhoneInvalid: "Enter valid Vietnam phone number and 6-digit PIN.",
+    zhaoxiLoginRequired: "Sign in to ZhaoXi first.",
+    analyzingStatus: "Analyzing business data…",
+    thisMonth: "This month",
+    storeFallbackName: "New store",
+    switchStoreFailed: "Unable to switch store.",
+    advanceFailed: "Unable to update the order status.",
+    cancelFailed: "Unable to cancel the order.",
+
+    // Notifications: status on the Settings tab, Android channels, local alert for a new order
+    push: {
+      failed: "Unable to turn on notifications.",
+      simulator: "Push needs a real phone.",
+      denied: "Notifications are not allowed yet.",
+      deniedHost: "Notifications are not allowed for the ZhaoXi app yet.",
+      noProject: "EXPO_PUBLIC_EAS_PROJECT_ID is not configured.",
+      noProjectHost: "This ZhaoXi build has no push setup.",
+      signedOut: "Sign in to ZhaoXi to get order notifications.",
+      openOrder: "Open order",
+      ordersChannel: "New orders",
+      ordersChannelDesc: "Loud alert for orders waiting to be accepted",
+      messagesChannel: "Customer messages",
+      messagesChannelDesc: "New customer messages about orders",
+      newOrder: { food_delivery: "🔔 New order", housing_inquiry: "🏠 New rental inquiry", travel_booking: "🧭 New tour booking request", service_booking: "🔔 New service order" },
+    },
+
+    // Errors thrown by src/api.ts (backend error codes, no connection, login) and names used when an order lacks data
+    api: {
+      errors: {
+        EXTERNAL_FULFILLMENT_REQUIRED: "This older order cannot be updated in the app.",
+        INVALID_FULFILLMENT_TRANSITION: "The order status has changed. Please reload the list.",
+        REQUEST_NOT_FOUND: "Order not found.",
+        PARTNER_FORBIDDEN: "You do not have permission to update this store's orders.",
+        BANK_TRANSFER_VERIFICATION_REQUIRED: "Confirm the bank transfer payment before accepting the order.",
+      } as Record<string, string>,
+      network: (url: string) => `Cannot reach server ${url}. Check that the backend is running.`,
+      loginFailed: "Login failed.",
+      pinLoginFailed: "Incorrect phone number or PIN.",
+      handoffFailed: "Could not open the store with your ZhaoXi account.",
+      noStore: "This account is not assigned to a partner store yet.",
+      sessionExpired: "Your session has expired.",
+      orderFallback: "Order",
+      customerFallback: "Customer",
+    },
   },
   zh: {
     // Navigation
@@ -584,5 +683,298 @@ export const I18N = {
       confirmNo: "返回",
       actionFailed: "无法更新订单，请重试。",
     },
+
+    // 登录、订单、营收页面的错误与辅助文案
+    loginFailed: "无法登录。",
+    loginAccountInvalid: "请输入账号和密码（至少6位）。",
+    loginPhoneInvalid: "请输入有效的越南手机号和6位PIN码。",
+    zhaoxiLoginRequired: "请先登录赵喜。",
+    analyzingStatus: "正在分析经营数据…",
+    thisMonth: "本月",
+    storeFallbackName: "新店铺",
+    switchStoreFailed: "无法切换店铺。",
+    advanceFailed: "无法更新订单状态。",
+    cancelFailed: "无法取消订单。",
+
+    // 通知：设置页状态、Android 通知渠道、新订单本地提醒
+    push: {
+      failed: "无法开启通知。",
+      simulator: "推送需要在真机上运行。",
+      denied: "您尚未允许通知。",
+      deniedHost: "您尚未允许赵喜应用发送通知。",
+      noProject: "尚未配置 EXPO_PUBLIC_EAS_PROJECT_ID。",
+      noProjectHost: "此版本赵喜尚未配置推送。",
+      signedOut: "登录赵喜以接收订单通知。",
+      openOrder: "打开订单",
+      ordersChannel: "新订单",
+      ordersChannelDesc: "待确认订单的响铃提醒",
+      messagesChannel: "顾客消息",
+      messagesChannelDesc: "顾客在订单中的新消息",
+      newOrder: { food_delivery: "🔔 有新订单", housing_inquiry: "🏠 有新的租房意向", travel_booking: "🧭 有新的旅游预订", service_booking: "🔔 有新的服务订单" },
+    },
+
+    // src/api.ts 抛出的错误（后端错误码、无法连接、登录）以及订单缺少数据时的替代名称
+    api: {
+      errors: {
+        EXTERNAL_FULFILLMENT_REQUIRED: "此旧订单不支持在应用内更新状态。",
+        INVALID_FULFILLMENT_TRANSITION: "订单状态已变更，请刷新列表。",
+        REQUEST_NOT_FOUND: "未找到该订单。",
+        PARTNER_FORBIDDEN: "您无权更新此店铺的订单。",
+        BANK_TRANSFER_VERIFICATION_REQUIRED: "接单前需先确认转账付款。",
+      } as Record<string, string>,
+      network: (url: string) => `无法连接服务器 ${url}，请检查后端是否正在运行。`,
+      loginFailed: "登录失败。",
+      pinLoginFailed: "手机号或 PIN 码不正确。",
+      handoffFailed: "无法使用赵喜账号进入店铺。",
+      noStore: "该账号尚未绑定商家店铺。",
+      sessionExpired: "登录会话已过期。",
+      orderFallback: "订单",
+      customerFallback: "顾客",
+    },
+  },
+  ko: {
+    // Navigation
+    orders: "주문",
+    revenue: "매출",
+    settings: "설정",
+    storeSettings: "매장 설정",
+    language: "언어",
+    languageDesc: "앱에 표시할 언어를 선택하세요",
+    switchStore: "관리 매장 변경",
+    switchStoreTitle: "매장 변경",
+    switchStoreDesc: "이 계정으로 관리할 수 있는 매장을 선택하세요.",
+    switchStoreSuccessTitle: "매장을 변경했어요",
+    switchStoreSuccessDesc: (name: string) => `${name} 매장으로 전환했어요`,
+    currentStore: "선택됨",
+    testPushChannel: "알림 채널 확인",
+    logout: "로그아웃",
+    close: "닫기",
+
+    // Tabs / Stages
+    stageWaiting: "접수 대기",
+    stagePreparing: "준비 중",
+    stageReady: "픽업 대기",
+    processingView: "진행 중",
+    historyView: "처리 완료",
+
+    // Filters
+    filterAll: "전체",
+    filterCompleted: "완료",
+    filterCancelled: "취소",
+
+    // Section Titles
+    waitingOrdersTitle: "접수 대기 중인 새 주문",
+    waitingOrdersCount: (n: number) => `${n}건 접수 필요`,
+    preparingOrdersTitle: "준비 중",
+    preparingOrdersCount: (n: number) => `${n}건`,
+    readyOrdersTitle: "픽업 대기 · 배달 중",
+    lateOrdersCount: (n: number) => `${n}건 지연`,
+    ordersCount: (n: number) => `${n}건`,
+
+    // Empty states
+    emptyWaitingTitle: "접수 대기 중인 주문이 없어요",
+    emptyWaitingDesc: "고객이 주문하면 새 주문이 여기에 표시되고 알림음이 울려요.",
+    emptyPreparingTitle: "준비 중인 주문이 없어요",
+    emptyPreparingDesc: "'접수 대기'에서 주문을 접수하면 주방으로 넘어가요.",
+    emptyReadyTitle: "픽업 대기 중인 주문이 없어요",
+    emptyReadyDesc: "조리가 끝나면 '준비 완료'를 눌러 주세요. 주문이 여기로 옮겨져 기사님을 기다려요.",
+    emptyHistoryTitle: (kind: string) => (kind ? `${kind} 주문이 없어요` : "주문이 없어요"),
+    emptyHistoryDesc: "처리한 주문이 여기에 표시돼요.",
+
+    // Order card & Stages
+    lateTime: (m: number) => `${m}분 지연`,
+    statusCompleted: "완료",
+    statusCancelled: "취소됨",
+    stageLabel: {
+      assigned: "접수 대기",
+      preparing: "준비 중",
+      ready_for_pickup: "기사 대기",
+      courier_booked: "배달 중",
+      handed_off: "배달 중",
+      delivered: "배달 완료",
+    } as Record<string, string>,
+    nextAction: {
+      assigned: { label: "주문 접수", action: "accept" },
+      preparing: { label: "준비 완료", action: "ready_for_pickup" },
+      ready_for_pickup: { label: "기사에게 전달", action: "handed_off" },
+      courier_booked: { label: "기사에게 전달", action: "handed_off" },
+      handed_off: { label: "주문 완료", action: "delivered" },
+    } as Record<string, { label: string; action: string }>,
+    customerPaysDelivery: "배달비 고객 부담",
+    externalDelivery: "외부 배달",
+    elapsedTime: (m: number) => `경과 시간: ${m}분`,
+    adjustPrepTime: (m: number) => `시간 조정: ${m}분`,
+    adjustTimeLabel: "시간 조정:",
+    cancelOrder: "주문 취소",
+
+    // Priority
+    priorityNormal: "보통",
+    priorityHigh: "우선",
+    priorityUrgent: "긴급",
+
+    // Detail grid
+    quantity: "수량:",
+    itemSubtotal: "메뉴 금액:",
+    grossDeliveryFee: "기본 배달비:",
+    customerDeliveryFee: "고객 부담 배달비:",
+    deliveryDistance: "배달 거리:",
+    totalAmount: "주문 합계:",
+    payment: "결제:",
+    bankTransfer: "계좌이체",
+    cashOnDelivery: "현금",
+    paid: "결제 완료",
+    orderTime: "주문 시간:",
+
+    // OrderModal
+    modalSingleNewOrder: "🔔 새 주문 · 접수가 필요해요",
+    modalQueueOrderProgress: (idx: number, total: number, remaining: number) =>
+      remaining > 0 ? `🔔 새 주문 (${idx}/${total}) · 다음 ${remaining}건 대기 중` : `🔔 새 주문 (${idx}/${total}) · 마지막 주문`,
+    prepTimeSection: "준비 시간",
+    minutesSuffix: "분",
+    rejectButton: "거절",
+    acceptButton: (m: number) => `주문 접수 (${m}분)`,
+
+    // Confirmation dialogs
+    confirmCancelTitle: "이 주문을 취소할까요?",
+    confirmCancelDesc: "주문이 취소 상태로 바뀌어요.",
+    confirmAdvanceTitle: "주문 상태를 변경할까요?",
+    confirmAdvanceDesc: (act: string) => `'${act}' 처리할까요?`,
+    btnNo: "아니요",
+    btnLater: "나중에",
+    btnConfirm: "확인",
+    btnCancelAction: "주문 취소",
+
+    // Success toast
+    successTitle: "주문이 완료됐어요",
+
+    // Push status
+    pushSettingUp: "알림 설정 중…",
+    pushReady: "푸시 알림이 켜져 있어요",
+    pushLocalOnly: "기기 알림음 켜짐 · 푸시 서버 미연결",
+
+    // Login
+    loginTitle: "ZhaoXi Partner",
+    loginSub: "매장 계정으로 로그인해 주문을 관리하세요",
+    loginTabPassword: "비밀번호",
+    loginTabPhone: "전화번호",
+    accountOrEmail: "아이디 또는 이메일",
+    accountPlaceholder: "아이디 또는 이메일...",
+    passwordLabel: "비밀번호",
+    phoneNumberLabel: "전화번호",
+    loginButton: "로그인",
+    // ZhaoXi 안의 미니앱
+    loginWithZhaoXi: "ZhaoXi 계정으로 들어가기",
+    orLoginPartner: "또는 파트너 계정으로 로그인",
+    openingStore: "매장을 여는 중…",
+    loginNotice: "ZhaoXi에 매장 관리자로 등록된 계정 또는 전화번호로 로그인하세요.",
+
+    // Revenue & Analytics
+    revenueTitle: "매출 분석",
+    revenueSubtitle: "매출, 주문, 인기 메뉴를 확인하세요",
+    d1: "오늘",
+    d7: "7일",
+    d30: "30일",
+    d90: "90일",
+    customPeriod: "직접 설정",
+    revenueFood: "매장 매출",
+    revenueGmv: "고객 결제 총액",
+    revenueAov: "평균 주문 금액",
+    ordersTotal: "총 주문",
+    completedCount: "완료",
+    cancelledCount: "취소",
+    inProgressCount: "진행 중",
+    completionRate: "완료율",
+    cancellationRate: "취소율",
+    avgPrepMinutes: "평균 준비 시간",
+    financialBreakdown: "금액 내역",
+    itemPromotionDiscount: "메뉴 할인",
+    couponDiscount: "쿠폰 할인",
+    deliverySubsidy: "배달비 지원",
+    analyticsCustomerShipping: "고객 부담 배달비",
+    dailyTrend: "일별 매출 추이",
+    topItems: "인기 메뉴",
+    quantitySold: (q: number, o: number) => `판매 ${q}개 · 주문 ${o}건`,
+    loadingAnalytics: "매출 데이터를 불러오는 중…",
+    emptyAnalytics: "이 기간에는 매출 데이터가 없어요",
+    refreshAnalytics: "새로고침",
+    analyzingTitle: "ZhaoXi가 데이터를 분석하고 있어요…",
+    analyzingDesc: "데이터 모델에 연결해 매출, 완료율, 메뉴 판매 추이를 실시간으로 집계하고 있어요.",
+    selectDateRange: "분석 기간 설정",
+    fromDate: "시작일 (YYYY-MM-DD)",
+    toDate: "종료일 (YYYY-MM-DD)",
+    apply: "분석 적용",
+    invalidDateRange: "YYYY-MM-DD 형식으로 올바른 날짜를 입력해 주세요.",
+    customRangeBadge: (from: string, to: string) => `${from} → ${to}`,
+    // Non-food orders (housing, travel, visa, car rental, ...)
+    serviceOrder: {
+      kind: { food_delivery: "음식 주문", housing_inquiry: "임대 문의", travel_booking: "투어 예약", service_booking: "서비스 주문" },
+      newTitle: { food_delivery: "🔔 새 주문 · 접수 필요", housing_inquiry: "🏠 새 임대 문의", travel_booking: "🧭 새 투어 예약 요청", service_booking: "🔔 새 서비스 주문" },
+      facts: { scheduledDate: "예약일", scheduledTime: "예약 시간", quantity: "수량", totalAmount: "주문 금액", paymentMethod: "결제", moveInDate: "입주일", leaseMonths: "임대 기간", occupants: "거주 인원", budget: "예산", monthlyRent: "월세", propertyType: "주택 유형", visitDate: "투어 날짜", visitTime: "출발 시간", guests: "인원", adults: "성인", children: "어린이", packageName: "투어 상품", departurePoint: "픽업 장소", quotedAmount: "견적", preferredContact: "선호 연락 수단", wechat: "WeChat", whatsapp: "WhatsApp", customerNote: "고객 메모" } as Record<string, string>,
+      months: "개월",
+      actions: {
+        food_delivery: { accept: "주문 접수", start: "시작", complete: "완료", reject: "거절", cancel: "취소" },
+        housing_inquiry: { accept: "문의 접수", start: "고객 연락 시작", complete: "상담 완료", reject: "접수 불가", cancel: "취소" },
+        travel_booking: { accept: "예약 확정", start: "시작", complete: "투어 완료", reject: "거절", cancel: "예약 취소" },
+        service_booking: { accept: "주문 접수", start: "처리 시작", complete: "서비스 완료", reject: "거절", cancel: "주문 취소" },
+      },
+      confirmTitle: "작업 확인",
+      confirmDesc: (action: string, code: string) => `주문 ${code}: '${action}' 처리할까요?`,
+      confirmYes: "확인",
+      confirmNo: "돌아가기",
+      actionFailed: "주문을 업데이트하지 못했어요. 다시 시도해 주세요.",
+    },
+
+    // 로그인, 주문, 매출 화면의 오류 및 보조 문구
+    loginFailed: "로그인하지 못했어요.",
+    loginAccountInvalid: "아이디와 6자 이상의 비밀번호를 입력해 주세요.",
+    loginPhoneInvalid: "베트남 전화번호와 6자리 PIN을 입력해 주세요.",
+    zhaoxiLoginRequired: "먼저 ZhaoXi에 로그인해 주세요.",
+    analyzingStatus: "매출 데이터를 분석하고 있어요…",
+    thisMonth: "이번 달",
+    storeFallbackName: "새 매장",
+    switchStoreFailed: "매장을 변경하지 못했어요.",
+    advanceFailed: "주문 상태를 변경하지 못했어요.",
+    cancelFailed: "주문을 취소하지 못했어요.",
+
+    // 알림: 설정 탭 상태, Android 알림 채널, 새 주문 로컬 알림
+    push: {
+      failed: "알림을 켜지 못했어요.",
+      simulator: "푸시는 실제 휴대폰에서만 작동해요.",
+      denied: "알림이 허용되지 않았어요.",
+      deniedHost: "ZhaoXi 앱의 알림이 허용되지 않았어요.",
+      noProject: "EXPO_PUBLIC_EAS_PROJECT_ID가 설정되지 않았어요.",
+      noProjectHost: "이 ZhaoXi 버전에는 푸시가 설정되지 않았어요.",
+      signedOut: "주문 알림을 받으려면 ZhaoXi에 로그인하세요.",
+      openOrder: "주문 열기",
+      ordersChannel: "새 주문",
+      ordersChannelDesc: "접수가 필요한 주문을 큰 알림음으로 알려요",
+      messagesChannel: "고객 메시지",
+      messagesChannelDesc: "주문에 대한 고객의 새 메시지",
+      newOrder: { food_delivery: "🔔 새 주문이 들어왔어요", housing_inquiry: "🏠 새 임대 문의가 들어왔어요", travel_booking: "🧭 새 투어 예약 요청이 들어왔어요", service_booking: "🔔 새 서비스 주문이 들어왔어요" },
+    },
+
+    // src/api.ts가 던지는 오류(백엔드 오류 코드, 연결 실패, 로그인)와 주문 데이터가 없을 때의 대체 이름
+    api: {
+      errors: {
+        EXTERNAL_FULFILLMENT_REQUIRED: "이전 방식의 주문이라 앱에서 상태를 변경할 수 없어요.",
+        INVALID_FULFILLMENT_TRANSITION: "주문 상태가 바뀌었어요. 목록을 새로고침해 주세요.",
+        REQUEST_NOT_FOUND: "주문을 찾을 수 없어요.",
+        PARTNER_FORBIDDEN: "이 매장의 주문을 변경할 권한이 없어요.",
+        BANK_TRANSFER_VERIFICATION_REQUIRED: "주문을 접수하려면 먼저 계좌이체 결제를 확인해야 해요.",
+      } as Record<string, string>,
+      network: (url: string) => `서버 ${url}에 연결할 수 없어요. 백엔드가 실행 중인지 확인해 주세요.`,
+      loginFailed: "로그인하지 못했어요.",
+      pinLoginFailed: "전화번호 또는 PIN이 올바르지 않아요.",
+      handoffFailed: "ZhaoXi 계정으로 매장에 들어갈 수 없어요.",
+      noStore: "이 계정은 아직 파트너 매장에 연결되지 않았어요.",
+      sessionExpired: "로그인 세션이 만료됐어요.",
+      orderFallback: "주문",
+      customerFallback: "고객",
+    },
   },
 };
+
+/** Bộ chữ của một ngôn ngữ. Bản tiếng Việt là chuẩn: ngôn ngữ nào thiếu khoá thì dòng `I18N` dưới đây báo lỗi biên dịch. */
+export type Copy = typeof COPY["vi"];
+
+export const I18N: Record<Language, Copy> = COPY;
