@@ -1,6 +1,6 @@
 "use client";
 import {useSearchParams} from "next/navigation";
-import {useZhaoXiLocale} from "@zhaoxi/i18n";
+import {useZhaoXiAppLocale} from "@zhaoxi/i18n";
 import {SupportCenter} from "@zhaoxi/support";
 import {CustomerPageHeader,CustomerShell} from "../_components/CustomerShell";
 import styles from "./support.module.css";
@@ -33,9 +33,16 @@ const topicCopy={
  road:{title:"Roadside rescue and accidents",guide:"Provide your current location, vehicle condition, and whether anyone is injured. Prioritize local emergency services if personal safety is at risk.",prompt:"I need roadside or accident help."},
  consular:{title:"Consular assistance",guide:"Prepare your name, nationality, document status, and current location so ZhaoXi can help organize the information.",prompt:"I need consular assistance."},
  service:{title:"Service advice",guide:"Tell ZhaoXi the service you need, location, budget, and timing. The Assistant will provide basic guidance first.",prompt:"I need life-service advice."}
+},
+"ko-KR":{
+ back:"메시지",medical:{title:"의료 응급",guide:"상황이 심각하거나 생명이 위급하면 먼저 현지 응급 서비스에 연락해 위치, 증상, 연락처를 알려주세요.",prompt:"의료 응급 도움이 필요해요."},
+ police:{title:"경찰 · 분실물",guide:"장소, 시간, 서류 종류, 연락 가능한 전화번호를 준비해 주세요. 전달할 내용을 ZhaoXi가 정리해 드릴게요.",prompt:"경찰 신고 또는 서류 분실 관련 도움이 필요해요."},
+ road:{title:"도로 구조 · 사고",guide:"현재 위치, 차량 상태, 부상자 여부를 알려주세요. 신변이 위험하면 현지 응급 서비스에 먼저 연락하세요.",prompt:"도로 구조 또는 사고 관련 도움이 필요해요."},
+ consular:{title:"영사 지원",guide:"이름, 국적, 서류 상태, 현재 위치를 준비해 주시면 ZhaoXi가 정보를 정리해 드릴게요.",prompt:"영사 지원이 필요해요."},
+ service:{title:"서비스 상담",guide:"필요한 서비스, 위치, 예산, 일정을 ZhaoXi에 알려주세요. 도우미가 먼저 기본 안내를 해드려요.",prompt:"생활 서비스 상담이 필요해요."}
 }} as const;
 
 export default function Page(){
- const{locale}=useZhaoXiLocale();const q=useSearchParams();const raw=q.get("topic")||"service";type Topic="medical"|"police"|"road"|"consular"|"service";const allowed:Topic[]=["medical","police","road","consular","service"];const topic:Topic=allowed.includes(raw as Topic)?raw as Topic:"service";const row=topicCopy[locale][topic];const searchQuery=(q.get("query")||"").trim();const conversationId=(q.get("conversation")||"").trim();const initialPrompt=searchQuery?`${row.prompt} ${searchQuery}`:row.prompt;
+ const{locale}=useZhaoXiAppLocale();const q=useSearchParams();const raw=q.get("topic")||"service";type Topic="medical"|"police"|"road"|"consular"|"service";const allowed:Topic[]=["medical","police","road","consular","service"];const topic:Topic=allowed.includes(raw as Topic)?raw as Topic:"service";const row=topicCopy[locale][topic];const searchQuery=(q.get("query")||"").trim();const conversationId=(q.get("conversation")||"").trim();const initialPrompt=searchQuery?`${row.prompt} ${searchQuery}`:row.prompt;
  return <CustomerShell><CustomerPageHeader title={row.title} backHref="/messages"/><section className={styles.guidance}><b>{row.title}</b><p>{row.guide}</p></section><section className={styles.assistant}><SupportCenter role="customer" initialPrompt={conversationId?undefined:initialPrompt} initialConversationId={conversationId||undefined}/></section></CustomerShell>
 }

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { useZhaoXiLocale } from "@zhaoxi/i18n";
+import { apiLocale, useZhaoXiAppLocale } from "@zhaoxi/i18n";
 import { useZhaoXiSession } from "@zhaoxi/auth";
 import MiniTabBar from "../../_components/MiniTabBar";
 import CrossModuleRecommendations from "../../_components/CrossModuleRecommendations";
@@ -169,8 +169,39 @@ const C = {
     children: "Children",
     quote: "Estimated price",
   },
+  "ko-KR": {
+    back: "여행",
+    from: "최저",
+    duration: "소요 시간",
+    destination: "목적지",
+    departure: "출발지",
+    guests: "최대 인원",
+    language: "진행 언어",
+    includes: "포함 사항",
+    excludes: "불포함 사항",
+    start: "시작 시간",
+    inquiry: "투어 / 체험 예약",
+    name: "이름",
+    phone: "전화번호",
+    date: "희망 날짜",
+    time: "가능한 시간",
+    people: "인원",
+    contact: "선호 연락 방법",
+    note: "추가 요청사항",
+    send: "예약 요청 보내기",
+    sent: "예약 요청을 보냈어요",
+    phoneOpt: "전화",
+    wechat: "WeChat",
+    whatsapp: "WhatsApp",
+    remaining: "자리 남음",
+    noSlot: "이 날짜에는 가능한 시간이 없어요",
+    package: "패키지",
+    adults: "성인",
+    children: "어린이",
+    quote: "예상 금액",
+  },
 } as const;
-const guestCta = { "zh-CN": "登录后发送预约 ›", "zh-TW": "登入後發送預約 ›", "vi-VN": "Đăng nhập để gửi yêu cầu ›", "en-US": "Sign in to send a booking request ›" } as const;
+const guestCta = { "zh-CN": "登录后发送预约 ›", "zh-TW": "登入後發送預約 ›", "vi-VN": "Đăng nhập để gửi yêu cầu ›", "en-US": "Sign in to send a booking request ›", "ko-KR": "로그인하고 예약 요청 보내기 ›" } as const;
 const money = (v: number, c = "VND") =>
   `${Math.round(v).toLocaleString("vi-VN")} ${c}`;
 export default function TravelExperienceDetail({ id }: { id: string }) {
@@ -183,7 +214,7 @@ export default function TravelExperienceDetail({ id }: { id: string }) {
         () => {},
       );
   }, [id]);
-  const { locale } = useZhaoXiLocale(),
+  const { locale } = useZhaoXiAppLocale(),
     t = C[locale];
   const cacheKey = `travel_exp_${id}_${locale}`;
   const initialData = getCached<Listing>(cacheKey);
@@ -205,7 +236,7 @@ export default function TravelExperienceDetail({ id }: { id: string }) {
       notes: "",
     });
   useEffect(() => {
-    fetch(`/api/platform-services/${id}?locale=${locale}`, {
+    fetch(`/api/platform-services/${id}?locale=${apiLocale(locale)}`, {
       cache: "no-store",
     })
       .then((r) => r.json())
@@ -276,7 +307,7 @@ export default function TravelExperienceDetail({ id }: { id: string }) {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         serviceId: data.id,
-        locale,
+        locale: apiLocale(locale),
         ...transactionForm,
         guests: guestCount,
         adults: adultCount,

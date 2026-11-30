@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { useZhaoXiLocale } from "@zhaoxi/i18n";
+import { apiLocale, useZhaoXiAppLocale } from "@zhaoxi/i18n";
 import MiniTabBar from "../_components/MiniTabBar";
 import VerifiedPartnerIdentity from "../_components/VerifiedPartnerIdentity";
 import { CustomerServiceIcon } from "../_components/CustomerServiceIcon";
@@ -68,11 +68,23 @@ const C = {
     requests: "My bookings",
     verified: "ZhaoXi verified",
   },
+  "ko-KR": {
+    title: "투어 · 현지 체험",
+    search: "여행지, 액티비티 또는 투어 검색",
+    all: "전체",
+    price: "최저",
+    guests: "명",
+    empty: "조건에 맞는 체험이 없어요",
+    detail: "상세 보기",
+    ask: "ZhaoXi에 여행 일정 추천받기",
+    requests: "내 여행 예약",
+    verified: "ZhaoXi 인증",
+  },
 } as const;
 const money = (v: number, c = "VND") =>
   `${Math.round(v).toLocaleString("vi-VN")} ${c}`;
 export default function TravelBrowser() {
-  const { locale } = useZhaoXiLocale(),
+  const { locale } = useZhaoXiAppLocale(),
     t = C[locale];
   const cacheKey = `travel_browser_${locale}`;
   const initialTravel = getCached<Item[]>(cacheKey);
@@ -82,7 +94,7 @@ export default function TravelBrowser() {
   useEffect(() => {
     let cancelled = false;
     fetch(
-      `/api/customer-nearby-services?module=travel&locale=${encodeURIComponent(locale)}&limit=100`,
+      `/api/customer-nearby-services?module=travel&locale=${encodeURIComponent(apiLocale(locale))}&limit=100`,
       { cache: "no-store" },
     )
       .then((r) => r.json())

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import {useCallback,useEffect,useMemo,useState} from "react";
-import {statusLabels,useZhaoXiLocale} from "@zhaoxi/i18n";
+import {apiLocale,statusLabels,useZhaoXiAppLocale} from "@zhaoxi/i18n";
 import {CustomerPageHeader,CustomerShell} from "./CustomerShell";
 import styles from "../orders.module.css";
 
@@ -11,7 +11,8 @@ const copy={
 "zh-CN":{title:"我的订单",loading:"正在加载…",empty:"暂无订单",emptyDesc:"您还没有提交服务订单。",explore:"浏览服务",detail:"查看详情",all:"全部",active:"处理中",completed:"已完成",cancelled:"已取消",orders:"笔订单",total:"金额"},
 "zh-TW":{title:"我的訂單",loading:"正在載入…",empty:"暫無訂單",emptyDesc:"您還沒有送出服務訂單。",explore:"瀏覽服務",detail:"查看詳情",all:"全部",active:"處理中",completed:"已完成",cancelled:"已取消",orders:"筆訂單",total:"金額"},
 "vi-VN":{title:"Đơn của tôi",loading:"Đang tải…",empty:"Chưa có đơn hàng",emptyDesc:"Bạn chưa gửi yêu cầu dịch vụ nào.",explore:"Khám phá dịch vụ",detail:"Xem chi tiết",all:"Tất cả",active:"Đang xử lý",completed:"Hoàn thành",cancelled:"Đã hủy",orders:"đơn",total:"Giá trị"},
-"en-US":{title:"My orders",loading:"Loading…",empty:"No orders",emptyDesc:"You have not submitted any service orders.",explore:"Explore services",detail:"View details",all:"All",active:"Active",completed:"Completed",cancelled:"Cancelled",orders:"orders",total:"Value"}} as const;
+"en-US":{title:"My orders",loading:"Loading…",empty:"No orders",emptyDesc:"You have not submitted any service orders.",explore:"Explore services",detail:"View details",all:"All",active:"Active",completed:"Completed",cancelled:"Cancelled",orders:"orders",total:"Value"},
+"ko-KR":{title:"내 주문",loading:"불러오는 중…",empty:"주문 내역이 없어요",emptyDesc:"아직 요청한 서비스가 없어요.",explore:"서비스 둘러보기",detail:"상세 보기",all:"전체",active:"진행 중",completed:"완료",cancelled:"취소됨",orders:"주문 수",total:"금액"}} as const;
 
 import { useClientSWR } from "../_lib/client-cache";
 
@@ -19,11 +20,11 @@ const activeStatuses=new Set(["new","reviewing","assigned","accepted","in_progre
 const cancelledStatuses=new Set(["cancelled","rejected"]);
 
 export default function CustomerOrders(){
- const{locale}=useZhaoXiLocale();const t=copy[locale];const[filter,setFilter]=useState<Filter>("all");
+ const{locale}=useZhaoXiAppLocale();const t=copy[locale];const[filter,setFilter]=useState<Filter>("all");
  const cacheKey = `customer_orders_${locale}`;
  const fetchOrders = useCallback(async (): Promise<Order[]> => {
    const codes=JSON.parse(localStorage.getItem("zhaoxi-request-codes")||"[]") as string[];
-   const params=new URLSearchParams({locale,mine:"1"});if(codes.length)params.set("codes",codes.join(","));
+   const params=new URLSearchParams({locale:apiLocale(locale),mine:"1"});if(codes.length)params.set("codes",codes.join(","));
    try{const r=await fetch(`/api/platform-requests?${params}`,{cache:"no-store"});const j=await r.json();return Array.isArray(j?.data)?j.data:[]}catch{return[]}
  },[locale]);
  const { data: cachedOrders, loading } = useClientSWR<Order[]>(cacheKey, fetchOrders, { ttlMs: 15000 });

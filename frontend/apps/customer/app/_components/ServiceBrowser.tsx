@@ -7,7 +7,7 @@ import CustomerLocationBar from "./CustomerLocationBar";
 import {CustomerServiceIcon} from "./CustomerServiceIcon";
 import {CustomerIcon} from "./CustomerIcon";
 import {readSessionPoint,subscribeSessionPoint,type SessionPoint} from "../_lib/customer-location";
-import { localizeOrganizationName, localizeServiceName, useZhaoXiLocale } from "@zhaoxi/i18n";
+import { apiLocale, localizeOrganizationName, localizeServiceName, useZhaoXiAppLocale } from "@zhaoxi/i18n";
 import { useZhaoXiCart } from "@zhaoxi/cart";
 import { getCached, isCachedFresh, setCached } from "../_lib/client-cache";
 import styles from "../services.module.css";
@@ -39,20 +39,22 @@ const ui = {
   "zh-TW": { back: "返回", loading: "正在載入…", empty: "暫無服務", error: "載入失敗", detail: "詳情", results: "項", search: "搜尋商家或商品", restaurants: "餐廳", services:"服務", serviceSearch:"搜尋服務或商家", subtotal: "小計", soldOut: "已售罄", addCart: "加入購物車", cart: "購物車", viewMore: "查看更多", open: "營業中", ask:"詢問趙喜助手", askHint:"找不到合適服務？先問趙喜。", nearby:"附近", distance:"距離", paused:"暫停接單", closed:"已打烊", busy:"訂單已滿", opens:"營業時間", promo:"優惠", scheduledOff:"暫未開售", platformPaused:"平台暫時停止接單" },
   "vi-VN": { back: "Quay lại", loading: "Đang tải…", empty: "Chưa có dịch vụ", error: "Không tải được dữ liệu", detail: "Chi tiết", results: "món", search: "Tìm nhà hàng hoặc món ăn", restaurants: "Nhà hàng", services:"Dịch vụ", serviceSearch:"Tìm dịch vụ hoặc đối tác", subtotal: "Thành tiền", soldOut: "Hết món", addCart: "Thêm vào giỏ", cart: "Giỏ hàng", viewMore: "Xem thêm món", open: "Đang mở", ask:"Hỏi Trợ lý ZhaoXi", askHint:"Chưa tìm thấy dịch vụ phù hợp? Hãy hỏi ZhaoXi trước.", nearby:"Gần bạn", distance:"Khoảng cách", paused:"Tạm ngưng nhận đơn", closed:"Đã đóng cửa", busy:"Bếp đang quá tải", opens:"Giờ mở cửa", promo:"Ưu đãi", scheduledOff:"Chưa đến giờ bán", platformPaused:"Platform đang tạm dừng nhận đơn" },
   "en-US": { back: "Back", loading: "Loading…", empty: "No services", error: "Unable to load", detail: "Details", results: "items", search: "Search restaurant or item", restaurants: "Restaurants", services:"Services", serviceSearch:"Search service or partner", subtotal: "Subtotal", soldOut: "Sold out", addCart: "Add to cart", cart: "Cart", viewMore: "View full menu", open: "Open", ask:"Ask ZhaoXi Assistant", askHint:"Can’t find the right service? Ask ZhaoXi first.", nearby:"Nearby", distance:"Distance", paused:"Orders paused", closed:"Closed", busy:"Kitchen at capacity", opens:"Business hours", promo:"Promotion", scheduledOff:"Not on sale now", platformPaused:"Platform has temporarily paused orders" },
+  "ko-KR": { back: "뒤로", loading: "불러오는 중…", empty: "서비스가 없어요", error: "불러오지 못했어요", detail: "상세", results: "개", search: "음식점 또는 메뉴 검색", restaurants: "음식점", services:"서비스", serviceSearch:"서비스 또는 파트너 검색", subtotal: "소계", soldOut: "품절", addCart: "장바구니 담기", cart: "장바구니", viewMore: "전체 메뉴 보기", open: "영업 중", ask:"ZhaoXi 도우미에게 묻기", askHint:"원하는 서비스를 못 찾으셨나요? ZhaoXi에 먼저 물어보세요.", nearby:"내 주변", distance:"거리", paused:"주문 일시 중단", closed:"영업 종료", busy:"주방이 바빠요", opens:"영업시간", promo:"할인", scheduledOff:"판매 시간이 아니에요", platformPaused:"플랫폼이 주문 접수를 일시 중단했어요" },
 } as const;
 
 const moduleMeta:Record<string,Record<string,{title:string}>>={
 "zh-CN":{food:{title:"餐厅"},housing:{title:"租房"},visa:{title:"护照签证"},"car-rental":{title:"租车服务"},translation:{title:"翻译服务"},travel:{title:"旅游服务"},payment:{title:"支付服务"},community:{title:"华人社区"},market:{title:"华人商城"}},
 "zh-TW":{food:{title:"餐廳"},housing:{title:"租房"},visa:{title:"護照簽證"},"car-rental":{title:"租車服務"},translation:{title:"翻譯服務"},travel:{title:"旅遊服務"},payment:{title:"支付服務"},community:{title:"華人社區"},market:{title:"華人商城"}},
 "vi-VN":{food:{title:"Nhà hàng"},housing:{title:"Thuê nhà"},visa:{title:"Hộ chiếu – thị thực"},"car-rental":{title:"Thuê xe"},translation:{title:"Phiên dịch"},travel:{title:"Du lịch"},payment:{title:"Thanh toán"},community:{title:"Cộng đồng"},market:{title:"Chợ Người Hoa"}},
-"en-US":{food:{title:"Restaurants"},housing:{title:"Housing"},visa:{title:"Passport & visa"},"car-rental":{title:"Car rental"},translation:{title:"Translation"},travel:{title:"Travel"},payment:{title:"Payments"},community:{title:"Community"},market:{title:"Chinese market"}}};
+"en-US":{food:{title:"Restaurants"},housing:{title:"Housing"},visa:{title:"Passport & visa"},"car-rental":{title:"Car rental"},translation:{title:"Translation"},travel:{title:"Travel"},payment:{title:"Payments"},community:{title:"Community"},market:{title:"Chinese market"}},
+"ko-KR":{food:{title:"음식점"},housing:{title:"집 임대"},visa:{title:"여권·비자"},"car-rental":{title:"렌터카"},translation:{title:"통역·번역"},travel:{title:"여행"},payment:{title:"결제"},community:{title:"커뮤니티"},market:{title:"커뮤니티 마켓"}}};
 
 function money(value: number, currency = "VND") {
   return `${Math.round(value).toLocaleString("vi-VN")} ${currency}`;
 }
 
 export default function ServiceBrowser({ moduleCode }: { moduleCode: string }) {
-  const { locale } = useZhaoXiLocale();
+  const { locale } = useZhaoXiAppLocale();
   const t = ui[locale];
   const { add, count } = useZhaoXiCart();
   const [sessionPoint,setSessionPoint]=useState<SessionPoint|null>(null);
@@ -73,7 +75,7 @@ export default function ServiceBrowser({ moduleCode }: { moduleCode: string }) {
     let cancelled = false;
     const load = (showLoading = false) => {
       if (showLoading && (!initialCached || initialCached.length === 0)) setStatus("loading");
-      const locationParams=new URLSearchParams({module:moduleCode,locale,limit:"100"});
+      const locationParams=new URLSearchParams({module:moduleCode,locale:apiLocale(locale),limit:"100"});
       if(sessionPoint){locationParams.set("lat",String(sessionPoint.latitude));locationParams.set("lng",String(sessionPoint.longitude))}
       fetch(`/api/customer-nearby-services?${locationParams}`, {
         cache: "no-store",

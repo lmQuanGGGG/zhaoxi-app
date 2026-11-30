@@ -2,7 +2,7 @@
 
 import { Art3D } from "@zhaoxi/ui";
 import { useEffect, useRef, useState } from "react";
-import type { ZhaoXiLocale } from "@zhaoxi/i18n";
+import type { ZhaoXiAppLocale } from "@zhaoxi/i18n";
 
 export type LocationPoint = { latitude: number; longitude: number };
 type Suggestion = { coordinate: LocationPoint; label: string };
@@ -13,6 +13,7 @@ type MapLibre = { Map: new (o: Record<string, unknown>) => Map; Marker: new (o?:
 const words = {
   "vi-VN": { title: "Vị trí trên bản đồ", locate: "Dùng vị trí hiện tại", locating: "Đang định vị…", placeholder: "Tìm đường, số nhà hoặc địa điểm", search: "Tìm", searching: "Đang tìm địa chỉ…", hint: "Chọn kết quả tìm kiếm hoặc chạm bản đồ để chỉnh chính xác vị trí.", missing: "Không tìm thấy địa chỉ. Hãy nhập chi tiết hơn.", unavailable: "Không lấy được vị trí hiện tại. Hãy kiểm tra quyền định vị." },
   "en-US": { title: "Map location", locate: "Use current location", locating: "Locating…", placeholder: "Search street, house number or place", search: "Search", searching: "Searching addresses…", hint: "Choose a result or click the map to adjust the exact location.", missing: "Address not found. Add more detail.", unavailable: "Location unavailable. Check browser location permission." },
+  "ko-KR": { title: "지도 위치", locate: "현재 위치 사용", locating: "위치 확인 중…", placeholder: "도로명, 번지 또는 장소 검색", search: "검색", searching: "주소 검색 중…", hint: "검색 결과를 선택하거나 지도를 눌러 정확한 위치를 조정하세요.", missing: "주소를 찾을 수 없어요. 더 자세히 입력해 주세요.", unavailable: "위치를 확인할 수 없어요. 브라우저의 위치 권한을 확인해 주세요." },
   "zh-CN": { title: "地图位置", locate: "使用当前位置", locating: "正在定位…", placeholder: "搜索街道、门牌号或地点", search: "搜索", searching: "正在搜索地址…", hint: "选择结果或点击地图，调整准确位置。", missing: "找不到地址，请输入更详细的信息。", unavailable: "无法获取位置，请检查定位权限。" },
   "zh-TW": { title: "地圖位置", locate: "使用目前位置", locating: "正在定位…", placeholder: "搜尋街道、門牌號或地點", search: "搜尋", searching: "正在搜尋地址…", hint: "選擇結果或點擊地圖，調整準確位置。", missing: "找不到地址，請輸入更詳細的資訊。", unavailable: "無法取得位置，請檢查定位權限。" },
 } as const;
@@ -29,7 +30,7 @@ function loadMap() {
   });
 }
 
-export function LocationPicker({ locale, address, point, onAddress, onPoint }: { locale: ZhaoXiLocale; address: string; point: LocationPoint | null; onAddress: (address: string) => void; onPoint: (point: LocationPoint) => void }) {
+export function LocationPicker({ locale, address, point, onAddress, onPoint }: { locale: ZhaoXiAppLocale; address: string; point: LocationPoint | null; onAddress: (address: string) => void; onPoint: (point: LocationPoint) => void }) {
   const t = words[locale]; const mapNode = useRef<HTMLDivElement>(null); const mapRef = useRef<Map | null>(null); const markerRef = useRef<Marker | null>(null); const selectedRef = useRef("");
   const [busy, setBusy] = useState(false); const [searching, setSearching] = useState(false); const [suggestions, setSuggestions] = useState<Suggestion[]>([]); const [shown, setShown] = useState(false); const [error, setError] = useState("");
   const reverse = async (next: LocationPoint) => { try { const r = await fetch(`/api/delivery-distance?lat=${next.latitude}&lon=${next.longitude}`); const json = await r.json(); const label = String(json?.label || ""); if (label) { selectedRef.current = label; onAddress(label); } } catch {} };

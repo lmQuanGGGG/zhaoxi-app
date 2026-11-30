@@ -13,6 +13,7 @@ export function deliveryStageLabel(status:DeliveryJobStatus,locale:string){const
  "vi-VN":{searching_driver:"Đang tìm tài xế",assigned:"Tài xế đã nhận chuyến",picked_up:"Đã lấy hàng",delivering:"Đang giao",delivered:"Đã giao hoàn thành",cancelled:"Đã hủy giao"},
  "zh-CN":{searching_driver:"正在寻找骑手",assigned:"骑手已接单",picked_up:"已取货",delivering:"配送中",delivered:"已送达",cancelled:"配送已取消"},
  "zh-TW":{searching_driver:"正在尋找騎手",assigned:"騎手已接單",picked_up:"已取貨",delivering:"配送中",delivered:"已送達",cancelled:"配送已取消"},
- "en-US":{searching_driver:"Finding driver",assigned:"Driver assigned",picked_up:"Picked up",delivering:"Delivering",delivered:"Delivered",cancelled:"Delivery cancelled"}};return labels[locale]?.[status]||status;}
+ "en-US":{searching_driver:"Finding driver",assigned:"Driver assigned",picked_up:"Picked up",delivering:"Delivering",delivered:"Delivered",cancelled:"Delivery cancelled"},
+ "ko-KR":{searching_driver:"기사 찾는 중",assigned:"기사 배정됨",picked_up:"픽업 완료",delivering:"배달 중",delivered:"배달 완료",cancelled:"배달 취소됨"}};return labels[locale]?.[status]||status;}
 
 export {DeliveryLiveMap,LiveDeliveryPanel} from "./live";

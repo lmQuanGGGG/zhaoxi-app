@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { useZhaoXiLocale } from "@zhaoxi/i18n";
+import { useZhaoXiAppLocale } from "@zhaoxi/i18n";
 type M = {
   id: string;
   senderRole: "customer" | "partner";
@@ -34,6 +34,12 @@ const C = {
     placeholder: "Type a message…",
     new: "New",
   },
+  "ko-KR": {
+    title: "여행 파트너에게 메시지",
+    send: "보내기",
+    placeholder: "메시지를 입력하세요…",
+    new: "새 메시지",
+  },
 } as const;
 export default function TravelMessageThread({
   id,
@@ -44,7 +50,7 @@ export default function TravelMessageThread({
   messages: M[];
   onChanged: () => void;
 }) {
-  const { locale } = useZhaoXiLocale(),
+  const { locale } = useZhaoXiAppLocale(),
     t = C[locale];
   const [text, setText] = useState(""),
     [busy, setBusy] = useState(false),

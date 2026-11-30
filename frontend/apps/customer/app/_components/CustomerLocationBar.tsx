@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { useZhaoXiLocale } from "@zhaoxi/i18n";
+import { useZhaoXiAppLocale } from "@zhaoxi/i18n";
 import { readSessionPoint, subscribeSessionPoint, writeSessionPoint, type SessionPoint } from "../_lib/customer-location";
 import styles from "../hub.module.css";
 import { CustomerIcon } from "./CustomerIcon";
@@ -13,6 +13,7 @@ const copy = {
   "zh-TW": { title: "目前位置", current: "目前位置", saved: "預設地址", profile: "常用位置", none: "尚未設定位置", useCurrent: "使用目前位置", using: "定位中…", savedHint: "將優先顯示附近服務", clear: "使用已儲存地址", manual: "選擇位置", cancel: "取消", apply: "使用此位置", error: "無法取得位置，請檢查瀏覽器定位權限。" },
   "vi-VN": { title: "Vị trí hiện tại", current: "Vị trí hiện tại", saved: "Địa chỉ mặc định", profile: "Vị trí thường dùng", none: "Chưa thiết lập vị trí", useCurrent: "Dùng vị trí hiện tại", using: "Đang định vị…", savedHint: "ZhaoXi sẽ ưu tiên dịch vụ gần bạn", clear: "Dùng địa chỉ đã lưu", manual: "Chọn vị trí", cancel: "Hủy", apply: "Dùng vị trí này", error: "Không lấy được vị trí. Hãy kiểm tra quyền định vị của trình duyệt." },
   "en-US": { title: "Current location", current: "Current location", saved: "Default address", profile: "Usual location", none: "No location set", useCurrent: "Use current location", using: "Locating…", savedHint: "ZhaoXi will prioritize nearby services", clear: "Use saved address", manual: "Choose location", cancel: "Cancel", apply: "Use this location", error: "Unable to get your location. Check browser location permission." },
+  "ko-KR": { title: "현재 위치", current: "현재 위치", saved: "기본 주소", profile: "자주 쓰는 위치", none: "설정된 위치가 없어요", useCurrent: "현재 위치 사용", using: "위치 확인 중…", savedHint: "ZhaoXi가 가까운 서비스를 먼저 보여드려요", clear: "저장된 주소 사용", manual: "위치 선택", cancel: "취소", apply: "이 위치 사용", error: "위치를 확인할 수 없어요. 브라우저의 위치 권한을 확인해 주세요." },
 } as const;
 
 export default function CustomerLocationBar({
@@ -26,7 +27,7 @@ export default function CustomerLocationBar({
   banner?: boolean;
   className?: string;
 }) {
-  const { locale } = useZhaoXiLocale();
+  const { locale } = useZhaoXiAppLocale();
   const t = copy[locale];
   const [point, setPoint] = useState<SessionPoint | null>(null);
   const [context, setContext] = useState<Context | null>(null);

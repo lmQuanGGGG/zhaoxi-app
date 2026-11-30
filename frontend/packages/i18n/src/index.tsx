@@ -28,6 +28,18 @@ export const localeNames: Record<ZhaoXiLocale, string> = {
   "en-US": "English",
 };
 
+/** Language picker labels for the channels that also ship Korean. */
+export const appLocaleNames: Record<ZhaoXiAppLocale, string> = { ...localeNames, "ko-KR": "한국어" };
+
+/**
+ * Locale to send to the backend. Service content, `languages` rows and the
+ * `preferred_locale` / `service_requests.locale` foreign keys only know the
+ * four web locales, so a Korean interface asks for English content.
+ */
+export function apiLocale(locale: ZhaoXiAppLocale): ZhaoXiLocale {
+  return locale === "ko-KR" ? "en-US" : locale;
+}
+
 
 export const organizationLabels: Record<string, Record<ZhaoXiAppLocale, string>> = {
   "ZX-FOOD-001": { "zh-CN": "川渝老火锅", "zh-TW": "川渝老火鍋", "vi-VN": "Quán Lẩu Tứ Xuyên", "en-US": "Sichuan Hotpot", "ko-KR": "쓰촨 훠궈" },
@@ -111,7 +123,7 @@ export function readBrowserLocale(): ZhaoXiLocale {
   return normalizeLocale(window.localStorage.getItem(LOCALE_STORAGE_KEY));
 }
 
-export function saveBrowserLocale(locale: ZhaoXiLocale) {
+export function saveBrowserLocale(locale: ZhaoXiAppLocale) {
   if (typeof window === "undefined") return;
   window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
   document.cookie = `${LOCALE_COOKIE_KEY}=${encodeURIComponent(locale)}; Max-Age=31536000; Path=/; SameSite=Lax`;
@@ -132,28 +144,47 @@ export const statusLabels: Record<ZhaoXiAppLocale, Record<string, string>> = {
 };
 
 type I18nContextValue = {
-  locale: ZhaoXiLocale;
-  setLocale: (locale: ZhaoXiLocale) => void;
+  locale: ZhaoXiAppLocale;
+  /** Locales this channel offers; drives every language picker under the provider. */
+  locales: readonly ZhaoXiAppLocale[];
+  setLocale: (locale: ZhaoXiAppLocale) => void;
 };
 
-const I18nContext = createContext<I18nContextValue>({ locale: DEFAULT_LOCALE, setLocale: () => undefined });
+const I18nContext = createContext<I18nContextValue>({ locale: DEFAULT_LOCALE, locales: supportedLocales, setLocale: () => undefined });
 
-export function ZhaoXiI18nProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<ZhaoXiLocale>(DEFAULT_LOCALE);
+/**
+ * `locales` is the set a channel has translated. Partner and admin keep the
+ * default four; the customer web passes `appLocales` to add Korean. A stored
+ * value outside the set falls back to the default locale.
+ */
+export function ZhaoXiI18nProvider({ children, locales = supportedLocales }: { children: ReactNode; locales?: readonly ZhaoXiAppLocale[] }) {
+  const [locale, setLocaleState] = useState<ZhaoXiAppLocale>(DEFAULT_LOCALE);
   useEffect(() => {
-    setLocaleState(readBrowserLocale());
-    const sync = (event: Event) => setLocaleState(normalizeLocale((event as CustomEvent<string>).detail || window.localStorage.getItem(LOCALE_STORAGE_KEY)));
+    const pick = (value?: string | null): ZhaoXiAppLocale => (locales.includes(value as ZhaoXiAppLocale) ? (value as ZhaoXiAppLocale) : DEFAULT_LOCALE);
+    setLocaleState(pick(window.localStorage.getItem(LOCALE_STORAGE_KEY)));
+    const sync = (event: Event) => setLocaleState(pick((event as CustomEvent<string>).detail || window.localStorage.getItem(LOCALE_STORAGE_KEY)));
     window.addEventListener("zhaoxi:locale", sync);
     window.addEventListener("storage", sync);
     return () => {
       window.removeEventListener("zhaoxi:locale", sync);
       window.removeEventListener("storage", sync);
     };
-  }, []);
-  const value = useMemo(() => ({ locale, setLocale: (next: ZhaoXiLocale) => { saveBrowserLocale(next); setLocaleState(next); } }), [locale]);
+  }, [locales]);
+  const value = useMemo(() => ({ locale, locales, setLocale: (next: ZhaoXiAppLocale) => { saveBrowserLocale(next); setLocaleState(next); } }), [locale, locales]);
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 
-export function useZhaoXiLocale() {
+/**
+ * Four-locale view of the current language, for code that has no Korean copy
+ * (partner, admin, untranslated shared widgets). Under a provider that offers
+ * Korean it reports English rather than an unknown key.
+ */
+export function useZhaoXiLocale(): { locale: ZhaoXiLocale; setLocale: (locale: ZhaoXiLocale) => void } {
+  const value = useContext(I18nContext);
+  return { locale: apiLocale(value.locale), setLocale: value.setLocale };
+}
+
+/** Full view, Korean included, plus the locales the channel offers. */
+export function useZhaoXiAppLocale() {
   return useContext(I18nContext);
 }

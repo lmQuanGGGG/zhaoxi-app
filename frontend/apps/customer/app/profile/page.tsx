@@ -3,14 +3,14 @@
 import Link from "next/link";
 import {useEffect,useMemo,useState,type ReactNode} from "react";
 import {updateSession,useZhaoXiSession} from "@zhaoxi/auth";
-import {useZhaoXiLocale,type ZhaoXiLocale} from "@zhaoxi/i18n";
+import {apiLocale,useZhaoXiAppLocale,type ZhaoXiAppLocale} from "@zhaoxi/i18n";
 import {CustomerShell} from "../_components/CustomerShell";
 import LocationPicker from "../_components/LocationPicker";
 import styles from "../hub.module.css";
 
 type Address={id:string;label:string;recipientName?:string|null;recipientPhone?:string|null;addressText:string;latitude?:number|null;longitude?:number|null;isDefault:boolean};
 type ProfileData={
- identity:{userId:string;zhaoxiId:string;isGuest:boolean;profileCompletedAt?:string|null;preferredLocale:ZhaoXiLocale;createdAt:string};
+ identity:{userId:string;zhaoxiId:string;isGuest:boolean;profileCompletedAt?:string|null;preferredLocale:ZhaoXiAppLocale;createdAt:string};
  user:{displayName:string;phone:string;email:string;avatarUrl:string};
  profile:{nationality:string;gender:string;birthday:string;cityName:string;addressText:string;latitude:number|null;longitude:number|null;whatsapp:string;wechatContactId:string;notes:string};
  addresses:Address[];
@@ -36,6 +36,11 @@ const copy={
  fallback:"ZhaoXi user",member:"ZhaoXi member",guest:"Temporary guest",persistent:"Saved account",identity:"ZhaoXi ID",profile:"Personal information",edit:"Edit",save:"Save profile",saving:"Saving…",cancel:"Cancel",saved:"Profile saved",name:"Full name",phone:"Phone",email:"Email",nationality:"Nationality",gender:"Gender",birthday:"Birthday",city:"City",address:"Usual address",whatsapp:"WhatsApp",wechat:"WeChat ID",notes:"Notes",optional:"Optional",male:"Male",female:"Female",other:"Other",unset:"Not set",
  completion:"Profile completion",addressBook:"Saved addresses",addAddress:"Add address",default:"Default",setDefault:"Set default",delete:"Delete",label:"Address label",recipient:"Recipient",recipientPhone:"Phone",saveAddress:"Save address",noAddress:"No saved addresses",home:"Home",work:"Work",
  orders:"My orders",favorites:"Favorites",history:"Browsing history",coupons:"Coupons",notifications:"Notification center",language:"Language",security:"Devices & sign-in",emergency:"Emergency help",personal:"Personal",accountHint:"After saving your profile, this device will recognize the same ZhaoXi account next time.",guestHint:"You are using a Guest identity. Verify your phone number to make it a persistent ZhaoXi account.",verifyPhone:"Verify phone number"
+},
+"ko-KR":{
+ fallback:"ZhaoXi 사용자",member:"ZhaoXi 회원",guest:"임시 게스트",persistent:"저장된 계정",identity:"ZhaoXi ID",profile:"개인 정보",edit:"수정",save:"프로필 저장",saving:"저장 중…",cancel:"취소",saved:"프로필을 저장했어요",name:"이름",phone:"전화번호",email:"이메일",nationality:"국적",gender:"성별",birthday:"생년월일",city:"도시",address:"자주 쓰는 주소",whatsapp:"WhatsApp",wechat:"WeChat ID",notes:"메모",optional:"선택 사항",male:"남성",female:"여성",other:"기타",unset:"미설정",
+ completion:"프로필 완성도",addressBook:"저장된 주소",addAddress:"주소 추가",default:"기본",setDefault:"기본 주소로 설정",delete:"삭제",label:"주소 별칭",recipient:"받는 분",recipientPhone:"전화번호",saveAddress:"주소 저장",noAddress:"저장된 주소가 없어요",home:"집",work:"회사",
+ orders:"내 주문",favorites:"찜",history:"최근 본 항목",coupons:"쿠폰",notifications:"알림 센터",language:"언어",security:"기기 및 로그인",emergency:"긴급 지원",personal:"개인",accountHint:"프로필을 저장하면 다음부터 이 기기에서 같은 ZhaoXi 계정으로 인식돼요.",guestHint:"현재 게스트로 이용 중이에요. 전화번호를 인증하면 계속 사용할 수 있는 ZhaoXi 계정이 돼요.",verifyPhone:"전화번호 인증"
 }} as const;
 
 import { getCached, setCached } from "../_lib/client-cache";
@@ -45,7 +50,7 @@ const PROFILE_CACHE_KEY = "customer_profile_data";
 const emptyProfile:ProfileData={identity:{userId:"",zhaoxiId:"",isGuest:true,preferredLocale:"zh-CN",createdAt:""},user:{displayName:"",phone:"",email:"",avatarUrl:""},profile:{nationality:"",gender:"",birthday:"",cityName:"",addressText:"",latitude:null,longitude:null,whatsapp:"",wechatContactId:"",notes:""},addresses:[]};
 
 export default function Profile(){
- const{locale}=useZhaoXiLocale();const session=useZhaoXiSession();const t=copy[locale];
+ const{locale}=useZhaoXiAppLocale();const session=useZhaoXiSession();const t=copy[locale];
 
  const initialData = useMemo<ProfileData>(() => {
    const cached = getCached<ProfileData>(PROFILE_CACHE_KEY);
@@ -55,7 +60,7 @@ export default function Profile(){
        userId: session?.userId || "",
        zhaoxiId: session?.userId ? `ZX-${session.userId.replaceAll("-","").slice(0,10).toUpperCase()}` : "",
        isGuest: session ? session.authMethod === "guest" : true,
-       preferredLocale: locale,
+       preferredLocale:apiLocale(locale),
        createdAt: ""
      },
      user: {
@@ -147,7 +152,7 @@ export default function Profile(){
  async function save(){
   setSaving(true);setMsg("");
   try{
-   const phone=form.phone.trim();const r=await fetch("/api/customer-profile",{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({...form,phone,preferredLocale:locale})});
+   const phone=form.phone.trim();const r=await fetch("/api/customer-profile",{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({...form,phone,preferredLocale:apiLocale(locale)})});
    const j=await r.json();if(!r.ok||!j?.ok)throw new Error(j?.error?.code||"SAVE_FAILED");
    setData(j.data);setCached(PROFILE_CACHE_KEY, j.data);updateSession({displayName:j.data.user.displayName||form.displayName,phone:j.data.user.phone||form.phone,avatarUrl:j.data.user.avatarUrl||undefined});setEditing(false);setMsg(t.saved);window.setTimeout(()=>setMsg(""),2200);
   }catch(e){setMsg(e instanceof Error?e.message:"SAVE_FAILED")}finally{setSaving(false)}
@@ -170,7 +175,7 @@ export default function Profile(){
       <span style={{fontSize:11,opacity:.92}}>{t.identity}: {data.identity.zhaoxiId||"—"}</span>
       {hasDefaultName && (
        <button type="button" onClick={()=>setEditing(true)} style={{border:0,borderRadius:999,padding:"3px 10px",background:"#FFF",color:"#078343",fontWeight:800,fontSize:11,cursor:"pointer",boxShadow:"none"}}>
-        ✏️ {locale==="vi-VN"?"Đặt tên ngay":locale.startsWith("zh")?"设置姓名":"Set name"}
+        ✏️ {locale==="ko-KR"?"지금 이름 설정":locale==="vi-VN"?"Đặt tên ngay":locale.startsWith("zh")?"设置姓名":"Set name"}
        </button>
       )}
      </div>
@@ -184,11 +189,11 @@ export default function Profile(){
    {hasDefaultName && !editing && (
     <section style={{padding:"14px 16px",borderRadius:18,background:"linear-gradient(135deg,#FFFBEB,#FEF3C7)",border:"1px solid #FDE68A",color:"#92400E",display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,boxShadow:"none"}}>
      <div>
-      <b style={{fontSize:13.5,display:"block",color:"#78350F"}}>👋 {locale==="vi-VN"?"Bạn chưa đặt tên hiển thị":locale.startsWith("zh")?"您尚未设置姓名":"Set your name"}</b>
-      <small style={{fontSize:11,color:"#92400E",marginTop:2,display:"block"}}>{locale==="vi-VN"?"Đặt tên ngay để tài xế và đối tác tiện xưng hô khi phục vụ bạn.":locale.startsWith("zh")?"请设置姓名以便商家与配送员称呼您。":"Set your name so partners and drivers can address you."}</small>
+      <b style={{fontSize:13.5,display:"block",color:"#78350F"}}>👋 {locale==="ko-KR"?"아직 표시 이름을 설정하지 않았어요":locale==="vi-VN"?"Bạn chưa đặt tên hiển thị":locale.startsWith("zh")?"您尚未设置姓名":"Set your name"}</b>
+      <small style={{fontSize:11,color:"#92400E",marginTop:2,display:"block"}}>{locale==="ko-KR"?"기사님과 파트너가 부를 수 있도록 이름을 설정해 주세요.":locale==="vi-VN"?"Đặt tên ngay để tài xế và đối tác tiện xưng hô khi phục vụ bạn.":locale.startsWith("zh")?"请设置姓名以便商家与配送员称呼您。":"Set your name so partners and drivers can address you."}</small>
      </div>
      <button type="button" onClick={()=>setEditing(true)} style={{border:0,borderRadius:999,padding:"8px 14px",background:"#D97706",color:"#FFFFFF",fontWeight:800,fontSize:11.5,cursor:"pointer",whiteSpace:"nowrap",boxShadow:"none"}}>
-      {locale==="vi-VN"?"Đặt tên ngay":locale.startsWith("zh")?"去设置":"Set now"}
+      {locale==="ko-KR"?"지금 이름 설정":locale==="vi-VN"?"Đặt tên ngay":locale.startsWith("zh")?"去设置":"Set now"}
      </button>
     </section>
    )}
@@ -200,8 +205,8 @@ export default function Profile(){
    <section className={styles.listing} style={{display:"grid",gap:12,borderRadius:20,border:"1px solid #EEF2F6",background:"#FFFFFF",boxShadow:"none"}}>
     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}><b>{t.profile}</b>{msg&&<small style={{color:"#078343",fontWeight:750}}>{msg}</small>}</div>
     {editing?<div style={{display:"grid",gap:9}}>
-      <Field label={t.name}><input value={form.displayName} placeholder={locale==="vi-VN"?"Nhập họ và tên của bạn":""} onChange={e=>setForm({...form,displayName:e.target.value})}/></Field>
-      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}><Field label={t.phone}><input value={form.phone} inputMode="tel" autoComplete="tel" placeholder={locale==="vi-VN"?"Ví dụ: 090 123 4567":"Phone number"} onChange={e=>setForm({...form,phone:e.target.value})}/></Field><Field label={t.email}><input value={form.email} inputMode="email" onChange={e=>setForm({...form,email:e.target.value})}/></Field></div>
+      <Field label={t.name}><input value={form.displayName} placeholder={locale==="ko-KR"?"이름을 입력하세요":locale==="vi-VN"?"Nhập họ và tên của bạn":""} onChange={e=>setForm({...form,displayName:e.target.value})}/></Field>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}><Field label={t.phone}><input value={form.phone} inputMode="tel" autoComplete="tel" placeholder={locale==="ko-KR"?"예: 090 123 4567":locale==="vi-VN"?"Ví dụ: 090 123 4567":"Phone number"} onChange={e=>setForm({...form,phone:e.target.value})}/></Field><Field label={t.email}><input value={form.email} inputMode="email" onChange={e=>setForm({...form,email:e.target.value})}/></Field></div>
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}><Field label={t.nationality}><input value={form.nationality} onChange={e=>setForm({...form,nationality:e.target.value})}/></Field><Field label={t.gender}><select value={form.gender} onChange={e=>setForm({...form,gender:e.target.value})}><option value="">{t.unset}</option><option value="male">{t.male}</option><option value="female">{t.female}</option><option value="other">{t.other}</option></select></Field></div>
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}><Field label={t.birthday}><input type="date" value={form.birthday} onChange={e=>setForm({...form,birthday:e.target.value})}/></Field><Field label={t.city}><input value={form.cityName} onChange={e=>setForm({...form,cityName:e.target.value})}/></Field></div>
       <Field label={t.address}><input value={form.addressText} onChange={e=>setForm({...form,addressText:e.target.value})}/></Field>

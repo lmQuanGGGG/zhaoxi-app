@@ -1,7 +1,7 @@
 "use client";
 import type { ReactNode } from "react";
 import { PlatformGate, SessionToolbar, type ZhaoXiRole } from "@zhaoxi/auth";
-import { ZhaoXiI18nProvider } from "@zhaoxi/i18n";
+import { ZhaoXiI18nProvider, type ZhaoXiAppLocale } from "@zhaoxi/i18n";
 import { ZhaoXiThemeProvider } from "@zhaoxi/theme";
 import { UnifiedRoleNavigation } from "./role-navigation";
 
@@ -10,8 +10,9 @@ export function detectRuntimePlatform(userAgent = typeof navigator === "undefine
 export type WeChatQrState = "idle"|"loading"|"waiting_scan"|"scanned"|"confirmed"|"expired"|"error";
 export type WeChatQrSession = { id:string; role:ZhaoXiRole; state:WeChatQrState; qrUrl?:string; expiresAt?:string };
 
-export function ZhaoXiFoundationApp({ role, children, alerts }: { role:ZhaoXiRole; children:ReactNode; alerts?:ReactNode }) {
- return <ZhaoXiI18nProvider><ZhaoXiThemeProvider><div className={role==="admin"?"zx-admin-app":role==="partner"?"zx-partner-app":"zx-mobile-app"} data-zhaoxi-foundation="14.0" data-customer-architecture={role==="customer"?"18.4.0":undefined}><PlatformGate role={role}><SessionToolbar/>{alerts}{children}{role==="customer"&&<UnifiedRoleNavigation role={role}/>}</PlatformGate></div></ZhaoXiThemeProvider></ZhaoXiI18nProvider>;
+/** `locales` widens the languages a channel offers; omitted, the provider keeps the four web locales. */
+export function ZhaoXiFoundationApp({ role, children, alerts, locales }: { role:ZhaoXiRole; children:ReactNode; alerts?:ReactNode; locales?:readonly ZhaoXiAppLocale[] }) {
+ return <ZhaoXiI18nProvider locales={locales}><ZhaoXiThemeProvider><div className={role==="admin"?"zx-admin-app":role==="partner"?"zx-partner-app":"zx-mobile-app"} data-zhaoxi-foundation="14.0" data-customer-architecture={role==="customer"?"18.4.0":undefined}><PlatformGate role={role}><SessionToolbar/>{alerts}{children}{role==="customer"&&<UnifiedRoleNavigation role={role}/>}</PlatformGate></div></ZhaoXiThemeProvider></ZhaoXiI18nProvider>;
 }
 
 export{UnifiedRoleNavigation}from"./role-navigation";

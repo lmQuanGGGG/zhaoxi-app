@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type React from "react";
-import { useZhaoXiLocale } from "@zhaoxi/i18n";
+import { apiLocale, localizeServiceModuleName, useZhaoXiAppLocale } from "@zhaoxi/i18n";
 import { useZhaoXiSession } from "@zhaoxi/auth";
 import { serviceModules } from "@zhaoxi/branding";
 import { formatMarketplacePrice, marketplaceFallbackImage, type MarketplaceRecommendation } from "@zhaoxi/marketplace";
@@ -19,22 +19,23 @@ type ApiModule = { code?: string; name?: string; description?: string; icon?: st
 type PersonalizedRecommendation = MarketplaceRecommendation & {reasonCode?:"favorite"|"recent_view"|"ordered"|"popular"|"new"|"explore";personalizedScore?:number};
 const WELCOME_SLIDE_INTERVAL_MS=3000;
 const landmarkSlides=[
-  {image:"/ui/18.3.3/landmarks/dragon-bridge.webp",label:{"vi-VN":"Cầu Rồng","en-US":"Dragon Bridge","zh-CN":"龙桥","zh-TW":"龍橋"}},
-  {image:"/ui/18.3.3/landmarks/ba-na-hills.webp",label:{"vi-VN":"Bà Nà Hills","en-US":"Ba Na Hills","zh-CN":"巴拿山","zh-TW":"巴拿山"}},
-  {image:"/ui/18.3.3/landmarks/my-khe-beach.webp",label:{"vi-VN":"Biển Mỹ Khê","en-US":"My Khe Beach","zh-CN":"美溪海滩","zh-TW":"美溪海灘"}},
-  {image:"/ui/18.3.3/landmarks/marble-mountains.webp",label:{"vi-VN":"Ngũ Hành Sơn","en-US":"Marble Mountains","zh-CN":"五行山","zh-TW":"五行山"}},
-  {image:"/ui/18.3.3/landmarks/linh-ung.webp",label:{"vi-VN":"Chùa Linh Ứng","en-US":"Linh Ung Pagoda","zh-CN":"灵应寺","zh-TW":"靈應寺"}},
-  {image:"/ui/18.3.3/landmarks/han-river.webp",label:{"vi-VN":"Sông Hàn","en-US":"Han River","zh-CN":"韩江","zh-TW":"韓江"}},
+  {image:"/ui/18.3.3/landmarks/dragon-bridge.webp",label:{"vi-VN":"Cầu Rồng","en-US":"Dragon Bridge","ko-KR":"용다리","zh-CN":"龙桥","zh-TW":"龍橋"}},
+  {image:"/ui/18.3.3/landmarks/ba-na-hills.webp",label:{"vi-VN":"Bà Nà Hills","en-US":"Ba Na Hills","ko-KR":"바나힐","zh-CN":"巴拿山","zh-TW":"巴拿山"}},
+  {image:"/ui/18.3.3/landmarks/my-khe-beach.webp",label:{"vi-VN":"Biển Mỹ Khê","en-US":"My Khe Beach","ko-KR":"미케 해변","zh-CN":"美溪海滩","zh-TW":"美溪海灘"}},
+  {image:"/ui/18.3.3/landmarks/marble-mountains.webp",label:{"vi-VN":"Ngũ Hành Sơn","en-US":"Marble Mountains","ko-KR":"오행산","zh-CN":"五行山","zh-TW":"五行山"}},
+  {image:"/ui/18.3.3/landmarks/linh-ung.webp",label:{"vi-VN":"Chùa Linh Ứng","en-US":"Linh Ung Pagoda","ko-KR":"린응사","zh-CN":"灵应寺","zh-TW":"靈應寺"}},
+  {image:"/ui/18.3.3/landmarks/han-river.webp",label:{"vi-VN":"Sông Hàn","en-US":"Han River","ko-KR":"한강","zh-CN":"韩江","zh-TW":"韓江"}},
 ] as const;
 const copy = {
   "zh-CN": { welcome:"欢迎来到岘港",subtitle:"赵喜陪伴您的每一天",search:"搜索服务、商家、商品…",recommend:"更多发现",more:"更多",city:"岘港",ai:"告诉赵喜，您今天需要什么？",aiHint:"例如：我想租海边附近的房子",module:"生活服务",emergency:"紧急求助",popular:"热门",newPartner:"新入驻",available:"探索服务",becauseFavorite:"因为您已收藏",becauseViewed:"因为您最近看过",becauseOrdered:"根据您的订单",becausePopular:"热门推荐",becauseNew:"新入驻",becauseExplore:"为您探索" },
   "zh-TW": { welcome:"歡迎來到峴港",subtitle:"趙喜陪伴您的每一天",search:"搜尋服務、商家、商品…",recommend:"更多探索",more:"更多",city:"峴港",ai:"告訴趙喜，您今天需要什麼？",aiHint:"例如：我想租海邊附近的房子",module:"生活服務",emergency:"緊急求助",popular:"熱門",newPartner:"新進駐",available:"探索服務",becauseFavorite:"因為您已收藏",becauseViewed:"因為您最近看過",becauseOrdered:"根據您的訂單",becausePopular:"熱門推薦",becauseNew:"新進駐",becauseExplore:"為您探索" },
   "vi-VN": { welcome:"Chào mừng đến Đà Nẵng",subtitle:"ZhaoXi đồng hành cùng bạn mỗi ngày",search:"Tìm dịch vụ, cửa hàng, sản phẩm…",recommend:"Khám phá thêm",more:"Xem thêm",city:"Đà Nẵng",ai:"Hôm nay bạn cần ZhaoXi giúp gì?",aiHint:"Ví dụ: Tôi cần thuê nhà gần biển",module:"Dịch vụ đời sống",emergency:"Hỗ trợ khẩn cấp",popular:"Phổ biến",newPartner:"Mới tham gia",available:"Khám phá dịch vụ",becauseFavorite:"Vì bạn đã yêu thích",becauseViewed:"Vì bạn vừa xem",becauseOrdered:"Dựa trên đơn của bạn",becausePopular:"Đang phổ biến",becauseNew:"Đối tác mới",becauseExplore:"Khám phá cho bạn" },
   "en-US": { welcome:"Welcome to Da Nang",subtitle:"ZhaoXi is with you every day",search:"Search services, merchants, products…",recommend:"Explore more",more:"More",city:"Da Nang",ai:"What can ZhaoXi help you with today?",aiHint:"Example: I need a home near the beach",module:"Life services",emergency:"Emergency help",popular:"Popular",newPartner:"New partner",available:"Explore service",becauseFavorite:"Because you favorited it",becauseViewed:"Because you viewed it",becauseOrdered:"Based on your orders",becausePopular:"Popular now",becauseNew:"New partner",becauseExplore:"Explore for you" },
+  "ko-KR": { welcome:"다낭에 오신 것을 환영해요",subtitle:"ZhaoXi가 매일 함께할게요",search:"서비스, 매장, 상품 검색…",recommend:"더 둘러보기",more:"더 보기",city:"다낭",ai:"오늘 ZhaoXi가 무엇을 도와드릴까요?",aiHint:"예: 해변 근처 집을 찾고 있어요",module:"생활 서비스",emergency:"긴급 지원",popular:"인기",newPartner:"신규 입점",available:"서비스 둘러보기",becauseFavorite:"찜한 항목과 비슷해요",becauseViewed:"최근 본 항목과 비슷해요",becauseOrdered:"주문 내역 기반 추천",becausePopular:"지금 인기",becauseNew:"신규 파트너",becauseExplore:"추천 탐색" },
 } as const;
 
 export default function CustomerHome(){
-  const {locale}=useZhaoXiLocale();const session=useZhaoXiSession();const t=copy[locale];
+  const {locale}=useZhaoXiAppLocale();const session=useZhaoXiSession();const t=copy[locale];
   const [recommendations,setRecommendations]=useState<PersonalizedRecommendation[]>([]);const[personalized,setPersonalized]=useState(false);const [offset,setOffset]=useState(0);const carouselRef=useRef<HTMLElement|null>(null);
   const[bannerEffect,setBannerEffect]=useState(0);
 
@@ -47,7 +48,7 @@ export default function CustomerHome(){
 
   const fetchModules = useCallback(async (): Promise<ApiModule[]> => {
     try {
-      const r = await fetch(`/api/platform-modules?locale=${encodeURIComponent(locale)}`, { cache: "no-store" });
+      const r = await fetch(`/api/platform-modules?locale=${encodeURIComponent(apiLocale(locale))}`, { cache: "no-store" });
       const d = await r.json();
       return Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : [];
     } catch {
@@ -59,7 +60,7 @@ export default function CustomerHome(){
 
   useEffect(()=>{
     let alive=true;
-    fetch(`/api/customer-recommendations?locale=${encodeURIComponent(locale)}&limit=12&offset=${offset}`,{cache:"no-store"}).then(r=>r.json()).then(d=>{if(alive){setRecommendations(Array.isArray(d?.data)?d.data:[]);setPersonalized(Boolean(d?.personalized))}}).catch(()=>{if(alive){setRecommendations([]);setPersonalized(false)}});
+    fetch(`/api/customer-recommendations?locale=${encodeURIComponent(apiLocale(locale))}&limit=12&offset=${offset}`,{cache:"no-store"}).then(r=>r.json()).then(d=>{if(alive){setRecommendations(Array.isArray(d?.data)?d.data:[]);setPersonalized(Boolean(d?.personalized))}}).catch(()=>{if(alive){setRecommendations([]);setPersonalized(false)}});
     return()=>{alive=false};
   },[locale,offset]);
 
@@ -68,13 +69,13 @@ export default function CustomerHome(){
   useEffect(()=>{const delay=Math.max(30000,Number(uiConfig?.recommendationCycleSeconds||60)*1000);const timer=window.setInterval(()=>{const el=carouselRef.current;if(!el)return;const max=el.scrollWidth-el.clientWidth;if(max<8)return;const next=el.scrollLeft+Math.max(160,el.clientWidth*.66);el.scrollTo({left:next>=max-8?0:next,behavior:"smooth"})},delay);return()=>window.clearInterval(timer)},[uiConfig?.recommendationCycleSeconds]);
   const banner=uiConfig?.bannerContent?.[locale]||{title:t.welcome,subtitle:t.subtitle,cityLabel:t.city};
   const activeLandmark=bannerEffect%landmarkSlides.length;
-  const exploreLabel=locale==="vi-VN"?"Khám phá ngay":locale==="en-US"?"Explore now":locale==="zh-TW"?"立即探索":"立即探索";
+  const exploreLabel=locale==="ko-KR"?"지금 둘러보기":locale==="vi-VN"?"Khám phá ngay":locale==="en-US"?"Explore now":locale==="zh-TW"?"立即探索":"立即探索";
   const reason=(item:PersonalizedRecommendation)=>item.reasonCode==="favorite"?t.becauseFavorite:item.reasonCode==="recent_view"?t.becauseViewed:item.reasonCode==="ordered"?t.becauseOrdered:item.reasonCode==="popular"?t.becausePopular:item.reasonCode==="new"?t.becauseNew:t.becauseExplore;
   
   const modules=useMemo(()=>{
     const raw = apiModules.length
-      ? apiModules.map((item,index)=>{const fallback=serviceModules[index];const code=item.code||fallback?.id||`module-${index}`;return{code,name:item.name||(locale==="vi-VN"?fallback?.vi:fallback?.zh)||code,href:item.route||`/services/${code}`}})
-      : serviceModules.map(item=>({code:item.id,name:locale==="vi-VN"?item.vi:item.zh,href:item.customerHref}));
+      ? apiModules.map((item,index)=>{const fallback=serviceModules[index];const code=item.code||fallback?.id||`module-${index}`;return{code,name:(locale==="ko-KR"?localizeServiceModuleName(locale,code,item.name):item.name)||(locale==="vi-VN"?fallback?.vi:fallback?.zh)||code,href:item.route||`/services/${code}`}})
+      : serviceModules.map(item=>({code:item.id,name:locale==="ko-KR"?localizeServiceModuleName(locale,item.id,item.zh):locale==="vi-VN"?item.vi:item.zh,href:item.customerHref}));
     return raw.slice(0, 8);
   },[apiModules,locale]);
   return <CustomerShell className={styles.customerShell} bare>
@@ -100,8 +101,8 @@ export default function CustomerHome(){
       <PersonalizedHomeFeed/>
       <div className={styles.sectionRow}><h2>{t.recommend}</h2><Link href="/discover">{t.more} ›</Link></div>
       <section className={styles.recommendCarousel} ref={carouselRef}>{recommendations.slice(0,6).map(item=>{const price=formatMarketplacePrice(item.priceFrom,item.currency||"VND",locale);const meta=personalized?reason(item):item.kind==="module_fallback"?t.available:item.isNew?t.newPartner:item.usageCount>0?t.popular:(item.organizationName||t.available);return <Link href={item.href} className={styles.recommendCard} key={`${item.kind}-${item.id}`}><div className={styles.recommendImage} style={{backgroundImage:`url(${item.imageUrl||marketplaceFallbackImage(item.imageKey)})`}}><span className={styles.recommendBadge}><CustomerServiceIcon serviceId={item.moduleCode} size={22}/></span></div><b>{item.title}</b><span>{meta}</span>{price&&<strong>{price}</strong>}</Link>})}</section>
-      <Link className={styles.emergencyStrip} href="/khan-cap"><span><CustomerServiceIcon serviceId="emergency"/></span><div><b>{t.emergency}</b><small>{locale==="vi-VN"?"Bệnh viện, công an, cứu hộ, phiên dịch":locale==="en-US"?"Hospital, police, rescue, interpretation":locale==="zh-TW"?"醫院、公安、救援、中文翻譯":"医院、公安、救援、中文翻译"}</small></div><CustomerIcon name="chevron"/></Link>
-      <footer className={styles.customerFooter}>{locale==="vi-VN"?"Nền tảng dịch vụ đời sống ZhaoXi tại Đà Nẵng":locale==="en-US"?"ZhaoXi life services in Da Nang":locale==="zh-TW"?"趙喜峴港生活服務平台":"赵喜岘港生活服务平台"}</footer>
+      <Link className={styles.emergencyStrip} href="/khan-cap"><span><CustomerServiceIcon serviceId="emergency"/></span><div><b>{t.emergency}</b><small>{locale==="ko-KR"?"병원, 경찰, 구조, 통역":locale==="vi-VN"?"Bệnh viện, công an, cứu hộ, phiên dịch":locale==="en-US"?"Hospital, police, rescue, interpretation":locale==="zh-TW"?"醫院、公安、救援、中文翻譯":"医院、公安、救援、中文翻译"}</small></div><CustomerIcon name="chevron"/></Link>
+      <footer className={styles.customerFooter}>{locale==="ko-KR"?"다낭 생활 서비스 플랫폼 ZhaoXi":locale==="vi-VN"?"Nền tảng dịch vụ đời sống ZhaoXi tại Đà Nẵng":locale==="en-US"?"ZhaoXi life services in Da Nang":locale==="zh-TW"?"趙喜峴港生活服務平台":"赵喜岘港生活服务平台"}</footer>
     </section>
   </CustomerShell>
 }

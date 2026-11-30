@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { useZhaoXiLocale } from "@zhaoxi/i18n";
+import { apiLocale, useZhaoXiAppLocale } from "@zhaoxi/i18n";
 import CustomerSupportRating from "./CustomerSupportRating";
 import {
   CustomerPageHeader,
@@ -95,10 +95,31 @@ const C = {
     notifications: "Notification Center",
     help: "Help Center",
   },
+  "ko-KR": {
+    title: "메시지 센터",
+    all: "전체",
+    order: "주문",
+    housing: "주거",
+    travel: "여행",
+    payment: "결제 지원",
+    support: "ZhaoXi 고객센터",
+    assistant: "ZhaoXi 도우미",
+    assistantHint: "서비스 안내와 도움을 바로 받아보세요",
+    newSupport: "ZhaoXi 고객센터 문의",
+    subject: "제목",
+    message: "내용",
+    create: "문의 보내기",
+    empty: "대화가 없어요",
+    send: "보내기",
+    back: "뒤로",
+    unread: "건 미확인",
+    notifications: "알림 센터",
+    help: "도움말 센터",
+  },
 } as const;
 const kinds = ["all", "order", "housing", "travel", "payment", "support"] as const;
 export default function Messages() {
-  const { locale } = useZhaoXiLocale(),
+  const { locale } = useZhaoXiAppLocale(),
     t = C[locale],
     q = useSearchParams();
   const [box, setBox] = useState<any>({ threads: [], summary: {} }),
@@ -111,7 +132,7 @@ export default function Messages() {
     [subject, setSubject] = useState(""),
     [first, setFirst] = useState("");
   async function load() {
-    const r = await fetch(`/api/customer-messages?locale=${locale}`, {
+    const r = await fetch(`/api/customer-messages?locale=${apiLocale(locale)}`, {
         cache: "no-store",
       }),
       j = await r.json();

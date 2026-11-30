@@ -9,7 +9,7 @@ import {
   useZhaoXiSession,
   type ZhaoXiDeviceSession,
 } from "@zhaoxi/auth";
-import {useZhaoXiLocale} from "@zhaoxi/i18n";
+import {apiLocale,useZhaoXiAppLocale} from "@zhaoxi/i18n";
 
 type Role="customer"|"partner"|"driver"|"admin";
 type Account={
@@ -24,10 +24,11 @@ const copy={
   "zh-CN":{title:"赵喜账户",save:"保存资料",name:"姓名",phone:"手机号码",email:"邮箱",roles:"我的角色",switchRole:"切换到",linked:"账户关联",wechat:"微信",saved:"资料已保存，此扫码设备将记住此账户",switching:"正在切换…",security:"设备与登录会话",current:"当前设备",revoke:"退出此设备",logoutAll:"退出所有设备",noDevices:"暂无活动会话",lastSeen:"最近活动",confirmAll:"退出所有赵喜登录会话？",upgradeWechat:"关联并使用微信登录",customer:"客户",partner:"合作伙伴",driver:"配送员",admin:"管理端",activeStore:"当前店铺",selectStore:"选择此店"},
   "zh-TW":{title:"趙喜帳戶",save:"儲存資料",name:"姓名",phone:"手機號碼",email:"Email",roles:"我的角色",switchRole:"切換至",linked:"帳戶連結",wechat:"微信",saved:"資料已儲存，此掃碼裝置將記住此帳戶",switching:"正在切換…",security:"裝置與登入工作階段",current:"目前裝置",revoke:"登出此裝置",logoutAll:"登出所有裝置",noDevices:"沒有活動工作階段",lastSeen:"最近活動",confirmAll:"登出所有趙喜工作階段？",upgradeWechat:"連結並使用微信登入",customer:"客戶",partner:"合作夥伴",driver:"配送員",admin:"管理端",activeStore:"目前店鋪",selectStore:"選擇此店"},
   "en-US":{title:"ZhaoXi account",save:"Save profile",name:"Full name",phone:"Phone",email:"Email",roles:"My roles",switchRole:"Switch to",linked:"Account links",wechat:"WeChat",saved:"Profile saved; this scanner device will remember the account",switching:"Switching…",security:"Devices & sessions",current:"Current device",revoke:"Sign out device",logoutAll:"Sign out all",noDevices:"No active sessions",lastSeen:"Last active",confirmAll:"Sign out all ZhaoXi sessions?",upgradeWechat:"Link and sign in with WeChat",customer:"Customer",partner:"Partner",driver:"Driver",admin:"Admin",activeStore:"Active store",selectStore:"Select store"},
+  "ko-KR":{title:"ZhaoXi 계정",save:"프로필 저장",name:"이름",phone:"전화번호",email:"이메일",roles:"내 역할",switchRole:"전환:",linked:"계정 연결",wechat:"WeChat",saved:"프로필을 저장했어요. 이 기기에서 계정을 기억해요",switching:"전환 중…",security:"기기 및 세션",current:"현재 기기",revoke:"기기 로그아웃",logoutAll:"모든 기기 로그아웃",noDevices:"활성 세션이 없어요",lastSeen:"최근 활동",confirmAll:"모든 ZhaoXi 세션에서 로그아웃할까요?",upgradeWechat:"WeChat 연결 후 로그인",customer:"고객",partner:"파트너",driver:"기사",admin:"관리자",activeStore:"현재 매장",selectStore:"매장 선택"},
 } as const;
 
 export function AccountCenter(){
-  const {locale}=useZhaoXiLocale();
+  const {locale}=useZhaoXiAppLocale();
   const session=useZhaoXiSession();
   const t=copy[locale];
   const [account,setAccount]=useState<Account|null>(null);
@@ -58,7 +59,7 @@ export function AccountCenter(){
     if(normalizedPhone&&!/^\+?\d{8,15}$/.test(normalizedPhone)){setMessage("Số điện thoại không hợp lệ. Nhập 8–15 chữ số, có thể bắt đầu bằng +.");return;}
     setSaving(true);
     try{
-      const r=await fetch("/api/platform-account/me",{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({displayName:name,phone:normalizedPhone,email,preferredLocale:locale})});
+      const r=await fetch("/api/platform-account/me",{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({displayName:name,phone:normalizedPhone,email,preferredLocale:apiLocale(locale)})});
       const x=await r.json().catch(()=>null);
       if(r.ok&&x?.data){setAccount(x.data);setPhone(normalizedPhone);updateSession({displayName:name.trim(),phone:normalizedPhone});setMessage(t.saved);window.setTimeout(()=>setMessage(""),1800);}
       else setMessage(String(x?.error?.message||x?.error?.code||"Không thể lưu số điện thoại. Vui lòng thử lại."));
