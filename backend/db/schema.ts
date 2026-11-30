@@ -142,6 +142,8 @@ export const partnerMobilePushDevices = pgTable("partner_mobile_push_devices", {
   expoPushToken: text("expo_push_token").notNull().unique(),
   platform: varchar("platform", { length: 16 }).notNull(),
   deviceId: varchar("device_id", { length: 180 }),
+  /** Language the app showed at its last registration (vi, en, zh, ko): alerts are written in it. */
+  language: varchar("language", { length: 8 }).notNull().default("vi"),
   enabled: boolean("enabled").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

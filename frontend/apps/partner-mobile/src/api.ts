@@ -10,7 +10,8 @@ let language: Language = "vi";
 
 /**
  * Mini app: dùng backend của host (`context.host.apiUrl`), để một bundle chạy đúng mọi môi trường.
- * `language`: ngôn ngữ đang hiển thị, để lỗi ném ra từ file này đúng thứ tiếng người dùng đang đọc.
+ * `language`: ngôn ngữ đang hiển thị, để lỗi ném ra từ file này đúng thứ tiếng người dùng đang đọc,
+ * và `registerPush` báo cho backend biết máy này đọc thứ tiếng nào.
  */
 export function configureApi(options: { apiUrl?: string; deviceName?: string; language?: Language }) {
   if (options.apiUrl) API_URL = options.apiUrl.replace(/\/+$/, "");
@@ -210,7 +211,8 @@ export async function runServiceOrderAction(order: Order, action: PartnerOrderAc
 }
 export const fulfill = (requestId: string, payload: Record<string, unknown>) => request(`/api/partner-fulfillment/${requestId}`, { method: "PATCH", body: JSON.stringify(payload) });
 export const updateKitchen = (organizationId: string, requestId: string, payload: Record<string, unknown>) => request("/api/partner-kitchen", { method: "PATCH", body: JSON.stringify({ organizationId, requestId, ...payload }) });
-export const registerPush = (organizationId: string, expoPushToken: string, platform: string, deviceId: string) => request("/api/partner-push/mobile", { method: "POST", body: JSON.stringify({ organizationId, expoPushToken, platform, deviceId }) });
+/** `language`: ngôn ngữ đang hiển thị, để backend soạn push đơn mới / báo chuyển khoản đúng thứ tiếng của máy này. Đổi ngôn ngữ thì đăng ký lại. */
+export const registerPush = (organizationId: string, expoPushToken: string, platform: string, deviceId: string) => request("/api/partner-push/mobile", { method: "POST", body: JSON.stringify({ organizationId, expoPushToken, platform, deviceId, language }) });
 export const getRestaurantAnalytics = (organizationId: string, days = 30, from?: string, to?: string) => {
   const query = new URLSearchParams({ organizationId, timezone: "Asia/Ho_Chi_Minh" });
   if (from && to) {
