@@ -34,8 +34,6 @@ async function hostShowsKorean(): Promise<boolean> {
 }
 
 export default function PartnerMiniApp({ context, bridge }: MiniAppProps) {
-  // Gọi khi render (trước mọi effect của con): API của Partner trỏ đúng backend host đang dùng.
-  configureApi({ apiUrl: context.host.apiUrl, deviceName: "ZhaoXi Partner (mini app)" });
   const userId = context.user && !context.user.isGuest ? context.user.id : null;
   const { screen, order, org } = context.launch;
   const capsuleInset = context.capsule.width + context.capsule.right + CAPSULE_GAP;
@@ -55,6 +53,9 @@ export default function PartnerMiniApp({ context, bridge }: MiniAppProps) {
       clearTimeout(giveUp);
     };
   }, [maybeKorean]);
+  // Gọi khi render (trước mọi effect của con): API của Partner trỏ đúng backend host đang dùng và xin nội dung
+  // (tên dịch vụ trong đơn) đúng thứ tiếng host đang hiển thị, kể cả tiếng Hàn mà host cũ báo là en-US.
+  configureApi({ apiUrl: context.host.apiUrl, deviceName: "ZhaoXi Partner (mini app)", contentLocale: korean ? "ko-KR" : context.locale });
   const host = useMemo<PartnerHost>(() => ({
     // A locale Partner has no copy for (a language the host adds later) reads English, not Vietnamese.
     language: korean ? "ko" : LANGUAGE[context.locale] ?? "en",
