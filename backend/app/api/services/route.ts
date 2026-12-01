@@ -1,4 +1,5 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
+import { sourceLocaleOfNewService } from "@/lib/services/service-translation-sync";
 import { getDb } from "@/db";
 import { modules, organizations, services, serviceTranslations } from "@/db/schema";
 import { errorResponse, json } from "@/lib/api";
@@ -108,10 +109,12 @@ export async function POST(request: Request) {
     const [module] = await db.select({ id: modules.id }).from(modules).where(and(eq(modules.code, body.moduleCode), eq(modules.isEnabled, true))).limit(1);
     if (!org || !module) return errorResponse("Active organization or module not found.", 404);
     const code = (body.code || `ZX-SVC-${Date.now()}`).trim().slice(0, 80);
+    // The language the partner typed the item in: later edits of that language rewrite the others.
+    const sourceLocale = sourceLocaleOfNewService(body.translations || {});
     const [created] = await db.insert(services).values({
       moduleId: module.id, organizationId: org.id, code,
       priceFrom: String(Math.max(0, Number(body.price || 0))), currency: body.currency || "VND",
-      isEnabled: body.isEnabled ?? true, metadata: body.metadata || {},
+      isEnabled: body.isEnabled ?? true, metadata: { ...(sourceLocale ? { sourceLocale } : {}), ...(body.metadata || {}) },
     }).returning();
     const translations = body.autoTranslate ? await autoTranslateServiceTranslations(body.translations || {}) : body.translations || {};
     const firstTranslation = Object.values(translations).find((value) => value?.name?.trim());
