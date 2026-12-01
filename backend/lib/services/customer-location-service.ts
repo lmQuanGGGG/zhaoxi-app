@@ -5,6 +5,7 @@ import {
   services,serviceTranslations
 } from "@/db/schema";
 import {loadPublicOrganizationMetadata} from "@/lib/services/organization-metadata-projection";
+import {moduleTranslationFor,serviceTranslationFor} from "@/lib/services/catalog-translation";
 
 export type CustomerPoint={latitude:number;longitude:number};
 export type CustomerLocationSource="current"|"default_address"|"profile"|"none";
@@ -96,8 +97,8 @@ export class CustomerLocationService{
     }).from(services)
       .innerJoin(modules,eq(services.moduleId,modules.id))
       .innerJoin(organizations,eq(services.organizationId,organizations.id))
-      .leftJoin(serviceTranslations,and(eq(serviceTranslations.serviceId,services.id),eq(serviceTranslations.locale,input.locale)))
-      .leftJoin(moduleTranslations,and(eq(moduleTranslations.moduleId,modules.id),eq(moduleTranslations.locale,input.locale)))
+      .leftJoin(serviceTranslations,serviceTranslationFor(input.locale))
+      .leftJoin(moduleTranslations,moduleTranslationFor(input.locale))
       .where(and(...filters)).limit(240),
       loadPublicOrganizationMetadata(input.requestUrl,and(eq(organizations.status,"active"),inArray(organizations.id,db.select({id:services.organizationId}).from(services).where(eq(services.isEnabled,true)))))]);
 

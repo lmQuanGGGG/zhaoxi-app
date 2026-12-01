@@ -12,7 +12,7 @@ import {
   serviceTranslations,
 } from "@/db/schema";
 import { errorResponse, json } from "@/lib/api";
-import { localeFromRequest, normalizeLocale } from "@/lib/locale";
+import { contentLocaleFromRequest, normalizeLocale } from "@/lib/locale";
 import { asObject, optionalRecord, optionalString, requiredString, ValidationError } from "@/lib/validation";
 import { scheduleOrderTimerSweep } from "@/lib/background-sweeps";
 import { paymentService } from "@/lib/services/payment-service";
@@ -23,6 +23,7 @@ import {foodCommercialService} from "@/lib/services/food-commercial-service";
 import {restaurantCouponService,type CouponEvaluation} from "@/lib/services/restaurant-coupon-service";
 import { partnerWebPushService } from "@/lib/services/partner-web-push-service";
 import { describePartnerOrder, sanitizeOrderDetailsForModule } from "@/lib/services/partner-order-presentation";
+import { moduleTranslationFor, serviceTranslationFor } from "@/lib/services/catalog-translation";
 
 export const dynamic = "force-dynamic";
 
@@ -40,7 +41,8 @@ export async function GET(request: Request) {
     // the response has been sent, at most once per interval per instance.
     scheduleOrderTimerSweep();
     const url = new URL(request.url);
-    const locale = localeFromRequest(request);
+    // Names only: Korean clients get Korean service and service-group names, English where a row has none.
+    const locale = contentLocaleFromRequest(request);
     const session = await authenticatedSession(request);
     if (!session) return errorResponse("Authentication required.", 401, { code: "AUTH_REQUIRED" });
     const phone = url.searchParams.get("phone")?.trim();
@@ -109,12 +111,12 @@ export async function GET(request: Request) {
       .innerJoin(modules, eq(serviceRequests.moduleId, modules.id))
       .leftJoin(
         moduleTranslations,
-        and(eq(moduleTranslations.moduleId, modules.id), eq(moduleTranslations.locale, locale)),
+        moduleTranslationFor(locale),
       )
       .leftJoin(services, eq(serviceRequests.serviceId, services.id))
       .leftJoin(
         serviceTranslations,
-        and(eq(serviceTranslations.serviceId, services.id), eq(serviceTranslations.locale, locale)),
+        serviceTranslationFor(locale),
       )
       .leftJoin(organizations, eq(serviceRequests.assignedOrganizationId, organizations.id))
       .where(filters.length === 0 ? undefined : filters.length === 1 ? filters[0] : and(...filters))

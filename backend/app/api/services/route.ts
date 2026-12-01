@@ -3,9 +3,10 @@ import { getDb } from "@/db";
 import { modules, organizations, services, serviceTranslations } from "@/db/schema";
 import { errorResponse, json } from "@/lib/api";
 import { publicCacheHeaders } from "@/lib/core/api-response";
-import { localeFromRequest } from "@/lib/locale";
+import { contentLocaleFromRequest, localeFromRequest } from "@/lib/locale";
 import { requireSession, mayManageOrganization } from "@/lib/security/route-authorization";
 import { autoTranslateServiceTranslations } from "@/lib/services/auto-translate";
+import { localizedName, serviceTranslationFor } from "@/lib/services/catalog-translation";
 import { loadPublicOrganizationMetadata } from "@/lib/services/organization-metadata-projection";
 
 export const dynamic = "force-dynamic";
@@ -28,8 +29,10 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const moduleCode = url.searchParams.get("module");
     const organizationId = url.searchParams.get("organizationId");
-    const locale = localeFromRequest(request);
     const includeDrafts = url.searchParams.get("includeDrafts") === "1" && Boolean(organizationId);
+    // Customers may read the catalog in Korean. The partner's menu editor reads drafts to write them
+    // back, and only the four interface locales can be written, so it never gets a Korean row.
+    const locale = includeDrafts ? localeFromRequest(request) : contentLocaleFromRequest(request);
     if (includeDrafts) {
       const gate = await requireSession(request, ["admin", "partner"]);
       if (!gate.ok) return gate.response;
@@ -53,7 +56,7 @@ export async function GET(request: Request) {
     }).from(services)
       .innerJoin(modules, eq(services.moduleId, modules.id))
       .leftJoin(organizations, eq(services.organizationId, organizations.id))
-      .leftJoin(serviceTranslations, and(eq(serviceTranslations.serviceId, services.id), eq(serviceTranslations.locale, locale)))
+      .leftJoin(serviceTranslations, serviceTranslationFor(locale))
       .where(and(...filters)).orderBy(asc(services.createdAt)),
     loadPublicOrganizationMetadata(request.url, inArray(organizations.id, db.select({ id: services.organizationId }).from(services)
       .innerJoin(modules, eq(services.moduleId, modules.id)).where(and(...filters))))]);
@@ -86,7 +89,7 @@ export async function GET(request: Request) {
 
     for (const row of rows) {
       const orgMeta = (row.organizationMetadata as Record<string, unknown> | null) || {};
-      const localizedOrg = (orgMeta.localizedNames as Record<string, string> | undefined)?.[locale];
+      const localizedOrg = localizedName(orgMeta.localizedNames as Record<string, string> | undefined, locale);
       if (localizedOrg) {
         row.organizationName = localizedOrg;
       }

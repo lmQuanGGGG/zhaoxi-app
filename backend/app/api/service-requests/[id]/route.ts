@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
   modules,
@@ -10,9 +10,10 @@ import {
   serviceTranslations,
 } from "@/db/schema";
 import { errorResponse, json } from "@/lib/api";
-import { localeFromRequest } from "@/lib/locale";
+import { contentLocaleFromRequest } from "@/lib/locale";
 import { scheduleOrderTimerSweep } from "@/lib/background-sweeps";
 import { mayAccessRequest, requireSession } from "@/lib/security/route-authorization";
+import { moduleTranslationFor, serviceTranslationFor } from "@/lib/services/catalog-translation";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +27,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     // Reconcile expired timers after the response, throttled per instance; the
     // detail screen picks up the new status on its next poll (push covers the gap).
     scheduleOrderTimerSweep();
-    const locale = localeFromRequest(request);
+    const locale = contentLocaleFromRequest(request);
     const db = getDb();
     const [requestRow] = await db
       .select({
@@ -53,9 +54,9 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
       })
       .from(serviceRequests)
       .innerJoin(modules, eq(serviceRequests.moduleId, modules.id))
-      .leftJoin(moduleTranslations, and(eq(moduleTranslations.moduleId, modules.id), eq(moduleTranslations.locale, locale)))
+      .leftJoin(moduleTranslations, moduleTranslationFor(locale))
       .leftJoin(services, eq(serviceRequests.serviceId, services.id))
-      .leftJoin(serviceTranslations, and(eq(serviceTranslations.serviceId, services.id), eq(serviceTranslations.locale, locale)))
+      .leftJoin(serviceTranslations, serviceTranslationFor(locale))
       .leftJoin(organizations, eq(serviceRequests.assignedOrganizationId, organizations.id))
       .where(eq(serviceRequests.id, id))
       .limit(1);

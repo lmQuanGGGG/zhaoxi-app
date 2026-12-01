@@ -3,9 +3,10 @@ export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 export const DEFAULT_LOCALE: SupportedLocale = "zh-CN";
 
 /**
- * Client locales the backend has no copy or `languages` row for yet, served
- * as the closest supported one. The native customer app ships Korean; until
- * Korean copy exists here, Korean users get English.
+ * Client locales the backend has no interface copy for, served as the closest
+ * supported one. The apps ship Korean; backend messages, saved preferences and
+ * order locales stay in these four languages, so Korean users get English there.
+ * Catalog names are the exception: see `CONTENT_LOCALES`.
  */
 const LOCALE_FALLBACKS: Record<string, SupportedLocale> = { ko: "en-US" };
 
@@ -32,4 +33,36 @@ export function localeFromRequest(request: Request): SupportedLocale {
   const queryLocale = url.searchParams.get("locale");
   if (queryLocale) return normalizeLocale(queryLocale);
   return normalizeLocale(request.headers.get("accept-language")?.split(",")[0]);
+}
+
+/**
+ * Locales the service catalog (service and service-group names, summaries and
+ * descriptions) can be read in. Korean exists only as catalog content, so it is
+ * kept apart from `SupportedLocale`: every `Record<SupportedLocale, …>` copy
+ * table and every column that stores a locale keeps its four languages.
+ */
+export const CONTENT_LOCALES = [...SUPPORTED_LOCALES, "ko-KR"] as const;
+export type ContentLocale = (typeof CONTENT_LOCALES)[number];
+
+/** `normalizeLocale`, except that a Korean client keeps Korean. */
+export function normalizeContentLocale(value?: string | null): ContentLocale {
+  if (value && value.toLowerCase().split(/[-_]/)[0] === "ko") return "ko-KR";
+  return normalizeLocale(value);
+}
+
+/** The supported locale whose row stands in when a catalog row has no translation in `locale`. */
+export function contentLocaleFallback(locale: string): SupportedLocale {
+  return normalizeLocale(locale);
+}
+
+/** True for a locale that only the catalog knows ("ko-KR"); its queries need the row-by-row fallback. */
+export function isContentOnlyLocale(locale: string): boolean {
+  return (CONTENT_LOCALES as readonly string[]).includes(locale) && !(SUPPORTED_LOCALES as readonly string[]).includes(locale);
+}
+
+/** `localeFromRequest` for catalog reads: `?locale=ko-KR` (or a Korean Accept-Language) asks for Korean names. */
+export function contentLocaleFromRequest(request: Request): ContentLocale {
+  const queryLocale = new URL(request.url).searchParams.get("locale");
+  if (queryLocale) return normalizeContentLocale(queryLocale);
+  return normalizeContentLocale(request.headers.get("accept-language")?.split(",")[0]);
 }

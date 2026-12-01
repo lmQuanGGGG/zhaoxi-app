@@ -1,15 +1,16 @@
-import { and, asc, eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { modules, moduleTranslations } from "@/db/schema";
 import { errorResponse, json } from "@/lib/api";
 import { publicCacheHeaders } from "@/lib/core/api-response";
-import { localeFromRequest } from "@/lib/locale";
+import { contentLocaleFromRequest } from "@/lib/locale";
+import { moduleTranslationFor } from "@/lib/services/catalog-translation";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   try {
-    const locale = localeFromRequest(request);
+    const locale = contentLocaleFromRequest(request);
     const rows = await getDb()
       .select({
         id: modules.id,
@@ -25,7 +26,7 @@ export async function GET(request: Request) {
       .from(modules)
       .leftJoin(
         moduleTranslations,
-        and(eq(moduleTranslations.moduleId, modules.id), eq(moduleTranslations.locale, locale)),
+        moduleTranslationFor(locale),
       )
       .where(eq(modules.isEnabled, true))
       .orderBy(asc(modules.sortOrder));

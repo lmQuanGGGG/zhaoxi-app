@@ -3,6 +3,7 @@ import { getDb } from "@/db";
 import { moduleTranslations, modules, organizations, serviceRequests, services, serviceTranslations } from "@/db/schema";
 import { TtlCache } from "@/lib/ttl-cache";
 import { organizationCardMetadata } from "@/lib/services/organization-metadata-projection";
+import { moduleTranslationFor, serviceTranslationFor } from "@/lib/services/catalog-translation";
 
 const FALLBACK: Record<string, { emoji: string; imageKey: string }> = {
   food: { emoji: "🍜", imageKey: "food" },
@@ -85,13 +86,13 @@ export class MarketplaceRecommendationService {
       }).from(services)
         .innerJoin(modules, eq(services.moduleId, modules.id))
         .innerJoin(organizations, and(eq(services.organizationId, organizations.id), eq(organizations.status, "active")))
-        .leftJoin(serviceTranslations, and(eq(serviceTranslations.serviceId, services.id), eq(serviceTranslations.locale, locale)))
-        .leftJoin(moduleTranslations, and(eq(moduleTranslations.moduleId, modules.id), eq(moduleTranslations.locale, locale)))
+        .leftJoin(serviceTranslations, serviceTranslationFor(locale))
+        .leftJoin(moduleTranslations, moduleTranslationFor(locale))
         .where(and(eq(services.isEnabled, true), eq(modules.isEnabled, true))),
 
       db.select({ code: modules.code, name: moduleTranslations.name })
         .from(modules)
-        .leftJoin(moduleTranslations, and(eq(moduleTranslations.moduleId, modules.id), eq(moduleTranslations.locale, locale)))
+        .leftJoin(moduleTranslations, moduleTranslationFor(locale))
         .where(eq(modules.isEnabled, true)),
     ]);
     const usage = new Map(usageRows.map((row) => [row.serviceId || "", Number(row.total || 0)]));
