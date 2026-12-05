@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { apiLocale, localizeOrganizationName, useZhaoXiAppLocale } from "@zhaoxi/i18n";
+import { catalogLocale, localizeOrganizationName, useZhaoXiAppLocale } from "@zhaoxi/i18n";
 import MiniTabBar from "./MiniTabBar";
 import VerifiedPartnerIdentity from "./VerifiedPartnerIdentity";
 import CustomerLocationBar from "./CustomerLocationBar";
@@ -212,7 +212,7 @@ export default function HousingBrowser() {
     let cancelled = false;
     const u = new URLSearchParams({
       module: "housing",
-      locale:apiLocale(locale),
+      locale:catalogLocale(locale),
       limit: "100",
     });
     if (point) {

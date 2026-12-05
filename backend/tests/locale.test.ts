@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { contentLocaleFallback, contentLocaleFromRequest, isContentOnlyLocale, localeFromRequest, normalizeContentLocale, normalizeLocale, SUPPORTED_LOCALES, withLocaleFallback } from "../lib/locale";
-import { localizedName } from "../lib/services/catalog-translation";
+import { localizedName, pickTranslation } from "../lib/services/catalog-translation";
 
 test("Korean from the customer app is served in English", () => {
   assert.equal(normalizeLocale("ko-KR"), "en-US");
@@ -52,4 +52,14 @@ test("a partner's localized name falls back to English for Korean only", () => {
   assert.equal(localizedName(names, "zh-CN"), "测试厨房");
   assert.equal(localizedName(names, "vi-VN"), undefined);
   assert.equal(localizedName(undefined, "ko-KR"), undefined);
+});
+
+test("translation rows already in memory are picked with the same fallback", () => {
+  const rows = [{ locale: "vi-VN", name: "Phở bò" }, { locale: "en-US", name: "Beef pho" }];
+  assert.equal(pickTranslation(rows, "ko-KR")?.name, "Beef pho");
+  assert.equal(pickTranslation([...rows, { locale: "ko-KR", name: "소고기 쌀국수" }], "ko-KR")?.name, "소고기 쌀국수");
+  assert.equal(pickTranslation(rows, "vi-VN")?.name, "Phở bò");
+  // A supported locale never borrows another one's row; callers keep their own last resort.
+  assert.equal(pickTranslation(rows, "zh-CN"), undefined);
+  assert.equal(pickTranslation([{ locale: "vi-VN", name: "Chè" }], "ko-KR"), undefined);
 });

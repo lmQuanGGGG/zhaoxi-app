@@ -6,6 +6,7 @@ import { router } from "expo-router";
 import { useEffect } from "react";
 import { Platform } from "react-native";
 import { getDeviceId } from "./api/client";
+import type { ZhaoXiLocale } from "./i18n";
 import { registerPushToken, unregisterPushToken } from "./api/endpoints";
 import { routeForWebHref } from "./links";
 import { isMiniAppOpen, PARTNER_MINIAPP_ID } from "./miniapps/registry";
@@ -18,16 +19,26 @@ Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
 });
 
-export async function configureNotificationChannels() {
+// Android shows these names in the system notification settings; re-creating a channel renames it.
+const channelNames: Record<ZhaoXiLocale, { orders: string; messages: string; promotions: string; storeOrders: string }> = {
+  "vi-VN": { orders: "Đơn hàng & thanh toán", messages: "Tin nhắn", promotions: "Khuyến mãi", storeOrders: "Đơn hàng mới của gian hàng" },
+  "zh-CN": { orders: "订单与支付", messages: "消息", promotions: "优惠活动", storeOrders: "店铺新订单" },
+  "zh-TW": { orders: "訂單與付款", messages: "訊息", promotions: "優惠活動", storeOrders: "店鋪新訂單" },
+  "en-US": { orders: "Orders & payments", messages: "Messages", promotions: "Promotions", storeOrders: "New store orders" },
+  "ko-KR": { orders: "주문 및 결제", messages: "메시지", promotions: "프로모션", storeOrders: "매장 새 주문" },
+};
+
+export async function configureNotificationChannels(locale: ZhaoXiLocale) {
   if (Platform.OS !== "android") return;
+  const names = channelNames[locale];
   await Promise.all([
-    Notifications.setNotificationChannelAsync("orders", { name: "Đơn hàng & thanh toán", importance: Notifications.AndroidImportance.HIGH, vibrationPattern: [0, 250, 120, 250], lightColor: "#0FAF7A" }),
-    Notifications.setNotificationChannelAsync("messages", { name: "Tin nhắn", importance: Notifications.AndroidImportance.HIGH, lightColor: "#0FAF7A" }),
-    Notifications.setNotificationChannelAsync("promotions", { name: "Khuyến mãi", importance: Notifications.AndroidImportance.DEFAULT }),
+    Notifications.setNotificationChannelAsync("orders", { name: names.orders, importance: Notifications.AndroidImportance.HIGH, vibrationPattern: [0, 250, 120, 250], lightColor: "#0FAF7A" }),
+    Notifications.setNotificationChannelAsync("messages", { name: names.messages, importance: Notifications.AndroidImportance.HIGH, lightColor: "#0FAF7A" }),
+    Notifications.setNotificationChannelAsync("promotions", { name: names.promotions, importance: Notifications.AndroidImportance.DEFAULT }),
     // Push đơn mới / báo chuyển khoản của gian hàng (mini app Quản lý gian hàng) gửi `channelId: "new-orders"`.
     // Host chưa có order_alert.wav nên dùng âm mặc định, rung mạnh để phân biệt.
     Notifications.setNotificationChannelAsync("new-orders", {
-      name: "Đơn hàng mới của gian hàng",
+      name: names.storeOrders,
       importance: Notifications.AndroidImportance.MAX,
       vibrationPattern: [0, 500, 180, 500, 180, 900],
       lightColor: "#16a36a",

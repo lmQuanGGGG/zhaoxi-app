@@ -10,7 +10,8 @@ import {
   serviceTranslations,
 } from "@/db/schema";
 import { errorResponse, json } from "@/lib/api";
-import { localeFromRequest } from "@/lib/locale";
+import { contentLocaleFromRequest } from "@/lib/locale";
+import { moduleTranslationFor, serviceTranslationFor } from "@/lib/services/catalog-translation";
 import { scheduleNotificationSweeps } from "@/lib/background-sweeps";
 import { mayManageOrganization, requireSession } from "@/lib/security/route-authorization";
 
@@ -24,7 +25,7 @@ export async function GET(request: Request) {
     if (!gate.ok) return gate.response;
     scheduleNotificationSweeps();
     const url = new URL(request.url);
-    const locale = localeFromRequest(request);
+    const locale = contentLocaleFromRequest(request);
     const audience = (url.searchParams.get("audience") || "customer") as Audience;
     const organizationId = url.searchParams.get("organizationId")?.trim();
     const codes = (url.searchParams.get("codes") || "")
@@ -64,9 +65,9 @@ export async function GET(request: Request) {
       .from(serviceRequestStatusHistory)
       .innerJoin(serviceRequests, eq(serviceRequestStatusHistory.requestId, serviceRequests.id))
       .innerJoin(modules, eq(serviceRequests.moduleId, modules.id))
-      .leftJoin(moduleTranslations, and(eq(moduleTranslations.moduleId, modules.id), eq(moduleTranslations.locale, locale)))
+      .leftJoin(moduleTranslations, moduleTranslationFor(locale))
       .leftJoin(services, eq(serviceRequests.serviceId, services.id))
-      .leftJoin(serviceTranslations, and(eq(serviceTranslations.serviceId, services.id), eq(serviceTranslations.locale, locale)))
+      .leftJoin(serviceTranslations, serviceTranslationFor(locale))
       .leftJoin(organizations, eq(serviceRequests.assignedOrganizationId, organizations.id))
       .where(filters.length ? (filters.length === 1 ? filters[0] : and(...filters)) : undefined)
       .orderBy(desc(serviceRequestStatusHistory.createdAt))

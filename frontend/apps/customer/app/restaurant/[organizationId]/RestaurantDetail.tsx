@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type MouseEvent } from "react";
-import { apiLocale, useZhaoXiAppLocale, localizeOrganizationName, localizeServiceName } from "@zhaoxi/i18n";
+import { catalogLocale, useZhaoXiAppLocale, localizeOrganizationName, localizeServiceName } from "@zhaoxi/i18n";
 import { useZhaoXiCart } from "@zhaoxi/cart";
 import { getCached, isCachedFresh, setCached } from "../../_lib/client-cache";
 import { useVisiblePolling } from "@zhaoxi/hooks";
@@ -56,7 +56,7 @@ export default function RestaurantDetail({ organizationId }: { organizationId: s
   useEffect(() => {
     let cancelled = false;
     const load = () =>
-      fetch(`/api/platform-services?module=food&organizationId=${encodeURIComponent(organizationId)}&locale=${apiLocale(locale)}`, { cache: "no-store" })
+      fetch(`/api/platform-services?module=food&organizationId=${encodeURIComponent(organizationId)}&locale=${catalogLocale(locale)}`, { cache: "no-store" })
         .then((response) => response.json().catch(() => null))
         .then((payload) => {
           if (!cancelled) {

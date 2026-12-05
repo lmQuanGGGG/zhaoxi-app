@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { apiLocale, useZhaoXiAppLocale } from "@zhaoxi/i18n";
+import { catalogLocale, useZhaoXiAppLocale } from "@zhaoxi/i18n";
 import CustomerSupportRating from "./CustomerSupportRating";
 import {
   CustomerPageHeader,
@@ -132,7 +132,7 @@ export default function Messages() {
     [subject, setSubject] = useState(""),
     [first, setFirst] = useState("");
   async function load() {
-    const r = await fetch(`/api/customer-messages?locale=${apiLocale(locale)}`, {
+    const r = await fetch(`/api/customer-messages?locale=${catalogLocale(locale)}`, {
         cache: "no-store",
       }),
       j = await r.json();

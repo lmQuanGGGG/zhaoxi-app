@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { apiLocale, useZhaoXiAppLocale } from "@zhaoxi/i18n";
+import { apiLocale,catalogLocale, useZhaoXiAppLocale } from "@zhaoxi/i18n";
 import { useZhaoXiSession } from "@zhaoxi/auth";
 import MiniTabBar from "../../_components/MiniTabBar";
 import CrossModuleRecommendations from "../../_components/CrossModuleRecommendations";
@@ -236,7 +236,7 @@ export default function TravelExperienceDetail({ id }: { id: string }) {
       notes: "",
     });
   useEffect(() => {
-    fetch(`/api/platform-services/${id}?locale=${apiLocale(locale)}`, {
+    fetch(`/api/platform-services/${id}?locale=${catalogLocale(locale)}`, {
       cache: "no-store",
     })
       .then((r) => r.json())

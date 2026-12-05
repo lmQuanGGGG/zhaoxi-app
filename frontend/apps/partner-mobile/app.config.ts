@@ -1,5 +1,16 @@
 import type { ExpoConfig } from "expo/config";
 
+// iOS permission prompts in the app's languages (the plugin strings below stay as the base text
+// for any other system language). Keys are iOS language codes.
+const usage = (photos: string, camera: string) => ({ NSPhotoLibraryUsageDescription: photos, NSCameraUsageDescription: camera });
+const permissionLocales = {
+  vi: usage("ZhaoXi Partner cần truy cập ảnh để bạn gửi ảnh trong tin nhắn đơn hàng.", "ZhaoXi Partner cần dùng camera để bạn chụp và gửi ảnh trong tin nhắn đơn hàng."),
+  en: usage("ZhaoXi Partner needs access to your photos so you can send pictures in order messages.", "ZhaoXi Partner needs the camera so you can take and send pictures in order messages."),
+  "zh-Hans": usage("赵喜商家版需要访问您的照片，以便您在订单消息中发送图片。", "赵喜商家版需要使用相机，以便您在订单消息中拍照并发送。"),
+  "zh-Hant": usage("趙喜商家版需要存取您的照片，以便您在訂單訊息中傳送圖片。", "趙喜商家版需要使用相機，以便您在訂單訊息中拍照並傳送。"),
+  ko: usage("주문 메시지에서 사진을 보내려면 ZhaoXi Partner가 사진에 접근할 수 있어야 합니다.", "주문 메시지에서 사진을 찍어 보내려면 ZhaoXi Partner가 카메라를 사용할 수 있어야 합니다."),
+};
+
 const config: ExpoConfig = {
   name: "ZhaoXi Partner",
   slug: "zhaoxi-partner",
@@ -8,6 +19,7 @@ const config: ExpoConfig = {
   icon: "./assets/icon.png",
   userInterfaceStyle: "light",
   scheme: "zhaoxi-partner",
+  locales: permissionLocales,
   ios: {
     supportsTablet: true,
     bundleIdentifier: "vn.zhaoxi.partner",
@@ -16,6 +28,7 @@ const config: ExpoConfig = {
     infoPlist: {
       UIBackgroundModes: ["remote-notification"],
       ITSAppUsesNonExemptEncryption: false,
+      CFBundleAllowMixedLocalizations: true,
       UIApplicationSceneManifest: {
         UIApplicationSupportsMultipleScenes: false,
         UISceneConfigurations: {

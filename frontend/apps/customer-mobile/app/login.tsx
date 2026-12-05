@@ -6,6 +6,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } fr
 import Animated, { FadeIn, FadeInDown, LinearTransition } from "react-native-reanimated";
 import { ApiError, loginWithPassword, loginWithPin, setPin, startOtp, verifyOtp, type OtpChallenge } from "../src/api/client";
 import { useNow } from "../src/hooks";
+import { authErrorMessage } from "@zhaoxi/i18n";
 import { useI18n } from "../src/i18n";
 import { registerForPush } from "../src/notifications";
 import { colors, font, radius, shadow, space } from "../src/theme";
@@ -41,6 +42,9 @@ export default function LoginScreen() {
     const codeValue = e instanceof ApiError ? e.code : "";
     if (codeValue === "PHONE_ALREADY_REGISTERED") return t.login.registered;
     if (codeValue === "OTP_ALREADY_SENT") return t.login.otpActive;
+    // Account and PIN errors come back worded in Vietnamese; show them in the interface language.
+    const known = authErrorMessage(locale, codeValue);
+    if (known) return known;
     return e instanceof Error && e.message && !/^HTTP_|^[A-Z_]+$/.test(e.message) ? e.message : t.login.invalid;
   };
 

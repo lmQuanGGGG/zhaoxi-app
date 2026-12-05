@@ -32,14 +32,102 @@ export const localeNames: Record<ZhaoXiLocale, string> = {
 export const appLocaleNames: Record<ZhaoXiAppLocale, string> = { ...localeNames, "ko-KR": "한국어" };
 
 /**
- * Locale to send to the backend. Service content, `languages` rows and the
- * `preferred_locale` / `service_requests.locale` foreign keys only know the
- * four web locales, so a Korean interface asks for English content.
+ * Locale to send to the backend wherever it stores the value or answers with its own copy.
+ * Backend messages, `languages` rows and the `preferred_locale` / `service_requests.locale`
+ * foreign keys only know the four web locales, so a Korean interface asks for English there.
+ * Catalog reads use `catalogLocale` instead.
  */
 export function apiLocale(locale: ZhaoXiAppLocale): ZhaoXiLocale {
   return locale === "ko-KR" ? "en-US" : locale;
 }
 
+/**
+ * Locale for catalog reads: service, service-group and store names in lists, details, orders,
+ * search and inboxes. The backend answers ko-KR with Korean names and falls back to English, row by
+ * row, where a service has none, so these requests send the interface language itself. Anything the
+ * backend stores (orders, inquiries, sign-in, profile) keeps `apiLocale`.
+ */
+export function catalogLocale(locale: ZhaoXiAppLocale): ZhaoXiAppLocale {
+  return locale;
+}
+
+
+/**
+ * Sign-in errors by backend error code. The backend words these in Vietnamese only, so the
+ * web and the customer app show their own text for the codes they know and keep the backend
+ * message for anything else.
+ */
+const authErrorMessages: Record<ZhaoXiAppLocale, Record<string, string>> = {
+  "vi-VN": {
+    USERNAME_INVALID: "Tên đăng nhập gồm 3–64 ký tự: chữ cái, số, dấu chấm, @, gạch dưới hoặc gạch ngang.",
+    PASSWORD_TOO_SHORT: "Mật khẩu phải có ít nhất 6 ký tự.",
+    USERNAME_EXISTS: "Tên đăng nhập này đã được sử dụng. Vui lòng chọn tên khác hoặc chuyển sang Đăng nhập.",
+    ACCOUNT_DISABLED: "Tài khoản hiện đang bị khóa.",
+    PASSWORD_INCORRECT: "Mật khẩu không chính xác.",
+    ACCOUNT_NOT_FOUND: "Tên đăng nhập không tồn tại. Vui lòng chuyển sang Đăng ký.",
+    ACCOUNT_LOGIN_FAILED: "Không thể đăng nhập bằng tài khoản.",
+    PIN_INVALID: "Mã PIN phải gồm đúng 6 chữ số.",
+    LOGIN_INVALID: "Tên đăng nhập hoặc số điện thoại và mã PIN 6 số là bắt buộc.",
+    LOGIN_FAILED: "Mã PIN hoặc thông tin đăng nhập không chính xác, hoặc tài khoản chưa thiết lập mã PIN.",
+    PIN_LOCKED: "Quá nhiều lần thử sai. Vui lòng thử lại sau 15 phút.",
+  },
+  "en-US": {
+    USERNAME_INVALID: "A username has 3–64 characters: letters, digits, dots, @, underscores or hyphens.",
+    PASSWORD_TOO_SHORT: "The password must have at least 6 characters.",
+    USERNAME_EXISTS: "This username is already taken. Choose another one or switch to Sign in.",
+    ACCOUNT_DISABLED: "This account is currently locked.",
+    PASSWORD_INCORRECT: "Incorrect password.",
+    ACCOUNT_NOT_FOUND: "This username does not exist. Switch to Sign up.",
+    ACCOUNT_LOGIN_FAILED: "Could not sign in with this account.",
+    PIN_INVALID: "The PIN must be exactly 6 digits.",
+    LOGIN_INVALID: "Enter your username or phone number and your 6-digit PIN.",
+    LOGIN_FAILED: "The PIN or sign-in details are incorrect, or this account has no PIN yet.",
+    PIN_LOCKED: "Too many wrong attempts. Try again in 15 minutes.",
+  },
+  "zh-CN": {
+    USERNAME_INVALID: "用户名为 3–64 个字符：字母、数字、点、@、下划线或连字符。",
+    PASSWORD_TOO_SHORT: "密码至少需要 6 个字符。",
+    USERNAME_EXISTS: "该用户名已被使用，请换一个或切换到登录。",
+    ACCOUNT_DISABLED: "该账号目前已被锁定。",
+    PASSWORD_INCORRECT: "密码不正确。",
+    ACCOUNT_NOT_FOUND: "用户名不存在，请切换到注册。",
+    ACCOUNT_LOGIN_FAILED: "无法使用该账号登录。",
+    PIN_INVALID: "PIN 码必须是 6 位数字。",
+    LOGIN_INVALID: "请输入用户名或手机号以及 6 位 PIN 码。",
+    LOGIN_FAILED: "PIN 码或登录信息不正确，或该账号尚未设置 PIN 码。",
+    PIN_LOCKED: "错误次数过多，请 15 分钟后再试。",
+  },
+  "zh-TW": {
+    USERNAME_INVALID: "使用者名稱為 3–64 個字元：字母、數字、點、@、底線或連字號。",
+    PASSWORD_TOO_SHORT: "密碼至少需要 6 個字元。",
+    USERNAME_EXISTS: "此使用者名稱已被使用，請換一個或切換到登入。",
+    ACCOUNT_DISABLED: "此帳號目前已被鎖定。",
+    PASSWORD_INCORRECT: "密碼不正確。",
+    ACCOUNT_NOT_FOUND: "使用者名稱不存在，請切換到註冊。",
+    ACCOUNT_LOGIN_FAILED: "無法使用此帳號登入。",
+    PIN_INVALID: "PIN 碼必須是 6 位數字。",
+    LOGIN_INVALID: "請輸入使用者名稱或手機號碼以及 6 位 PIN 碼。",
+    LOGIN_FAILED: "PIN 碼或登入資訊不正確，或此帳號尚未設定 PIN 碼。",
+    PIN_LOCKED: "錯誤次數過多，請 15 分鐘後再試。",
+  },
+  "ko-KR": {
+    USERNAME_INVALID: "아이디는 3~64자의 영문자, 숫자, 마침표, @, 밑줄 또는 하이픈으로 입력해 주세요.",
+    PASSWORD_TOO_SHORT: "비밀번호는 6자 이상이어야 합니다.",
+    USERNAME_EXISTS: "이미 사용 중인 아이디입니다. 다른 아이디를 선택하거나 로그인으로 전환해 주세요.",
+    ACCOUNT_DISABLED: "현재 잠긴 계정입니다.",
+    PASSWORD_INCORRECT: "비밀번호가 올바르지 않습니다.",
+    ACCOUNT_NOT_FOUND: "존재하지 않는 아이디입니다. 회원가입으로 전환해 주세요.",
+    ACCOUNT_LOGIN_FAILED: "이 계정으로 로그인할 수 없습니다.",
+    PIN_INVALID: "PIN은 숫자 6자리여야 합니다.",
+    LOGIN_INVALID: "아이디 또는 전화번호와 6자리 PIN을 입력해 주세요.",
+    LOGIN_FAILED: "PIN 또는 로그인 정보가 올바르지 않거나, PIN이 설정되지 않은 계정입니다.",
+    PIN_LOCKED: "잘못된 시도가 너무 많습니다. 15분 후에 다시 시도해 주세요.",
+  },
+};
+/** The interface-language text for a backend sign-in error code, or undefined for a code it does not cover. */
+export function authErrorMessage(locale: ZhaoXiAppLocale, code?: string | null): string | undefined {
+  return code ? authErrorMessages[locale]?.[code] : undefined;
+}
 
 export const organizationLabels: Record<string, Record<ZhaoXiAppLocale, string>> = {
   "ZX-FOOD-001": { "zh-CN": "川渝老火锅", "zh-TW": "川渝老火鍋", "vi-VN": "Quán Lẩu Tứ Xuyên", "en-US": "Sichuan Hotpot", "ko-KR": "쓰촨 훠궈" },

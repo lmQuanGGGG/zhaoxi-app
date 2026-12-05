@@ -308,7 +308,8 @@ export async function POST(request: Request) {
       partnerWebPushService.notifyNewOrderAfterResponse(serviceRow.organizationId, {
         id: created.id,
         requestCode: created.requestCode,
-        customerName: bankTransferReported ? `${created.customerName} (Đã báo CK)` : created.customerName,
+        customerName: created.customerName,
+        transferReported: bankTransferReported,
         moduleCode: input.moduleCode,
       });
       return json({

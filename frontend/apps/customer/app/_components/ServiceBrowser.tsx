@@ -7,7 +7,7 @@ import CustomerLocationBar from "./CustomerLocationBar";
 import {CustomerServiceIcon} from "./CustomerServiceIcon";
 import {CustomerIcon} from "./CustomerIcon";
 import {readSessionPoint,subscribeSessionPoint,type SessionPoint} from "../_lib/customer-location";
-import { apiLocale, localizeOrganizationName, localizeServiceName, useZhaoXiAppLocale } from "@zhaoxi/i18n";
+import { catalogLocale, localizeOrganizationName, localizeServiceName, useZhaoXiAppLocale } from "@zhaoxi/i18n";
 import { useZhaoXiCart } from "@zhaoxi/cart";
 import { getCached, isCachedFresh, setCached } from "../_lib/client-cache";
 import styles from "../services.module.css";
@@ -75,7 +75,7 @@ export default function ServiceBrowser({ moduleCode }: { moduleCode: string }) {
     let cancelled = false;
     const load = (showLoading = false) => {
       if (showLoading && (!initialCached || initialCached.length === 0)) setStatus("loading");
-      const locationParams=new URLSearchParams({module:moduleCode,locale:apiLocale(locale),limit:"100"});
+      const locationParams=new URLSearchParams({module:moduleCode,locale:catalogLocale(locale),limit:"100"});
       if(sessionPoint){locationParams.set("lat",String(sessionPoint.latitude));locationParams.set("lng",String(sessionPoint.longitude))}
       fetch(`/api/customer-nearby-services?${locationParams}`, {
         cache: "no-store",

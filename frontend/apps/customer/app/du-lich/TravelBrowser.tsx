@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { apiLocale, useZhaoXiAppLocale } from "@zhaoxi/i18n";
+import { catalogLocale, useZhaoXiAppLocale } from "@zhaoxi/i18n";
 import MiniTabBar from "../_components/MiniTabBar";
 import VerifiedPartnerIdentity from "../_components/VerifiedPartnerIdentity";
 import { CustomerServiceIcon } from "../_components/CustomerServiceIcon";
@@ -94,7 +94,7 @@ export default function TravelBrowser() {
   useEffect(() => {
     let cancelled = false;
     fetch(
-      `/api/customer-nearby-services?module=travel&locale=${encodeURIComponent(apiLocale(locale))}&limit=100`,
+      `/api/customer-nearby-services?module=travel&locale=${encodeURIComponent(catalogLocale(locale))}&limit=100`,
       { cache: "no-store" },
     )
       .then((r) => r.json())

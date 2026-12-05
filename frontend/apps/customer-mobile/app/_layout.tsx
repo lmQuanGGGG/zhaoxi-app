@@ -39,7 +39,7 @@ export default function RootLayout() {
         const locale = storedLocale || deviceLocale();
         setBoot({ locale, onboarded: onboarded === "1" });
         void ensureSession(locale);
-        void configureNotificationChannels();
+        void configureNotificationChannels(locale);
       })
       .catch(() => setBoot({ locale: deviceLocale(), onboarded: true }));
   }, []);

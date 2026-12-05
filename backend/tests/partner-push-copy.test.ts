@@ -4,6 +4,7 @@ import { pickPartnerPushTargets, storeAlertTitle, type PartnerPushDeviceRow } fr
 import type { PartnerOrderKind } from "@/lib/services/partner-order-presentation";
 import {
   PARTNER_PUSH_LANGUAGES,
+  newOrderPushBody,
   newOrderPushTitle,
   partnerPushLanguageFromRequest,
   partnerPushLanguageOfDevice,
@@ -118,5 +119,18 @@ describe("titles per device", () => {
       ko: "🔔 Lẩu bò · 새 주문이 들어왔어요",
       ko2: "🔔 Lẩu bò · 새 주문이 들어왔어요",
     });
+  });
+});
+
+describe("newOrderPushBody", () => {
+  const order = { requestCode: "ZX-20261205-ABCD1234", customerName: "Kim" };
+  it("is the order code and the customer, the same in every language", () => {
+    for (const language of PARTNER_PUSH_LANGUAGES) assert.equal(newOrderPushBody(order, language), "ZX-20261205-ABCD1234 · Kim");
+  });
+  it("marks a reported bank transfer in the language of the device", () => {
+    const reported = { ...order, transferReported: true };
+    assert.equal(newOrderPushBody(reported, "vi"), "ZX-20261205-ABCD1234 · Kim (Đã báo CK)");
+    assert.equal(newOrderPushBody(reported, "ko"), "ZX-20261205-ABCD1234 · Kim (이체 완료 알림)");
+    assert.equal(new Set(PARTNER_PUSH_LANGUAGES.map((language) => newOrderPushBody(reported, language))).size, PARTNER_PUSH_LANGUAGES.length);
   });
 });

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type React from "react";
-import { apiLocale, localizeServiceModuleName, useZhaoXiAppLocale } from "@zhaoxi/i18n";
+import { catalogLocale, localizeServiceModuleName, useZhaoXiAppLocale } from "@zhaoxi/i18n";
 import { serviceModules } from "@zhaoxi/branding";
 import {
   CustomerPageHeader,
@@ -115,7 +115,7 @@ export default function ServicesHub() {
   const [group, setGroup] = useState<CustomerServiceGroup>("all");
   const [query, setQuery] = useState("");
   useEffect(() => {
-    fetch(`/api/platform-modules?locale=${encodeURIComponent(apiLocale(locale))}`, {
+    fetch(`/api/platform-modules?locale=${encodeURIComponent(catalogLocale(locale))}`, {
       cache: "no-store",
     })
       .then((r) => r.json())

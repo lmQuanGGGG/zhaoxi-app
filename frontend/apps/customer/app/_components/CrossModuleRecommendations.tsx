@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { apiLocale, useZhaoXiAppLocale } from "@zhaoxi/i18n";
+import { catalogLocale, useZhaoXiAppLocale } from "@zhaoxi/i18n";
 import { CustomerServiceIcon } from "./CustomerServiceIcon";
 
 const C = {
@@ -42,7 +42,7 @@ export default function CrossModuleRecommendations({
   const [d, setD] = useState<any>(null);
   useEffect(() => {
     if (!serviceId) return;
-    fetch(`/api/public/recommendations/${serviceId}?locale=${apiLocale(locale)}`, {
+    fetch(`/api/public/recommendations/${serviceId}?locale=${catalogLocale(locale)}`, {
       cache: "no-store",
     })
       .then((r) => r.json())

@@ -44,6 +44,18 @@ const PAYMENT_REPORTED: Record<PartnerPushLanguage, string> = {
   ko: "💳 고객이 계좌이체 완료를 알렸어요",
 };
 
+const TRANSFER_REPORTED: Record<PartnerPushLanguage, string> = {
+  vi: "Đã báo CK",
+  en: "transfer reported",
+  zh: "已通知转账",
+  ko: "이체 완료 알림",
+};
+
+/** Body of the "new order" alert: order code and customer, marked when the customer already reported a bank transfer. */
+export function newOrderPushBody(order: { requestCode: string; customerName: string; transferReported?: boolean }, language: PartnerPushLanguage): string {
+  return `${order.requestCode} · ${order.customerName}${order.transferReported ? ` (${TRANSFER_REPORTED[language]})` : ""}`;
+}
+
 /** Title of the "new order" alert, before the store name is added (`storeAlertTitle`). */
 export function newOrderPushTitle(kind: PartnerOrderKind, language: PartnerPushLanguage): string {
   return NEW_ORDER[language][kind];

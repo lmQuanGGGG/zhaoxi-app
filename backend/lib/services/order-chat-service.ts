@@ -82,7 +82,8 @@ export const MAX_ATTACHMENTS = 5;
 export const MAX_ATTACHMENT_BYTES = 2 * 1024 * 1024;
 /** Uploaded but not yet sent photos one person may hold in a conversation (24h). */
 const MAX_PENDING_UPLOADS = 20;
-export const PHOTO_PREVIEW = "[Ảnh]";
+/** Stands for a photo in previews and alerts. A symbol, not a word: both sides read it in their own language. */
+export const PHOTO_PREVIEW = "📷";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EPOCH = sql`'epoch'::timestamptz`;
 

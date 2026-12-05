@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type React from "react";
-import { apiLocale, localizeServiceModuleName, useZhaoXiAppLocale } from "@zhaoxi/i18n";
+import { catalogLocale, localizeServiceModuleName, useZhaoXiAppLocale } from "@zhaoxi/i18n";
 import { useZhaoXiSession } from "@zhaoxi/auth";
 import { serviceModules } from "@zhaoxi/branding";
 import { formatMarketplacePrice, marketplaceFallbackImage, type MarketplaceRecommendation } from "@zhaoxi/marketplace";
@@ -48,7 +48,7 @@ export default function CustomerHome(){
 
   const fetchModules = useCallback(async (): Promise<ApiModule[]> => {
     try {
-      const r = await fetch(`/api/platform-modules?locale=${encodeURIComponent(apiLocale(locale))}`, { cache: "no-store" });
+      const r = await fetch(`/api/platform-modules?locale=${encodeURIComponent(catalogLocale(locale))}`, { cache: "no-store" });
       const d = await r.json();
       return Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : [];
     } catch {
@@ -60,7 +60,7 @@ export default function CustomerHome(){
 
   useEffect(()=>{
     let alive=true;
-    fetch(`/api/customer-recommendations?locale=${encodeURIComponent(apiLocale(locale))}&limit=12&offset=${offset}`,{cache:"no-store"}).then(r=>r.json()).then(d=>{if(alive){setRecommendations(Array.isArray(d?.data)?d.data:[]);setPersonalized(Boolean(d?.personalized))}}).catch(()=>{if(alive){setRecommendations([]);setPersonalized(false)}});
+    fetch(`/api/customer-recommendations?locale=${encodeURIComponent(catalogLocale(locale))}&limit=12&offset=${offset}`,{cache:"no-store"}).then(r=>r.json()).then(d=>{if(alive){setRecommendations(Array.isArray(d?.data)?d.data:[]);setPersonalized(Boolean(d?.personalized))}}).catch(()=>{if(alive){setRecommendations([]);setPersonalized(false)}});
     return()=>{alive=false};
   },[locale,offset]);
 

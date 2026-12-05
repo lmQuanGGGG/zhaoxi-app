@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createZhaoXiSdk, type Organization } from "@zhaoxi/sdk";
 import {
   apiLocale,
+  authErrorMessage,
   DEFAULT_LOCALE,
   LOCALE_STORAGE_KEY,
   appLocaleNames,
@@ -928,7 +929,7 @@ export function IdentityUpgradeSheet({
         body: JSON.stringify({ pin: pinValue }),
       });
       const j = await r.json().catch(() => null);
-      if (!r.ok || !j?.ok) throw new Error(j?.error?.message || j?.error?.code || "PIN_SET_FAILED");
+      if (!r.ok || !j?.ok) throw new Error(authErrorMessage(locale, j?.error?.code) || j?.error?.message || j?.error?.code || "PIN_SET_FAILED");
       setPinStage("none");
       onVerified?.();
     } catch (err: any) {
@@ -997,7 +998,7 @@ export function IdentityUpgradeSheet({
       });
       const j = await r.json().catch(() => null);
       if (!r.ok || !j?.ok) {
-        throw new Error(j?.error?.message || j?.error?.code || "ACCOUNT_LOGIN_FAILED");
+        throw new Error(authErrorMessage(locale, j?.error?.code) || j?.error?.message || j?.error?.code || "ACCOUNT_LOGIN_FAILED");
       }
       saveServerSession(j.data, role);
       if (authMode === "register" || j.data?.isNewUser) {
@@ -1079,7 +1080,7 @@ export function IdentityUpgradeSheet({
         }),
       });
       const j = await r.json().catch(() => null);
-      if (!r.ok || !j?.ok) throw new Error(j?.error?.message || j?.error?.code || "PIN_LOGIN_FAILED");
+      if (!r.ok || !j?.ok) throw new Error(authErrorMessage(locale, j?.error?.code) || j?.error?.message || j?.error?.code || "PIN_LOGIN_FAILED");
       saveServerSession(j.data, role);
       onVerified?.();
     } catch (err: any) {

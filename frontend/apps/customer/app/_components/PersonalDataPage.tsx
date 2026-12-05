@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import {apiLocale,useZhaoXiAppLocale} from "@zhaoxi/i18n";
+import {catalogLocale,useZhaoXiAppLocale} from "@zhaoxi/i18n";
 import {CustomerPageHeader,CustomerShell} from "./CustomerShell";
 import {CustomerServiceIcon} from "./CustomerServiceIcon";
 
@@ -24,7 +24,7 @@ export default function PersonalDataPage({kind}:{kind:Kind}){
  const t=copy[locale];
  const cacheKey = `personal_data_${kind}_${locale}`;
  const fetchData = useCallback(async (): Promise<any[]> => {
-  const r=await fetch(`${endpoint[kind]}?locale=${encodeURIComponent(apiLocale(locale))}`,{cache:"no-store"});
+  const r=await fetch(`${endpoint[kind]}?locale=${encodeURIComponent(catalogLocale(locale))}`,{cache:"no-store"});
   const j=await r.json();
   return Array.isArray(j?.data)?j.data:[];
  }, [kind, locale]);

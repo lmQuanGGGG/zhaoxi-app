@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import {useCallback,useEffect,useMemo,useState} from "react";
-import {apiLocale,statusLabels,useZhaoXiAppLocale} from "@zhaoxi/i18n";
+import {catalogLocale,statusLabels,useZhaoXiAppLocale} from "@zhaoxi/i18n";
 import {CustomerPageHeader,CustomerShell} from "./CustomerShell";
 import styles from "../orders.module.css";
 
@@ -24,7 +24,7 @@ export default function CustomerOrders(){
  const cacheKey = `customer_orders_${locale}`;
  const fetchOrders = useCallback(async (): Promise<Order[]> => {
    const codes=JSON.parse(localStorage.getItem("zhaoxi-request-codes")||"[]") as string[];
-   const params=new URLSearchParams({locale:apiLocale(locale),mine:"1"});if(codes.length)params.set("codes",codes.join(","));
+   const params=new URLSearchParams({locale:catalogLocale(locale),mine:"1"});if(codes.length)params.set("codes",codes.join(","));
    try{const r=await fetch(`/api/platform-requests?${params}`,{cache:"no-store"});const j=await r.json();return Array.isArray(j?.data)?j.data:[]}catch{return[]}
  },[locale]);
  const { data: cachedOrders, loading } = useClientSWR<Order[]>(cacheKey, fetchOrders, { ttlMs: 15000 });

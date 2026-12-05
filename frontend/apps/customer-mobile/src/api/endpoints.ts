@@ -7,28 +7,37 @@ import type {
   SupportConfig, TravelBooking, TravelSlot, UiConfig, UnreadSummary,
 } from "./types";
 
-const q = (params: Record<string, string | number | undefined | null>) => {
+type QueryParams = Record<string, string | number | undefined | null>;
+const query = (params: QueryParams, locale: (value: string) => string) => {
   const search = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) if (value !== undefined && value !== null && value !== "") search.set(key, key === "locale" ? apiLocale(String(value)) : String(value));
+  for (const [key, value] of Object.entries(params)) if (value !== undefined && value !== null && value !== "") search.set(key, key === "locale" ? locale(String(value)) : String(value));
   return search.toString();
 };
+/** For endpoints whose copy the backend has in four languages only: a Korean interface asks for English. */
+const q = (params: QueryParams) => query(params, apiLocale);
+/**
+ * For catalog reads (service, service-group and store names in lists, details, orders, search and
+ * inboxes): the interface language as is. The backend answers ko-KR with Korean names and falls
+ * back to English row by row where a service has no Korean name.
+ */
+const cq = (params: QueryParams) => query(params, (value) => value);
 
 // Catalogue & discovery -------------------------------------------------------
 export async function getModules(locale: string) {
-  const body = await requestRaw<ApiModule[] | { data?: ApiModule[] }>(`/api/modules?${q({ locale })}`);
+  const body = await requestRaw<ApiModule[] | { data?: ApiModule[] }>(`/api/modules?${cq({ locale })}`);
   return Array.isArray(body) ? body : Array.isArray(body?.data) ? body.data : [];
 }
 export const getUiConfig = () => request<UiConfig | null>("/api/customer-ui-config");
 export async function getRecommendations(locale: string, offset = 0) {
-  const body = await requestRaw<{ data?: Recommendation[]; personalized?: boolean }>(`/api/customer-recommendations?${q({ locale, limit: 12, offset })}`);
+  const body = await requestRaw<{ data?: Recommendation[]; personalized?: boolean }>(`/api/customer-recommendations?${cq({ locale, limit: 12, offset })}`);
   return { items: Array.isArray(body?.data) ? body.data : [], personalized: Boolean(body?.personalized) };
 }
-export const getHomeFeed = (locale: string) => request<HomeFeed | null>(`/api/customer-home-feed?${q({ locale })}`);
+export const getHomeFeed = (locale: string) => request<HomeFeed | null>(`/api/customer-home-feed?${cq({ locale })}`);
 export const getNearbyServices = (module: string, locale: string, point?: Point | null) =>
-  request<Service[]>(`/api/customer-nearby-services?${q({ module, locale, limit: 100, lat: point?.latitude, lng: point?.longitude })}`);
+  request<Service[]>(`/api/customer-nearby-services?${cq({ module, locale, limit: 100, lat: point?.latitude, lng: point?.longitude })}`);
 export const getOrganizationServices = (organizationId: string, locale: string, module = "food") =>
-  request<Service[]>(`/api/services?${q({ module, organizationId, locale })}`);
-export const getService = (id: string, locale: string) => request<ServiceDetail>(`/api/services/${encodeURIComponent(id)}?${q({ locale })}`);
+  request<Service[]>(`/api/services?${cq({ module, organizationId, locale })}`);
+export const getService = (id: string, locale: string) => request<ServiceDetail>(`/api/services/${encodeURIComponent(id)}?${cq({ locale })}`);
 export const getRestaurantStatuses = (ids: string[]) => request<Record<string, RestaurantStatus>>(`/api/restaurant-status?${q({ ids: ids.join(",") })}`);
 export const getRestaurantStatus = (id: string) => request<RestaurantStatus>(`/api/restaurant-status/${encodeURIComponent(id)}`);
 export function getFoodPricing(lines: Array<{ id: string; quantity: number }>) {
@@ -37,15 +46,15 @@ export function getFoodPricing(lines: Array<{ id: string; quantity: number }>) {
   return request<Record<string, FoodPrice>>(`/api/food-pricing?${params}`);
 }
 export const searchDiscovery = (query: string, locale: string, module?: string) =>
-  request<DiscoveryResult>(`/api/public/discovery?${q({ q: query, locale, limit: 60, module })}`);
+  request<DiscoveryResult>(`/api/public/discovery?${cq({ q: query, locale, limit: 60, module })}`);
 export const recordView = (serviceId: string) => request(`/api/customer-discovery/views/${encodeURIComponent(serviceId)}`, { method: "POST", body: "{}" });
 
 // Personal data ------------------------------------------------------------------
 export const getFavoriteState = (serviceId: string) => request<{ favorite: boolean }>(`/api/customer-discovery/favorites/${encodeURIComponent(serviceId)}`);
 export const setFavorite = (serviceId: string, favorite: boolean) =>
   request<{ favorite: boolean }>(`/api/customer-discovery/favorites/${encodeURIComponent(serviceId)}`, { method: "PUT", body: json({ favorite }) });
-export const getFavorites = (locale: string) => request<FavoriteItem[]>(`/api/customer-favorites?${q({ locale })}`);
-export const getHistory = (locale: string) => request<FavoriteItem[]>(`/api/customer-history?${q({ locale })}`);
+export const getFavorites = (locale: string) => request<FavoriteItem[]>(`/api/customer-favorites?${cq({ locale })}`);
+export const getHistory = (locale: string) => request<FavoriteItem[]>(`/api/customer-history?${cq({ locale })}`);
 export const getProfile = () => request<CustomerProfile>("/api/customer-profile");
 export const getAccountAccess = () => request<AccountAccess>("/api/account/me");
 export const getMiniAppCatalog = (platform: string) => request<MiniAppCatalogItem[]>(`/api/miniapps?${q({ platform })}`);
@@ -110,8 +119,8 @@ export const sendFeedback = (input: { category: FeedbackCategory; rating: number
   request("/api/feedback", { method: "POST", body: json({ app: "customer", channel: "beta", ...input }) });
 
 // Orders & payments --------------------------------------------------------------------
-export const getOrders = (locale: string) => request<Order[]>(`/api/service-requests?${q({ locale, mine: 1 })}`);
-export const getOrder = (id: string, locale: string) => request<OrderDetail>(`/api/service-requests/${encodeURIComponent(id)}?${q({ locale })}`);
+export const getOrders = (locale: string) => request<Order[]>(`/api/service-requests?${cq({ locale, mine: 1 })}`);
+export const getOrder = (id: string, locale: string) => request<OrderDetail>(`/api/service-requests/${encodeURIComponent(id)}?${cq({ locale })}`);
 export const getDeliveryTracking = (id: string) => request<DeliveryTracking | null>(`/api/delivery/${encodeURIComponent(id)}`).catch(() => null);
 export const getSupportConfig = () => request<SupportConfig>("/api/customer-support-config");
 export const getPayments = (requestId?: string) => request<Payment[]>(`/api/payments?${q({ requestId })}`);
@@ -119,14 +128,14 @@ export const createPayment = (requestId: string, method: string) => request<Paym
 export const reportPayment = (paymentId: string) => request<Payment>(`/api/payments/${encodeURIComponent(paymentId)}/report`, { method: "POST", body: "{}" });
 
 // Notifications & messages ------------------------------------------------------------
-export const getNotifications = (locale: string, filter: string) => request<NotificationInbox>(`/api/customer-notifications?${q({ locale, filter })}`);
+export const getNotifications = (locale: string, filter: string) => request<NotificationInbox>(`/api/customer-notifications?${cq({ locale, filter })}`);
 export const markNotification = (sourceType: string, sourceId: string, patch: { read?: boolean; dismissed?: boolean }) =>
   request("/api/customer-notifications/receipt", { method: "PATCH", body: json({ sourceType, sourceId, ...patch }) });
-export const markAllNotificationsRead = (locale: string) => request(`/api/customer-notifications/read-all?${q({ locale })}`, { method: "POST", body: "{}" });
+export const markAllNotificationsRead = (locale: string) => request(`/api/customer-notifications/read-all?${cq({ locale })}`, { method: "POST", body: "{}" });
 export const updateNotificationPreferences = (patch: Partial<NotificationPreferences>) =>
   request<NotificationPreferences>("/api/customer-notifications/preferences", { method: "PATCH", body: json(patch) });
-export const getUnreadSummary = (locale: string) => request<UnreadSummary>(`/api/customer-unread-summary?${q({ locale })}`);
-export const getThreads = (locale: string) => request<{ threads: MessageThreadSummary[]; summary: { unread: number } }>(`/api/customer-messages?${q({ locale })}`);
+export const getUnreadSummary = (locale: string) => request<UnreadSummary>(`/api/customer-unread-summary?${cq({ locale })}`);
+export const getThreads = (locale: string) => request<{ threads: MessageThreadSummary[]; summary: { unread: number } }>(`/api/customer-messages?${cq({ locale })}`);
 export const getThread = (threadId: string) => request<MessageThread>(`/api/customer-messages/${encodeURIComponent(threadId)}`);
 export const sendMessage = (threadId: string, message: string, clientMessageId?: string, attachmentIds?: string[]) =>
   request<ChatMessage>(`/api/customer-messages/${encodeURIComponent(threadId)}`, { method: "POST", body: json({ message, clientMessageId, attachmentIds }) });
@@ -155,5 +164,7 @@ export const revokeDevice = (sessionId: string) => request("/api/auth/session/de
 
 // Push ------------------------------------------------------------------------------------
 export const registerPushToken = (input: { expoPushToken: string; platform: string; deviceId: string; locale: string; promotionsEnabled: boolean }) =>
-  request("/api/customer-push/mobile", { method: "POST", body: json({ ...input, locale: apiLocale(input.locale) }) });
+  // The device registers the language on screen so alerts arrive in it, Korean included. Backends that
+  // do not know ko-KR yet store it as English, as before.
+  request("/api/customer-push/mobile", { method: "POST", body: json(input) });
 export const unregisterPushToken = (expoPushToken: string) => request("/api/customer-push/mobile", { method: "DELETE", body: json({ expoPushToken }) });

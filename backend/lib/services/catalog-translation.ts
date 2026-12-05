@@ -33,6 +33,12 @@ export function moduleTranslationFor(locale: string) {
   );
 }
 
+/** The same choice for translation rows already loaded in memory: the row in `locale`, else its fallback's row. */
+export function pickTranslation<Row extends { locale: string }>(rows: readonly Row[], locale: string): Row | undefined {
+  return rows.find((row) => row.locale === locale)
+    ?? (isContentOnlyLocale(locale) ? rows.find((row) => row.locale === contentLocaleFallback(locale)) : undefined);
+}
+
 /** A partner's `localizedNames[locale]`, with the same fallback as the catalog rows. */
 export function localizedName(names: Record<string, string> | undefined, locale: string): string | undefined {
   return names?.[locale] || (isContentOnlyLocale(locale) ? names?.[contentLocaleFallback(locale)] : undefined);

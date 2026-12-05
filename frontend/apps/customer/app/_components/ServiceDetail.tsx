@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import {useEffect,useState} from "react";
-import { apiLocale, localizeOrganizationName, useZhaoXiAppLocale } from "@zhaoxi/i18n";
+import { catalogLocale, localizeOrganizationName, useZhaoXiAppLocale } from "@zhaoxi/i18n";
 import { useZhaoXiSession } from "@zhaoxi/auth";
 import { getCached, setCached } from "../_lib/client-cache";
 import MiniTabBar from "./MiniTabBar";
@@ -21,8 +21,8 @@ export default function ServiceDetail({id}:{id:string}){
  const[data,setData]=useState<Detail|null>(()=>initialData);
  const[favorite,setFavorite]=useState(false);const[restaurantStatus,setRestaurantStatus]=useState<{open:boolean;code:string}|null>(()=>getCached(`res_stat_${data?.organization?.id}`));const[foodPrice,setFoodPrice]=useState<{scheduledAvailable:boolean;promoActive:boolean;promotionLabel:string;baseUnitPrice:number;effectiveUnitPrice:number}|null>(null);const t=copy[locale];
  useEffect(()=>{
-   fetch(`/api/platform-services/${id}?locale=${apiLocale(locale)}`,{cache:"no-store"}).then(r=>r.json()).then(d=>{if(d?.data){setData(d.data);setCached(cacheKey,d.data)}}).catch(()=>!initialData&&setData(null));
-   fetch("/api/customer-favorites?locale="+encodeURIComponent(apiLocale(locale)),{cache:"no-store"}).then(r=>r.json()).then(j=>setFavorite(Array.isArray(j?.data)&&j.data.some((x:any)=>x.id===id))).catch(()=>{});
+   fetch(`/api/platform-services/${id}?locale=${catalogLocale(locale)}`,{cache:"no-store"}).then(r=>r.json()).then(d=>{if(d?.data){setData(d.data);setCached(cacheKey,d.data)}}).catch(()=>!initialData&&setData(null));
+   fetch("/api/customer-favorites?locale="+encodeURIComponent(catalogLocale(locale)),{cache:"no-store"}).then(r=>r.json()).then(j=>setFavorite(Array.isArray(j?.data)&&j.data.some((x:any)=>x.id===id))).catch(()=>{});
    fetch("/api/customer-history",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({serviceId:id})}).catch(()=>{});
  },[id,locale,cacheKey]);
  useEffect(()=>{if(data?.moduleCode!=="food"||!data.organization?.id){setRestaurantStatus(null);return}let alive=true;const load=()=>fetch(`/api/restaurant-status/${encodeURIComponent(String(data.organization?.id))}`,{cache:"no-store"}).then(r=>r.json()).then(j=>{if(alive&&j?.ok)setRestaurantStatus(j.data)}).catch(()=>{});void load();const timer=setInterval(load,10000);return()=>{alive=false;clearInterval(timer)}},[data?.moduleCode,data?.organization?.id]);

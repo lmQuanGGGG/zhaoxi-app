@@ -5,8 +5,8 @@ import { customerMobilePushService } from "@/lib/services/customer-mobile-push-s
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-type Locale = "vi-VN" | "zh-CN" | "zh-TW" | "en-US";
-const LOCALES: Locale[] = ["vi-VN", "zh-CN", "zh-TW", "en-US"];
+type Locale = "vi-VN" | "zh-CN" | "zh-TW" | "en-US" | "ko-KR";
+const LOCALES: Locale[] = ["vi-VN", "zh-CN", "zh-TW", "en-US", "ko-KR"];
 
 /**
  * Admin-only promotion broadcast to customer app devices that opted in.

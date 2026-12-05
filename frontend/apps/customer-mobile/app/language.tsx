@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 import { localeLabels, supportedLocales, useI18n } from "../src/i18n";
-import { registerForPush } from "../src/notifications";
+import { configureNotificationChannels, registerForPush } from "../src/notifications";
 import { colors, font, radius, shadow, space } from "../src/theme";
 import { Ionicons, PressableScale, haptic } from "../src/ui";
 
@@ -22,6 +22,7 @@ export default function LanguageSheet() {
             // Localized API content (service names, notifications) refetches in the new language.
             void client.invalidateQueries();
             void registerForPush(code, false);
+            void configureNotificationChannels(code);
             setTimeout(() => router.back(), 180);
           }} style={[styles.row, active && styles.active]}>
             <Text style={{ fontSize: 26 }}>{localeLabels[code].flag}</Text>

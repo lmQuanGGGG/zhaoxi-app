@@ -3,7 +3,7 @@
 import Link from "next/link";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {useParams} from "next/navigation";
-import {apiLocale,useZhaoXiAppLocale,statusLabels} from "@zhaoxi/i18n";
+import {catalogLocale,useZhaoXiAppLocale,statusLabels} from "@zhaoxi/i18n";
 import {CustomerPageHeader,CustomerShell} from "../../_components/CustomerShell";
 import styles from "../../orders.module.css";
 import {DeliveryLiveMap,deliveryStageLabel,type DeliveryTracking} from "@zhaoxi/driver";
@@ -100,7 +100,7 @@ export default function OrderDetail(){
  const[now,setNow]=useState(Date.now());
 
  const load=useCallback(()=>{
-  fetch(`/api/platform-requests/${id}?locale=${apiLocale(locale)}`,{cache:'no-store'}).then(r=>r.json()).then(d=>setData(d?.data||null)).catch(()=>{});
+  fetch(`/api/platform-requests/${id}?locale=${catalogLocale(locale)}`,{cache:'no-store'}).then(r=>r.json()).then(d=>setData(d?.data||null)).catch(()=>{});
   fetch(`/api/delivery/${id}`,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>setTracking(d?.data||null)).catch(()=>{});
  },[id,locale]);
 

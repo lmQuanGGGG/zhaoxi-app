@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback } from "react";
-import { apiLocale, useZhaoXiAppLocale, localizeOrganizationName, localizeServiceName, localizeServiceModuleName, type ZhaoXiAppLocale } from "@zhaoxi/i18n";
+import { catalogLocale, useZhaoXiAppLocale, localizeOrganizationName, localizeServiceName, localizeServiceModuleName, type ZhaoXiAppLocale } from "@zhaoxi/i18n";
 import { useClientSWR } from "../_lib/client-cache";
 import FavoriteServiceButton from "./FavoriteServiceButton";
 import { CustomerServiceIcon } from "./CustomerServiceIcon";
@@ -20,7 +20,7 @@ export default function PersonalizedHomeFeed(){
  const cacheKey = `customer_home_feed_${locale}`;
  const fetchFeed = useCallback(async () => {
    try {
-     const r = await fetch(`/api/customer-home-feed?locale=${apiLocale(locale)}`, { cache: "no-store" });
+     const r = await fetch(`/api/customer-home-feed?locale=${catalogLocale(locale)}`, { cache: "no-store" });
      const j = await r.json();
      return j?.ok ? j.data : null;
    } catch {

@@ -33,10 +33,10 @@ export function deviceLocale(): ZhaoXiLocale {
 }
 
 /**
- * Locale sent to the ZhaoXi backend. The backend has copy (and a `languages`
- * row, which service requests reference) for the four web locales only, so
- * Korean asks for English content until the backend gains ko-KR. Every API
- * call goes through this in src/api; the UI itself stays Korean.
+ * Locale sent to the ZhaoXi backend wherever it stores the value or answers with its own copy:
+ * sign-in, orders and inquiries, help articles. The backend has that copy (and the `languages` rows
+ * that orders and profiles reference) for the four web locales only, so Korean asks for English there.
+ * Catalog reads and push registration send the interface language itself (see `cq` in src/api/endpoints).
  */
 export function apiLocale(locale: string): string {
   return locale === "ko-KR" ? "en-US" : locale;

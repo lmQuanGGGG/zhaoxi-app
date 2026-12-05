@@ -6,14 +6,16 @@ import { customerMobilePushDevices, customerNotificationPreferences, modules, se
 // Native push for the ZhaoXi customer app (Expo). Every sender is best-effort:
 // failures are logged and never change the outcome of the business request.
 
-type Locale = "vi-VN" | "zh-CN" | "zh-TW" | "en-US";
+// The four backend locales plus Korean: the customer app has a Korean interface and registers its
+// devices as ko-KR, so alerts reach it in Korean. Devices of older app versions registered as en-US.
+type Locale = "vi-VN" | "zh-CN" | "zh-TW" | "en-US" | "ko-KR";
 type Category = "order" | "housing" | "travel" | "payment" | "message" | "promotion";
 type Copy = Record<Locale, { title: string; body: string }>;
 type ExpoMessage = { to: string; title: string; body: string; sound: "default"; priority: "high" | "normal"; channelId: string; data: Record<string, unknown>; ttl?: number };
 type ExpoTicket = { status?: string; details?: { error?: string } };
 
 const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
-const LOCALES: readonly Locale[] = ["vi-VN", "zh-CN", "zh-TW", "en-US"];
+const LOCALES: readonly Locale[] = ["vi-VN", "zh-CN", "zh-TW", "en-US", "ko-KR"];
 
 function normalizeLocale(value?: string | null): Locale {
   return LOCALES.includes(value as Locale) ? (value as Locale) : "vi-VN";
@@ -23,23 +25,23 @@ const statusCopy: Record<Locale, Record<string, string>> = {
   "vi-VN": { new: "Đã gửi yêu cầu", reviewing: "Đang xem xét", assigned: "Đã gửi đến đối tác", accepted: "Đối tác đã nhận đơn", in_progress: "Đơn đang được xử lý", waiting_customer: "Đối tác đang chờ bạn phản hồi", completed: "Đơn đã hoàn thành", cancelled: "Đơn đã bị hủy", rejected: "Đối tác đã từ chối đơn" },
   "zh-CN": { new: "请求已提交", reviewing: "审核中", assigned: "已发送给商家", accepted: "商家已接单", in_progress: "订单处理中", waiting_customer: "商家等待您的回复", completed: "订单已完成", cancelled: "订单已取消", rejected: "商家已拒绝订单" },
   "zh-TW": { new: "請求已送出", reviewing: "審核中", assigned: "已發送給商家", accepted: "商家已接單", in_progress: "訂單處理中", waiting_customer: "商家等待您的回覆", completed: "訂單已完成", cancelled: "訂單已取消", rejected: "商家已拒絕訂單" },
-  "en-US": { new: "Request submitted", reviewing: "Under review", assigned: "Sent to partner", accepted: "Partner accepted your order", in_progress: "Your order is in progress", waiting_customer: "The partner is waiting for you", completed: "Order completed", cancelled: "Order cancelled", rejected: "Partner declined the order" },
+  "en-US": { new: "Request submitted", reviewing: "Under review", assigned: "Sent to partner", accepted: "Partner accepted your order", in_progress: "Your order is in progress", waiting_customer: "The partner is waiting for you", completed: "Order completed", cancelled: "Order cancelled", rejected: "Partner declined the order" }, "ko-KR": { new: "요청이 접수되었습니다", reviewing: "검토 중", assigned: "파트너에게 전달되었습니다", accepted: "파트너가 주문을 수락했습니다", in_progress: "주문을 처리하고 있습니다", waiting_customer: "파트너가 회신을 기다리고 있습니다", completed: "주문이 완료되었습니다", cancelled: "주문이 취소되었습니다", rejected: "파트너가 주문을 거절했습니다" },
 };
 
 const fulfillmentCopy: Record<string, Copy> = {
-  PARTNER_ACCEPTED_FOOD_ORDER: { "vi-VN": { title: "🍳 Nhà hàng đã nhận đơn", body: "Nhà hàng bắt đầu chuẩn bị món cho bạn" }, "zh-CN": { title: "🍳 餐厅已接单", body: "餐厅正在开始准备餐品" }, "zh-TW": { title: "🍳 餐廳已接單", body: "餐廳正在開始準備餐點" }, "en-US": { title: "🍳 Restaurant accepted", body: "The restaurant started preparing your food" } },
-  FOOD_PREPARING: { "vi-VN": { title: "👨‍🍳 Đang chuẩn bị món", body: "Nhà hàng đang làm món cho đơn của bạn" }, "zh-CN": { title: "👨‍🍳 餐品正在准备", body: "餐厅正在制作您的订单" }, "zh-TW": { title: "👨‍🍳 餐點正在準備", body: "餐廳正在製作您的訂單" }, "en-US": { title: "👨‍🍳 Preparing your food", body: "The restaurant is making your order" } },
-  FOOD_READY_FOR_PICKUP: { "vi-VN": { title: "🥡 Món đã sẵn sàng", body: "Đang chờ tài xế đến lấy món" }, "zh-CN": { title: "🥡 餐品已备好", body: "等待配送员到店取餐" }, "zh-TW": { title: "🥡 餐點已備好", body: "等待外送員到店取餐" }, "en-US": { title: "🥡 Food is ready", body: "Waiting for the driver to pick it up" } },
-  AUTO_READY_FOR_EXTERNAL_PICKUP: { "vi-VN": { title: "🥡 Món đã sẵn sàng", body: "Đang chờ tài xế đến lấy món" }, "zh-CN": { title: "🥡 餐品已备好", body: "等待配送员到店取餐" }, "zh-TW": { title: "🥡 餐點已備好", body: "等待外送員到店取餐" }, "en-US": { title: "🥡 Food is ready", body: "Waiting for the driver to pick it up" } },
-  EXTERNAL_COURIER_BOOKED: { "vi-VN": { title: "🛵 Đã bố trí tài xế", body: "Tài xế sẽ đến nhà hàng lấy món" }, "zh-CN": { title: "🛵 已安排配送", body: "配送员将前往餐厅取餐" }, "zh-TW": { title: "🛵 已安排配送", body: "外送員將前往餐廳取餐" }, "en-US": { title: "🛵 Courier arranged", body: "The driver will collect your food" } },
-  FOOD_HANDED_TO_COURIER: { "vi-VN": { title: "🛵 Tài xế đang giao", body: "Món đang trên đường đến địa chỉ của bạn" }, "zh-CN": { title: "🛵 配送中", body: "配送员正把餐品送往您的地址" }, "zh-TW": { title: "🛵 配送中", body: "外送員正把餐點送往您的地址" }, "en-US": { title: "🛵 On the way", body: "The driver is delivering to your address" } },
-  EXTERNAL_DELIVERY_DELIVERED: { "vi-VN": { title: "📍 Tài xế đã đến nơi", body: "Hãy xuống lấy hàng nhé" }, "zh-CN": { title: "📍 配送员已到达", body: "请下楼取餐" }, "zh-TW": { title: "📍 外送員已到達", body: "請下樓取餐" }, "en-US": { title: "📍 Driver has arrived", body: "Please come down to collect your order" } },
-  FOOD_ORDER_CANCELLED: { "vi-VN": { title: "Đơn đã hủy", body: "Đơn này sẽ không được tiếp tục xử lý" }, "zh-CN": { title: "订单已取消", body: "该订单不会继续处理" }, "zh-TW": { title: "訂單已取消", body: "此訂單不會繼續處理" }, "en-US": { title: "Order cancelled", body: "This order will not be processed further" } },
+  PARTNER_ACCEPTED_FOOD_ORDER: { "vi-VN": { title: "🍳 Nhà hàng đã nhận đơn", body: "Nhà hàng bắt đầu chuẩn bị món cho bạn" }, "zh-CN": { title: "🍳 餐厅已接单", body: "餐厅正在开始准备餐品" }, "zh-TW": { title: "🍳 餐廳已接單", body: "餐廳正在開始準備餐點" }, "en-US": { title: "🍳 Restaurant accepted", body: "The restaurant started preparing your food" }, "ko-KR": { title: "🍳 식당이 주문을 수락했습니다", body: "식당에서 음식 준비를 시작했습니다" } },
+  FOOD_PREPARING: { "vi-VN": { title: "👨‍🍳 Đang chuẩn bị món", body: "Nhà hàng đang làm món cho đơn của bạn" }, "zh-CN": { title: "👨‍🍳 餐品正在准备", body: "餐厅正在制作您的订单" }, "zh-TW": { title: "👨‍🍳 餐點正在準備", body: "餐廳正在製作您的訂單" }, "en-US": { title: "👨‍🍳 Preparing your food", body: "The restaurant is making your order" }, "ko-KR": { title: "👨‍🍳 음식을 준비하고 있습니다", body: "식당에서 주문하신 음식을 만들고 있습니다" } },
+  FOOD_READY_FOR_PICKUP: { "vi-VN": { title: "🥡 Món đã sẵn sàng", body: "Đang chờ tài xế đến lấy món" }, "zh-CN": { title: "🥡 餐品已备好", body: "等待配送员到店取餐" }, "zh-TW": { title: "🥡 餐點已備好", body: "等待外送員到店取餐" }, "en-US": { title: "🥡 Food is ready", body: "Waiting for the driver to pick it up" }, "ko-KR": { title: "🥡 음식이 준비되었습니다", body: "배달 기사의 픽업을 기다리고 있습니다" } },
+  AUTO_READY_FOR_EXTERNAL_PICKUP: { "vi-VN": { title: "🥡 Món đã sẵn sàng", body: "Đang chờ tài xế đến lấy món" }, "zh-CN": { title: "🥡 餐品已备好", body: "等待配送员到店取餐" }, "zh-TW": { title: "🥡 餐點已備好", body: "等待外送員到店取餐" }, "en-US": { title: "🥡 Food is ready", body: "Waiting for the driver to pick it up" }, "ko-KR": { title: "🥡 음식이 준비되었습니다", body: "배달 기사의 픽업을 기다리고 있습니다" } },
+  EXTERNAL_COURIER_BOOKED: { "vi-VN": { title: "🛵 Đã bố trí tài xế", body: "Tài xế sẽ đến nhà hàng lấy món" }, "zh-CN": { title: "🛵 已安排配送", body: "配送员将前往餐厅取餐" }, "zh-TW": { title: "🛵 已安排配送", body: "外送員將前往餐廳取餐" }, "en-US": { title: "🛵 Courier arranged", body: "The driver will collect your food" }, "ko-KR": { title: "🛵 배달 기사가 배정되었습니다", body: "기사가 식당으로 음식을 가지러 갑니다" } },
+  FOOD_HANDED_TO_COURIER: { "vi-VN": { title: "🛵 Tài xế đang giao", body: "Món đang trên đường đến địa chỉ của bạn" }, "zh-CN": { title: "🛵 配送中", body: "配送员正把餐品送往您的地址" }, "zh-TW": { title: "🛵 配送中", body: "外送員正把餐點送往您的地址" }, "en-US": { title: "🛵 On the way", body: "The driver is delivering to your address" }, "ko-KR": { title: "🛵 배달 중입니다", body: "음식이 고객님의 주소로 가고 있습니다" } },
+  EXTERNAL_DELIVERY_DELIVERED: { "vi-VN": { title: "📍 Tài xế đã đến nơi", body: "Hãy xuống lấy hàng nhé" }, "zh-CN": { title: "📍 配送员已到达", body: "请下楼取餐" }, "zh-TW": { title: "📍 外送員已到達", body: "請下樓取餐" }, "en-US": { title: "📍 Driver has arrived", body: "Please come down to collect your order" }, "ko-KR": { title: "📍 기사가 도착했습니다", body: "내려와서 주문하신 음식을 받아 주세요" } },
+  FOOD_ORDER_CANCELLED: { "vi-VN": { title: "Đơn đã hủy", body: "Đơn này sẽ không được tiếp tục xử lý" }, "zh-CN": { title: "订单已取消", body: "该订单不会继续处理" }, "zh-TW": { title: "訂單已取消", body: "此訂單不會繼續處理" }, "en-US": { title: "Order cancelled", body: "This order will not be processed further" }, "ko-KR": { title: "주문이 취소되었습니다", body: "이 주문은 더 이상 처리되지 않습니다" } },
 };
 
-const messageCopy: Copy = { "vi-VN": { title: "💬 Tin nhắn mới", body: "" }, "zh-CN": { title: "💬 新消息", body: "" }, "zh-TW": { title: "💬 新訊息", body: "" }, "en-US": { title: "💬 New message", body: "" } };
-const paymentCopy: Copy = { "vi-VN": { title: "💳 Cập nhật thanh toán", body: "Đơn của bạn có cập nhật về thanh toán" }, "zh-CN": { title: "💳 支付更新", body: "您的订单有新的支付进展" }, "zh-TW": { title: "💳 付款更新", body: "您的訂單有新的付款進度" }, "en-US": { title: "💳 Payment update", body: "There is a payment update on your order" } };
-const supportCopy: Copy = { "vi-VN": { title: "💬 ZhaoXi hỗ trợ đã trả lời", body: "" }, "zh-CN": { title: "💬 赵喜客服已回复", body: "" }, "zh-TW": { title: "💬 趙喜客服已回覆", body: "" }, "en-US": { title: "💬 ZhaoXi Support replied", body: "" } };
+const messageCopy: Copy = { "vi-VN": { title: "💬 Tin nhắn mới", body: "" }, "zh-CN": { title: "💬 新消息", body: "" }, "zh-TW": { title: "💬 新訊息", body: "" }, "en-US": { title: "💬 New message", body: "" }, "ko-KR": { title: "💬 새 메시지", body: "" } };
+const paymentCopy: Copy = { "vi-VN": { title: "💳 Cập nhật thanh toán", body: "Đơn của bạn có cập nhật về thanh toán" }, "zh-CN": { title: "💳 支付更新", body: "您的订单有新的支付进展" }, "zh-TW": { title: "💳 付款更新", body: "您的訂單有新的付款進度" }, "en-US": { title: "💳 Payment update", body: "There is a payment update on your order" }, "ko-KR": { title: "💳 결제 업데이트", body: "주문의 결제 상태가 업데이트되었습니다" } };
+const supportCopy: Copy = { "vi-VN": { title: "💬 ZhaoXi hỗ trợ đã trả lời", body: "" }, "zh-CN": { title: "💬 赵喜客服已回复", body: "" }, "zh-TW": { title: "💬 趙喜客服已回覆", body: "" }, "en-US": { title: "💬 ZhaoXi Support replied", body: "" }, "ko-KR": { title: "💬 ZhaoXi 고객센터에서 답변했습니다", body: "" } };
 
 function categoryOf(note: string, moduleCode: string): Category {
   if (note.startsWith("PAYMENT_") || note.startsWith("TRAVEL_PARTNER_PAYMENT_")) return "payment";
@@ -163,7 +165,9 @@ export class CustomerMobilePushService {
     const fallback = input.copy["vi-VN"] || Object.values(input.copy).find(Boolean);
     if (!fallback) return { sent: 0, targeted: 0 };
     const messages = devices.map((device) => {
-      const copy = input.copy[normalizeLocale(device.locale)] || fallback;
+      // A promotion without Korean copy reaches Korean devices in English, as it did before they registered as ko-KR.
+      const locale = normalizeLocale(device.locale);
+      const copy = input.copy[locale] || (locale === "ko-KR" ? input.copy["en-US"] : undefined) || fallback;
       return {
         deviceId: device.id,
         message: { to: device.expoPushToken, title: copy.title, body: copy.body, sound: "default" as const, priority: "normal" as const, channelId: channelFor("promotion"), ttl: 86400, data: { url: input.url || "/coupons", category: "promotion" } },

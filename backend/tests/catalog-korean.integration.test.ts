@@ -83,6 +83,13 @@ describe("Korean catalog names with an English fallback", { skip: isLocal ? fals
     orgId = org.id;
     await sql`insert into organization_members (organization_id, user_id, role, is_active) values (${orgId}, ${owner.id}, 'owner', true)`;
 
+    // hy-garden-a4 is listed in the migration as "Cà phê muối"; hy-garden-a5 was renamed after it was translated.
+    ids.migrated = await listedService("hy-garden-a4", "Cà phê muối");
+    ids.renamed = await listedService("hy-garden-a5", `Món đã đổi ${runId}`);
+    // Applied twice, and before any Korean row is written: the migration adds the ko-KR language the rows reference.
+    await sql.unsafe(migration);
+    await sql.unsafe(migration);
+
     ids.korean = await service("food", "korean", {
       "vi-VN": { name: "Phở bò", summary: "Món nước" }, "en-US": { name: "Beef pho", summary: "Noodle soup" }, "ko-KR": { name: "소고기 쌀국수", summary: "국수" },
     });
@@ -94,11 +101,6 @@ describe("Korean catalog names with an English fallback", { skip: isLocal ? fals
         select ${code(name)}, id, ${serviceId}, ${orgId}, 'vi-VN', 'Khách thử', '+84900000009', 'Tiêu đề đơn' from modules where code = ${moduleCode} returning id`;
       orderIds[name] = order.id;
     }
-    // hy-garden-a4 is listed in the migration as "Cà phê muối"; hy-garden-a5 was renamed after it was translated.
-    ids.migrated = await listedService("hy-garden-a4", "Cà phê muối");
-    ids.renamed = await listedService("hy-garden-a5", `Món đã đổi ${runId}`);
-    await sql.unsafe(migration);
-    await sql.unsafe(migration);
     partnerToken = (await sessionService.issue({ userId: owner.id, role: "partner", organizationId: orgId })).accessToken;
   });
 
@@ -191,6 +193,31 @@ describe("Korean catalog names with an English fallback", { skip: isLocal ? fals
     assert.equal(korean.get(plainModule), "Plain group");
     assert.equal((await groups("en-US")).get("food"), foodNames.en);
     assert.equal((await groups("vi-VN")).get(plainModule), "Nhóm thử");
+  });
+
+  it("searches and lists order updates in Korean with the same fallback", async () => {
+    const { unifiedServiceDiscoveryService } = await import("@/lib/services/unified-service-discovery-service");
+    const found = async (locale: string) => {
+      const result = await unifiedServiceDiscoveryService.search({ locale, organizationId: orgId, limit: 50 });
+      return new Map((result.services as Array<{ id: string; name: string; organizationName: string }>).map((row) => [row.id, row]));
+    };
+    const korean = await found("ko-KR");
+    assert.equal(korean.get(ids.korean)?.name, "소고기 쌀국수");
+    assert.equal(korean.get(ids.englishOnly)?.name, "Banh mi");
+    assert.equal(korean.get(ids.korean)?.organizationName, "Test kitchen");
+    assert.equal((await found("vi-VN")).get(ids.korean)?.name, "Phở bò");
+
+    await sql`insert into service_request_status_history (request_id, to_status, note) values (${orderIds.korean}, 'accepted', 'TEST'), (${orderIds.english}, 'accepted', 'TEST')`;
+    const { GET } = await import("@/app/api/notifications/route");
+    const updates = async (locale: string) => {
+      const rows = await data<Array<{ requestId: string; serviceName: string | null; moduleName: string | null }>>(
+        await inRequestScope(() => GET(get(`/api/notifications?audience=partner&organizationId=${orgId}&locale=${locale}`, partnerToken))));
+      return new Map(rows.map((row) => [row.requestId, row]));
+    };
+    const koreanUpdates = await updates("ko-KR");
+    assert.deepEqual([koreanUpdates.get(orderIds.korean)?.serviceName, koreanUpdates.get(orderIds.korean)?.moduleName], ["소고기 쌀국수", "음식 배달"]);
+    assert.equal(koreanUpdates.get(orderIds.english)?.serviceName, "Banh mi");
+    assert.equal((await updates("en-US")).get(orderIds.korean)?.serviceName, "Beef pho");
   });
 
   it("reads favourites in Korean with the same fallback", async () => {

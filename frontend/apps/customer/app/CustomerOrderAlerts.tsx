@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import {useCallback,useEffect,useState} from "react";
-import {apiLocale,useZhaoXiAppLocale,statusLabels} from "@zhaoxi/i18n";
+import {catalogLocale,useZhaoXiAppLocale,statusLabels} from "@zhaoxi/i18n";
 import {useVisiblePolling} from "@zhaoxi/hooks";
 import {playCustomerOrderChime,registerAudioUnlock,type OrderStageType} from "./_lib/customer-audio";
 type Alert={id:string;requestId:string;requestCode:string;status:string;note?:string;serviceName?:string;moduleName?:string;createdAt:string};
@@ -48,7 +48,7 @@ export default function CustomerOrderAlerts(){
       const codes=JSON.parse(localStorage.getItem("zhaoxi-request-codes")||"[]")as string[];
       if(!codes.length)return;
       const dismissed=new Set<string>(JSON.parse(localStorage.getItem("zhaoxi-dismissed-alert-stages")||"[]"));
-      const r=await fetch(`/api/platform-notifications?audience=customer&codes=${encodeURIComponent(codes.join(','))}&locale=${apiLocale(locale)}`,{cache:'no-store'});
+      const r=await fetch(`/api/platform-notifications?audience=customer&codes=${encodeURIComponent(codes.join(','))}&locale=${catalogLocale(locale)}`,{cache:'no-store'});
       const p=await r.json();
       const pr=await fetch("/api/customer-notifications/preferences",{cache:"no-store"}).then(x=>x.json()).catch(()=>null),pref=pr?.data||pr?.ok&&pr.data||{};
       const list=(Array.isArray(p?.data)?p.data:[]) as Alert[];

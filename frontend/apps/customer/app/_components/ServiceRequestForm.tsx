@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useZhaoXiSession } from "@zhaoxi/auth";
-import { apiLocale, localizeOrganizationName, useZhaoXiAppLocale } from "@zhaoxi/i18n";
+import { apiLocale,catalogLocale, localizeOrganizationName, useZhaoXiAppLocale } from "@zhaoxi/i18n";
 import { useRouter, useSearchParams } from "next/navigation";
 import { readZhaoXiCart, useZhaoXiCart } from "@zhaoxi/cart";
 import { paymentMethodLabel, type PaymentCapabilities, type PaymentMethod } from "@zhaoxi/payment";
@@ -184,7 +184,7 @@ function getDefaultSchedule() {
 
   useEffect(() => {
     setLoading(true);
-    fetch(`/api/platform-services/${serviceId}?locale=${apiLocale(locale)}`, { cache:"no-store" })
+    fetch(`/api/platform-services/${serviceId}?locale=${catalogLocale(locale)}`, { cache:"no-store" })
       .then((response) => response.json())
       .then((data) => { const next=data?.data||null; setService(next); if(next?.id){ const saved=localStorage.getItem(`zhaoxi-service-quantity-${next.id}`); if(saved) setForm(current=>({...current,quantity:String(Math.max(1,Math.min(99,Number.parseInt(saved,10)||1)))})); } })
       .catch(() => setService(null))

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { apiLocale, localizeServiceModuleName, useZhaoXiAppLocale } from "@zhaoxi/i18n";
+import { catalogLocale, localizeServiceModuleName, useZhaoXiAppLocale } from "@zhaoxi/i18n";
 import MiniTabBar from "../_components/MiniTabBar";
 import { CustomerServiceIcon } from "../_components/CustomerServiceIcon";
 import SavedSearchControls from "./SavedSearchControls";
@@ -83,7 +83,7 @@ export default function UnifiedServiceDiscovery() {
   }, []);
   useEffect(() => {
     const timer = setTimeout(() => {
-      const u = new URLSearchParams({ q, locale:apiLocale(locale), limit: "60" });
+      const u = new URLSearchParams({ q, locale:catalogLocale(locale), limit: "60" });
       if (module) u.set("module", module);
       fetch(`/api/public/discovery?${u}`, { cache: "no-store" })
         .then((r) => r.json())
