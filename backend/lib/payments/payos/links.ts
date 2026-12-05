@@ -4,6 +4,7 @@ import { and, asc, desc, eq, inArray, isNull, lt, or } from "drizzle-orm";
 import { getDb } from "@/db";
 import { paymentProviderEvents, payosPaymentLinks } from "@/db/schema";
 import { PayosApiError, PayosClient, PayosNetworkError, type PayosLinkInfo } from "@/lib/payments/payos/client";
+import { payosBankName } from "@/lib/payments/payos/banks";
 import { payosConfig } from "@/lib/payments/payos/config";
 import { newPayosOrderCode } from "@/lib/payments/payos/order-code";
 import { payosPurposeHandler, type PayosAfterCommit, type PayosLink } from "@/lib/payments/payos/registry";
@@ -428,6 +429,7 @@ export type PayosCheckoutView = {
   /** The same QR as a PNG data URL (save to Photos, show on web). */
   qrDataUrl: string | null;
   bankBin: string | null;
+  bankName: string | null;
   accountNumber: string | null;
   accountName: string | null;
 };
@@ -447,6 +449,7 @@ export async function payosCheckoutView(link: PayosLink): Promise<PayosCheckoutV
     qrCode: open ? link.qrCode : null,
     qrDataUrl: open && link.qrCode ? await QRCode.toDataURL(link.qrCode, { width: 520, margin: 2, errorCorrectionLevel: "M" }) : null,
     bankBin: typeof checkout.bin === "string" ? checkout.bin : null,
+    bankName: payosBankName(typeof checkout.bin === "string" ? checkout.bin : null),
     accountNumber: typeof checkout.accountNumber === "string" ? checkout.accountNumber : null,
     accountName: typeof checkout.accountName === "string" ? checkout.accountName : null,
   };

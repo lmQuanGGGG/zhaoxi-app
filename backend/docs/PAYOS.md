@@ -86,9 +86,11 @@ Muốn kiểm tra URL đã deploy chưa, mở URL đó bằng trình duyệt. K�
 
 1. Tạo một món hoặc dịch vụ giá nhỏ (ví dụ 2.000đ–10.000đ) ở gian hàng thử.
 2. Trong app ZhaoXi, đặt món đó và chọn **Chuyển khoản QR**.
-3. Màn đơn hàng hiện mã QR thật kèm số tiền, tên tài khoản nhận và đồng hồ đếm ngược.
-4. Quét QR bằng app ngân hàng. Cũng có thể bấm **Mở app ngân hàng**: trang PayOS liệt kê các app
-   ngân hàng, chọn app nào thì app đó mở sẵn số tiền và nội dung.
+3. Màn đơn hàng hiện mã QR thật kèm ngân hàng, chủ tài khoản, số tài khoản, số tiền, nội dung
+   chuyển khoản (đều sao chép được) và đồng hồ đếm ngược.
+4. Quét QR bằng app ngân hàng trên máy khác, hoặc chụp màn hình / bấm **Lưu QR vào thư viện ảnh**,
+   rồi trong app ngân hàng chọn Quét QR → chọn ảnh. App và web **không bao giờ mở trang web PayOS**:
+   mọi thứ để thanh toán nằm ngay trên màn đơn hàng.
 5. Trong vài giây, app tự chuyển sang **Đã thanh toán** và khách nhận push "✅ Đã thanh toán".
    Cửa hàng nhận push "💳 Đơn mới đã thanh toán QR" và lúc này mới thấy đơn trong danh sách.
 6. Kiểm tra trên my.payos.vn → **Giao dịch**: thấy giao dịch với mã đơn bắt đầu bằng `ZX`.
@@ -165,10 +167,11 @@ Dữ liệu trả về (`data.checkout`):
 - `expiresAt`
 - `qrCode`: chuỗi VietQR
 - `qrDataUrl`: ảnh PNG
-- `checkoutUrl`: trang PayOS, trên điện thoại có nút mở từng app ngân hàng
+- `checkoutUrl`: trang PayOS. App và web ZhaoXi không dùng (khách không bị đưa ra web ngoài);
+  vẫn trả về cho các purpose khác nếu cần
 - `accountNumber`
 - `accountName`
-- `bankBin`
+- `bankBin`, `bankName`: tên ngắn của ngân hàng nhận theo BIN NAPAS (`lib/payments/payos/banks.ts`)
 
 `qrCode`, `qrDataUrl` và `checkoutUrl` chỉ có khi link còn mở.
 

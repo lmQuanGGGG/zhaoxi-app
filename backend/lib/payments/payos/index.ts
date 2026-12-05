@@ -6,6 +6,7 @@ import "@/lib/payments/payos/purposes/order";
 export { payosConfig, payosConfigured, backendPublicOrigin, payosOrderExpiryMinutes } from "@/lib/payments/payos/config";
 export { PayosClient, PayosApiError, PayosNetworkError } from "@/lib/payments/payos/client";
 export { newPayosOrderCode, payosDescription } from "@/lib/payments/payos/order-code";
+export { payosBankName } from "@/lib/payments/payos/banks";
 export { signPayosData, signPayosPaymentRequest, verifyPayosDataSignature, payosDataQueryString } from "@/lib/payments/payos/signature";
 export { PAYOS_PURPOSES, registerPayosPurpose, payosPurposeHandler } from "@/lib/payments/payos/registry";
 export type { PayosLink, PayosPurposeHandler, PayosPaidContext, PayosClosedContext, PayosAfterCommit, PayosTx } from "@/lib/payments/payos/registry";

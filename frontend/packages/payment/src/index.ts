@@ -5,7 +5,7 @@ export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 export type PaymentRecord = { id:string; requestId:string; method:PaymentMethod; provider:string; status:PaymentStatus; amount:string|number; currency:string; providerReference?:string|null; checkoutPayload?:Record<string,unknown>; createdAt:string; updatedAt:string };
 export type PaymentCapabilities = { cashOnDelivery:boolean; bankTransfer:boolean; wechatPay:boolean; wechatPayMode:string; wechatPayCurrency?:string; payosQr?:boolean };
 /** PayOS VietQR of an order (backend /api/payments/[id]/payos). QR fields are set only while the link is open. */
-export type PayosCheckout = { provider:"payos"; orderCode:number; status:"creating"|"pending"|"paid"|"cancelled"|"expired"|"failed"; amount:number; description:string; expiresAt:string; paidAt:string|null; checkoutUrl:string|null; qrCode:string|null; qrDataUrl:string|null; bankBin:string|null; accountNumber:string|null; accountName:string|null };
+export type PayosCheckout = { provider:"payos"; orderCode:number; status:"creating"|"pending"|"paid"|"cancelled"|"expired"|"failed"; amount:number; description:string; expiresAt:string; paidAt:string|null; checkoutUrl:string|null; qrCode:string|null; qrDataUrl:string|null; bankBin:string|null; bankName?:string|null; accountNumber:string|null; accountName:string|null };
 export type OrderPayosState = { paymentId:string; requestId:string; paymentStatus:string; orderStatus:string|null; expiresAt:string|null; checkout:PayosCheckout|null };
 export type WeChatNativeCheckout = { mode?:string; codeUrl?:string; qrDataUrl?:string; createdAt?:string; expiresAt?:string };
 export const paymentMethodLabel = (method:string, locale:string) => {

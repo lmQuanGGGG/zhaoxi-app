@@ -168,6 +168,7 @@ export type PayosCheckout = {
   qrCode: string | null;
   qrDataUrl: string | null;
   bankBin: string | null;
+  bankName?: string | null;
   accountNumber: string | null;
   accountName: string | null;
 };
