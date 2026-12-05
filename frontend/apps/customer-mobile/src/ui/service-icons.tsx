@@ -1066,7 +1066,7 @@ export function Art3D({ kind, size = 24 }: { kind: ArtKind; size?: number }) {
   );
 }
 // Glow colour behind each menu illustration (soft, borderless halo).
-const menuGlow: Record<MenuArtKind, string> = {
+export const menuGlow: Record<MenuArtKind, string> = {
   orders: "#F2A65A", favorites: "#F7C531", history: "#3FB3AE", coupons: "#F26B4A", notifications: "#F5B524", language: "#4B92E8",
   security: "#6D6CF0", emergency: "#EF5350", push: "#2FA39F", promotions: "#F58A3C", help: "#EF6F6F", feedback: "#22B98A",
 };

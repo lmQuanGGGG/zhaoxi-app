@@ -287,3 +287,20 @@ html[data-theme="dark"] .serviceRow>span{border-color:color-mix(in srgb,var(--se
   color: #64748B !important;
   line-height: 1.4 !important;
 }
+
+/* App parity (customer-mobile app/services): borderless rows, the clay illustration floats on a soft
+   halo of its service colour instead of a bordered mint tile. */
+.serviceRow {
+  border: 0 !important;
+  box-shadow: 0 10px 34px rgba(15, 23, 42, 0.075) !important;
+}
+.serviceRow > span {
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: radial-gradient(circle at 50% 52%, color-mix(in srgb, var(--service-accent) 26%, transparent) 0%, color-mix(in srgb, var(--service-accent) 10%, transparent) 38%, transparent 70%) !important;
+}
+.serviceRow > span svg {
+  width: 100% !important;
+  height: 100% !important;
+  stroke: none;
+}

@@ -2,6 +2,8 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { useZhaoXiLocale } from "@zhaoxi/i18n";
 import { getCached, setCached } from "./_lib/client-cache";
+import { adminCopy } from "./_lib/admin-copy";
+import { ErrorState, SkeletonRows } from "./_components/ui";
 
 type Window = { start: string; end: string };
 type LiveWeather = {
@@ -190,6 +192,11 @@ export default function DeliveryPricingPanel() {
   const [policy, setPolicy] = useState<Policy>(() => getCached<Policy>(cacheKey) || fallback);
   const [showConfig, setShowConfig] = useState(false);
   const [msg, setMsg] = useState("");
+  // The form edits the stored policy only: the built-in defaults are never shown as if they were it.
+  const [ready, setReady] = useState(() => getCached<Policy>(cacheKey) !== null);
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const ui = adminCopy(locale);
 
   useEffect(() => {
     fetch("/api/delivery-pricing-policy", { cache: "no-store" })
@@ -199,10 +206,12 @@ export default function DeliveryPricingPanel() {
           const loaded = { ...fallback, ...j.data };
           setPolicy(loaded);
           setCached(cacheKey, loaded);
-        }
+          setReady(true);
+          setLoadError(false);
+        } else setLoadError(true);
       })
-      .catch(() => {});
-  }, [cacheKey]);
+      .catch(() => setLoadError(true));
+  }, [cacheKey, attempt]);
 
   const example = useMemo(() => {
     const d = 5;
@@ -307,7 +316,12 @@ export default function DeliveryPricingPanel() {
         </div>
       </section>
 
-      {showConfig && (
+      {showConfig && !ready && (
+        <section style={card}>
+          {loadError ? <ErrorState message={ui.loadError} retryLabel={ui.retry} onRetry={() => { setLoadError(false); setAttempt((n) => n + 1); }} /> : <SkeletonRows rows={4} />}
+        </section>
+      )}
+      {showConfig && ready && (
         <>
       {/* Live Weather Indicator Card */}
       <section

@@ -58,7 +58,7 @@ npm run db:apply:payos -- --check   # chỉ xem trạng thái
 npm run db:apply:payos              # tạo bảng payos_payment_links (idempotent)
 ```
 
-Migration nằm ở `migrations/0017_payos_payment_links.sql`. Nó chỉ thêm bảng mới, không sửa bảng cũ.
+Migration nằm ở `migrations/0021_payos_payment_links.sql`. Nó chỉ thêm bảng mới, không sửa bảng cũ.
 Phải chạy **trước** khi đặt khoá PayOS trên production.
 
 ## 3. Khai báo webhook
