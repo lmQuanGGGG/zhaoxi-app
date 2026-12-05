@@ -15,4 +15,4 @@ export function ZhaoXiFoundationApp({ role, children, alerts, locales }: { role:
  return <ZhaoXiI18nProvider locales={locales}><ZhaoXiThemeProvider><div className={role==="admin"?"zx-admin-app":role==="partner"?"zx-partner-app":"zx-mobile-app"} data-zhaoxi-foundation="14.0" data-customer-architecture={role==="customer"?"18.4.0":undefined}><PlatformGate role={role}><SessionToolbar/>{alerts}{children}{role==="customer"&&<UnifiedRoleNavigation role={role}/>}</PlatformGate></div></ZhaoXiThemeProvider></ZhaoXiI18nProvider>;
 }
 
-export{UnifiedRoleNavigation}from"./role-navigation";
+export{UnifiedRoleNavigation,ZhaoXiSidebar,type ZhaoXiSidebarItem}from"./role-navigation";

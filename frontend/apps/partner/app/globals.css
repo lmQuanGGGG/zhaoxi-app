@@ -999,14 +999,15 @@ input:-webkit-autofill:active {
   border: 0 !important;
   transition: background-color 5000s ease-in-out 0s;
 }
-/* "Enable new order alerts": a petrol glass tab docked on the right edge, vertically centred.
-   Collapsed it shows the bell (with a pulsing dot); hover / keyboard focus slides the label out. */
-.zx-notify-tab{position:fixed;right:env(safe-area-inset-right,0px);top:50%;transform:translateY(-50%);z-index:90;display:flex;align-items:center;gap:10px;max-width:50px;overflow:hidden;white-space:nowrap;padding:14px 16px 14px 15px;border:0;border-radius:20px 0 0 20px;background:linear-gradient(160deg,var(--zx-petrol-2,#0a4a50),var(--zx-petrol,#00323a));color:#fff;font:800 13px/1 system-ui,-apple-system,sans-serif;box-shadow:-8px 12px 30px rgba(0,50,58,.28),inset 1px 1px 0 rgba(255,255,255,.16);cursor:pointer;transition:max-width .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s ease}
-.zx-notify-tab:hover,.zx-notify-tab:focus-visible{max-width:320px;box-shadow:-10px 14px 34px rgba(0,50,58,.34),inset 1px 1px 0 rgba(255,255,255,.2);outline:none}
-.zx-notify-tab:focus-visible{box-shadow:0 0 0 3px rgba(7,193,96,.45),-10px 14px 34px rgba(0,50,58,.34)}
-.zx-notify-tab__bell{position:relative;flex:0 0 auto;font-size:18px;line-height:1}
-.zx-notify-tab__bell::after{content:"";position:absolute;top:-2px;right:-3px;width:8px;height:8px;border-radius:50%;background:var(--zx-green,#07c160);box-shadow:0 0 0 2px var(--zx-petrol,#00323a);animation:zx-notify-pulse 1.8s ease-out infinite}
-.zx-notify-tab__text{opacity:0;transition:opacity .2s ease}
-.zx-notify-tab:hover .zx-notify-tab__text,.zx-notify-tab:focus-visible .zx-notify-tab__text{opacity:1}
-@keyframes zx-notify-pulse{0%{box-shadow:0 0 0 2px var(--zx-petrol,#00323a),0 0 0 2px rgba(7,193,96,.55)}100%{box-shadow:0 0 0 2px var(--zx-petrol,#00323a),0 0 0 10px rgba(7,193,96,0)}}
-@media (prefers-reduced-motion:reduce){.zx-notify-tab,.zx-notify-tab__text{transition:none}.zx-notify-tab__bell::after{animation:none}}
+/* New-order tab: a slim bookmark docked on the right edge, vertically centred (PartnerOrderSystemNotifications).
+   Top to bottom: a three-line grip, the label turned 90° (sideways in every language, so CJK fonts without
+   vertical metrics still set it right), the app's 3D bell with the count of orders
+   still waiting. Petrol Liquid Glass, rounded on the inner side only, soft shadow, no border. */
+.zx-order-tab{position:fixed;right:env(safe-area-inset-right,0px);top:50%;transform:translateY(-50%);z-index:90;box-sizing:border-box;width:32px;height:130px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:5px;padding:10px 0 9px;border:0;border-radius:14px 0 0 14px;background:linear-gradient(180deg,rgba(10,74,80,.94),rgba(0,50,58,.96));-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);color:#fff;box-shadow:-6px 10px 28px rgba(0,50,58,.24),inset 1px 1px 0 rgba(255,255,255,.14);cursor:pointer;transition:width .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s ease}
+.zx-order-tab:hover{width:36px;box-shadow:-8px 12px 32px rgba(0,50,58,.3),inset 1px 1px 0 rgba(255,255,255,.18)}
+.zx-order-tab:focus-visible{width:36px;outline:none;box-shadow:0 0 0 3px rgba(15,175,122,.45),-8px 12px 32px rgba(0,50,58,.3)}
+.zx-order-tab__grip{flex:0 0 auto;width:14px;height:14px;fill:none;stroke:rgba(255,255,255,.66);stroke-width:2.2;stroke-linecap:round}
+.zx-order-tab__label{flex:0 1 auto;min-height:0;margin:auto 0;overflow:hidden;writing-mode:vertical-rl;text-orientation:sideways;font:800 11px/1.2 var(--zx-font,system-ui,-apple-system,sans-serif);letter-spacing:.03em;white-space:nowrap}
+.zx-order-tab__bell{position:relative;flex:0 0 auto;width:20px;height:20px;display:grid;place-items:center}
+.zx-order-tab__bell i{position:absolute;top:-10px;left:-9px;box-sizing:border-box;min-width:15px;height:15px;padding:0 4px;display:grid;place-items:center;border-radius:999px;background:#ef4444;color:#fff;font:800 9px/1 var(--zx-font,system-ui,sans-serif);font-style:normal;box-shadow:0 0 0 2px #0a4a50}
+@media (prefers-reduced-motion:reduce){.zx-order-tab{transition:none}}
