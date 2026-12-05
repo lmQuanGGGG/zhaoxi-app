@@ -63,6 +63,30 @@ Web admin → **Hỗ trợ** (hoặc mở thẳng `/support-chat`) → **⚙️ 
 Số Zalo nhận `0961 499 943`, `+84 961 499 943`, `84961499943`… và lưu dạng `0961499943`; số không hợp lệ bị từ chối
 (422 `ZALO_PHONE_INVALID`). Đổi số chỉ ảnh hưởng tin Zalo gửi **sau** đó (tin cũ giữ số trong metadata).
 
+### Nhóm hỗ trợ ("Tham gia nhóm hỗ trợ")
+
+Cùng thẻ cấu hình, mục **Nhóm hỗ trợ**: thêm / sửa / bật-tắt / sắp xếp / xoá link nhóm. Lưu ở cột
+`customer_support_settings.group_links` (jsonb, migration 0022), mỗi link `{ id, kind, label, url, enabled, order }`:
+
+| `kind` | URL hợp lệ | Màu nút |
+| --- | --- | --- |
+| `zalo` | `https://zalo.me/g/<mã nhóm>` | `#0068FF` |
+| `telegram` | `https://t.me/+<mã mời>`, `https://t.me/joinchat/<mã>` hoặc `https://t.me/<tên nhóm>` | `#229ED9` |
+| `other` | mọi `https://` có tên miền công khai (không IP, không cổng, không user:pass) | tím |
+
+- Chỉ `https`. Tối đa 10 link; `label` ≤ 60 ký tự, để trống thì app hiện tên mặc định theo loại và ngôn ngữ.
+- Sai → 422 với `code` (`GROUP_LINK_ZALO_URL_INVALID`, `GROUP_LINK_TELEGRAM_URL_INVALID`, `GROUP_LINK_URL_INVALID`,
+  `GROUP_LINK_KIND_INVALID`, `GROUP_LINK_LABEL_TOO_LONG`, `GROUP_LINKS_TOO_MANY`, `GROUP_LINKS_INVALID`) và
+  `details.index` (link thứ mấy, từ 0); không lưu gì cả.
+- Mỗi lần lưu có thay đổi ghi một dòng `operations_audit_logs` (`area = 'support_chat_settings'`, `action` =
+  `update_group_links` hoặc `update`, `before_state` / `after_state` chỉ gồm các trường đổi).
+- Khách chỉ thấy link **đang bật**, theo thứ tự: `settings.groupLinks` của `GET /api/support-chat` (và của từng hội
+  thoại), và `groupLinks` của `GET /api/customer-support-config` (công khai). Mini app hiện thẻ trên trang chủ hỗ trợ;
+  app khách hiện thẻ ở màn hỗ trợ native (khi mini app chưa phát hành).
+- Tin `zalo_fallback` mới lưu kèm link đang bật (`metadata.groupLinks`), trả ra ở `message.zalo.groupLinks`.
+- Dữ liệu cũ hỏng (sửa tay trong DB) bị bỏ qua từng link khi đọc, không làm lỗi API. Form "Cấu hình hỗ trợ" cũ
+  (`/api/customer-support-config` PATCH) không đụng tới link nhóm.
+
 ## 4. Thông báo
 
 **Khách (app ZhaoXi):** nhân viên trả lời hoặc tin Zalo → push Expo theo ngôn ngữ máy (vi/en/zh-CN/zh-TW/ko),
@@ -84,7 +108,7 @@ Khách (Bearer phiên app; mini app gọi qua `bridge.request`):
 
 | Method | Path | |
 | --- | --- | --- |
-| GET | `/api/support-chat` | Trang chủ: hội thoại, đơn gần đây, cấu hình (Zalo) |
+| GET | `/api/support-chat` | Trang chủ: hội thoại, đơn gần đây, cấu hình (Zalo, `groupLinks`) |
 | POST | `/api/support-chat` | Tạo hội thoại `{ topic, requestId?, subject?, message, attachmentIds?, clientMessageId? }` |
 | GET / POST / PATCH | `/api/support-chat/:threadId` | Xem / gửi tin / đánh dấu đã đọc |
 | POST | `/api/support-chat/attachments` | Ảnh (multipart `file` hoặc JSON `{ base64 }`), JPEG/PNG/WebP ≤ 2 MB |
@@ -99,7 +123,7 @@ Admin (role `admin`; web admin proxy `/api/support-chat/*` → `/api/admin-suppo
 | GET | `/api/admin-support-chat/:threadId[?peek=1]` | Hội thoại (đánh dấu khách "Đã xem" trừ khi `peek`) |
 | POST | `/api/admin-support-chat/:threadId` | Trả lời `{ message, attachmentIds?, clientMessageId? }` |
 | PATCH | `/api/admin-support-chat/:threadId` | `{ action: "assign", agentUserId }` / `{ action: "close" }` / `{ action: "reopen" }` |
-| GET / PATCH | `/api/admin-support-chat/settings` | Cấu hình mục 3 |
+| GET / PATCH | `/api/admin-support-chat/settings` | Cấu hình mục 3 (kể cả `groupLinks`; gửi thì thay cả danh sách) |
 | GET / POST / DELETE | `/api/admin-support-chat/push` | Public key VAPID / đăng ký / huỷ |
 | POST, GET | `/api/admin-support-chat/attachments[/:id]` | Ảnh của nhân viên |
 
@@ -112,6 +136,8 @@ Admin (role `admin`; web admin proxy `/api/support-chat/*` → `/api/admin-suppo
    cd backend
    DATABASE_URL=<postgres> npm run db:apply:support-chat
    DATABASE_URL=<postgres> node scripts/migrate-0020-support-chat.mjs --check   # kiểm tra
+   DATABASE_URL=<postgres> npm run db:apply:support-group-links                 # 0022: cột group_links
+   DATABASE_URL=<postgres> node scripts/migrate-0022-support-group-links.mjs --check
    ```
 2. Đặt env backend: `CRON_SECRET`, `ZHAOXI_WEB_PUSH_PUBLIC_KEY`, `ZHAOXI_WEB_PUSH_PRIVATE_KEY` (nếu chưa có).
 3. Deploy backend, rồi web admin.
@@ -150,7 +176,9 @@ npx tsc --noEmit
 TEST_DATABASE_URL=postgres://… npm run test:support
 ```
 
-`test:support` gồm: quy tắc số Zalo / thời gian chờ / lượt chờ (`support-chat-rules.test.ts`) và luồng thật trên
+`test:support` chạy từng file một (các file dùng chung dòng cấu hình `default`), gồm: link nhóm hỗ trợ
+(`support-group-links.test.ts`, `support-group-links.integration.test.ts`: kiểm URL, 422 + index, audit, payload
+khách chỉ có link bật, form cũ không xoá link, tin Zalo kèm link), quy tắc số Zalo / thời gian chờ / lượt chờ (`support-chat-rules.test.ts`) và luồng thật trên
 Postgres (`support-chat.integration.test.ts`, `support-thread.integration.test.ts`): chưa tới 15 phút không gửi, đúng
 15 phút gửi đúng một tin, quét chồng nhau không gửi trùng, nhân viên trả lời thì kết thúc lượt, lượt mới gửi lại,
 tắt cấu hình thì không gửi, ảnh, quyền xem ảnh, trạng thái đã xem, nhận / đóng / mở lại, cron cần `CRON_SECRET`.
