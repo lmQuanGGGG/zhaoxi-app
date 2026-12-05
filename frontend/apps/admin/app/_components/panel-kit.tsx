@@ -46,7 +46,7 @@ export function Stat({ icon, label, value, note, alert = false }: { icon: PanelI
     <div className={`zx-admin-stat${alert ? " zx-admin-stat--alert" : ""}`}>
       <span className="zx-admin-stat__icon"><IconArt icon={icon} size={24} /></span>
       <span className="zx-admin-stat__body">
-        <small>{label}</small>
+        <small title={typeof label === "string" ? label : undefined}>{label}</small>
         <b>{value}</b>
         {note && <em>{note}</em>}
       </span>

@@ -830,7 +830,7 @@ button.zx-admin-card {
 .zx-admin-app :is(button.zx-admin-list__row, .zx-admin-segment button, .zx-admin-tabs button, button.zx-admin-tag, button.zx-admin-link, button.zx-admin-icon-button):is(*, :hover, :active) {
   transform: none;
 }
-.zx-admin-app :is(button.zx-admin-list__row, .zx-admin-segment button:not(.is-active), button.zx-admin-tag, button.zx-admin-link):is(*, :hover, :active) {
+.zx-admin-app :is(button.zx-admin-list__row, .zx-admin-segment button:not(.is-active), .zx-admin-tabs button:not(.is-active), button.zx-admin-tag, button.zx-admin-link):is(*, :hover, :active) {
   box-shadow: none;
 }
 .zx-admin-app .zx-admin-tabs button.is-active:is(*, :hover, :active) {
