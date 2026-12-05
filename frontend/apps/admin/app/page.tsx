@@ -2,8 +2,27 @@
 import{Activity,useEffect,useState}from"react";
 import{useZhaoXiLocale}from"@zhaoxi/i18n";
 import{logoutZhaoXiSession}from"@zhaoxi/auth";
-import OperationsBoard from"./OperationsBoard";import AnalyticsDashboard from"./AnalyticsDashboard";import CustomerExperiencePanel from"./CustomerExperiencePanel";import CustomerSupportPanel from"./CustomerSupportPanel";import DeliveryPricingPanel from"./DeliveryPricingPanel";import RestaurantOversightPanel from"./RestaurantOversightPanel";import SettlementPanel from"./SettlementPanel";import HousingOversightPanel from"./HousingOversightPanel";import TravelOversightPanel from"./TravelOversightPanel";import CustomerRelationshipHub from"./CustomerRelationshipHub";import CustomerOperationsHub from"./CustomerOperationsHub";import OperationsCommandCenter from"./OperationsCommandCenter";import OperationsRoutingPanel from"./OperationsRoutingPanel";import OperationsWorkflowCenter from"./OperationsWorkflowCenter";import PartnerPaymentGatewayOversight from"./PartnerPaymentGatewayOversight";import PaymentProviderHealthPanel from"./PaymentProviderHealthPanel";import MiniAppRegistryPanel from"./MiniAppRegistryPanel";
+import dynamic from"next/dynamic";
 import styles from"./adminGlass.module.css";
+// Panels render only after their tab is opened; load each one on demand to keep the admin shell small.
+const PanelLoading=()=><div className={styles.module} aria-busy="true"/>;
+const OperationsBoard=dynamic(()=>import("./OperationsBoard"),{loading:PanelLoading});
+const AnalyticsDashboard=dynamic(()=>import("./AnalyticsDashboard"),{loading:PanelLoading});
+const CustomerExperiencePanel=dynamic(()=>import("./CustomerExperiencePanel"),{loading:PanelLoading});
+const CustomerSupportPanel=dynamic(()=>import("./CustomerSupportPanel"),{loading:PanelLoading});
+const DeliveryPricingPanel=dynamic(()=>import("./DeliveryPricingPanel"),{loading:PanelLoading});
+const RestaurantOversightPanel=dynamic(()=>import("./RestaurantOversightPanel"),{loading:PanelLoading});
+const SettlementPanel=dynamic(()=>import("./SettlementPanel"),{loading:PanelLoading});
+const HousingOversightPanel=dynamic(()=>import("./HousingOversightPanel"),{loading:PanelLoading});
+const TravelOversightPanel=dynamic(()=>import("./TravelOversightPanel"),{loading:PanelLoading});
+const CustomerRelationshipHub=dynamic(()=>import("./CustomerRelationshipHub"),{loading:PanelLoading});
+const CustomerOperationsHub=dynamic(()=>import("./CustomerOperationsHub"),{loading:PanelLoading});
+const OperationsCommandCenter=dynamic(()=>import("./OperationsCommandCenter"),{loading:PanelLoading});
+const OperationsRoutingPanel=dynamic(()=>import("./OperationsRoutingPanel"),{loading:PanelLoading});
+const OperationsWorkflowCenter=dynamic(()=>import("./OperationsWorkflowCenter"),{loading:PanelLoading});
+const PartnerPaymentGatewayOversight=dynamic(()=>import("./PartnerPaymentGatewayOversight"),{loading:PanelLoading});
+const PaymentProviderHealthPanel=dynamic(()=>import("./PaymentProviderHealthPanel"),{loading:PanelLoading});
+const MiniAppRegistryPanel=dynamic(()=>import("./MiniAppRegistryPanel"),{loading:PanelLoading});
 type Tab="overview"|"services"|"carRental"|"visa"|"passport"|"translation"|"otherServices"|"paymentGateways"|"command"|"routing"|"workflow"|"analytics"|"operations"|"customer"|"customerOps"|"support"|"restaurants"|"housing"|"travel"|"settlements"|"payments"|"delivery"|"relationships"|"miniapps";
 const L:any={
 "vi-VN":{title:"Quản trị nền tảng",hello:"Chào mừng trở lại!",sub:"Đây là tổng quan hoạt động của nền tảng ZhaoXi.",overview:"Tổng quan",command:"Chỉ huy",routing:"Điều phối AI",workflow:"Workflow",analytics:"Phân tích",operations:"Vận hành",customer:"Giao diện",customerOps:"Customer Ops",support:"Hỗ trợ",restaurants:"Nhà hàng",housing:"Nhà ở",travel:"Du lịch",settlements:"Đối soát & phí",payments:"Thanh toán",delivery:"Phí giao hàng (Tạm ẩn)",relationships:"Quan hệ KH",platform:"NỀN TẢNG",miniapps:"Mini app",ops:"VẬN HÀNH",services:"DỊCH VỤ",finance:"TÀI CHÍNH & THANH TOÁN",customers:"Khách hàng",partners:"Đối tác",transactions:"Giao dịch dịch vụ",gmv:"Doanh thu (GMV)",topPartners:"Top đối tác",serviceOverview:"Tổng quan dịch vụ",seeAll:"Xem tất cả",days:"7 ngày qua",other:"Dịch vụ khác",logout:"Đăng xuất"},

@@ -5,13 +5,14 @@ import {useCallback,useEffect,useRef,useState} from "react";
 import {useParams} from "next/navigation";
 import {apiLocale,useZhaoXiAppLocale,statusLabels} from "@zhaoxi/i18n";
 import {CustomerPageHeader,CustomerShell} from "../../_components/CustomerShell";
+import {Art3D,StatusArt3D,orderStatusArt} from "@zhaoxi/ui/art3d";
 import styles from "../../orders.module.css";
 import {DeliveryLiveMap,deliveryStageLabel,type DeliveryTracking} from "@zhaoxi/driver";
 import {paymentMethodLabel,paymentStatusLabel} from "@zhaoxi/payment";
 import {playCustomerOrderChime,registerAudioUnlock,type OrderStageType} from "../../_lib/customer-audio";
 import {GrabLogo, XanhSMLogo} from "../../_components/DeliveryCourierLogos";
 
-type Data={requestCode:string;status:string;details?:Record<string,unknown>;title:string;serviceName?:string;moduleName?:string;description?:string;addressText?:string;createdAt:string;history:Array<{id:string;toStatus:string;note?:string;createdAt:string}>};
+type Data={requestCode:string;status:string;details?:Record<string,unknown>;title:string;serviceName?:string;moduleName?:string;moduleCode?:string|null;description?:string;addressText?:string;createdAt:string;history:Array<{id:string;toStatus:string;note?:string;createdAt:string}>};
 type SupportConfig={zaloQrUrl?:string|null;wechatQrUrl?:string|null;zaloChatUrl?:string|null;wechatChatUrl?:string|null};
 
 const supportCopy={
@@ -183,7 +184,8 @@ export default function OrderDetail(){
   <CustomerShell>
    <CustomerPageHeader title={data.serviceName||data.title} subtitle={data.requestCode} backHref="/orders"/>
    <section className={styles.body} style={{display:"grid",gap:12,paddingBottom:"calc(90px + env(safe-area-inset-bottom))"}}>
-    <article className={styles.card} style={{borderRadius:20,border:"1px solid #EEF2F6",background:"#FFFFFF",padding:16,boxShadow:"0 4px 16px rgba(15,23,42,0.04)"}}>
+    <article className={styles.card} style={{borderRadius:20,padding:16}}>
+     <div className={styles.orderStatusHead}><StatusArt3D kind={orderStatusArt({status:data.status,stage:typeof details.fulfillmentStage==="string"?details.fulfillmentStage:undefined,moduleCode:data.moduleCode,paymentStatus:typeof details.paymentStatus==="string"?details.paymentStatus:undefined})} size={52}/><b>{statusLabels[locale][data.status]||data.status}</b></div>
      <div className={styles.row}>
       <code style={{background:"#F1F5F9",padding:"3px 8px",borderRadius:8,fontSize:11,fontWeight:600}}>{data.moduleName||"ZhaoXi"}</code>
       <div style={{display:"inline-flex",alignItems:"center",gap:6}}>
@@ -205,7 +207,7 @@ export default function OrderDetail(){
         }}
         style={{border:"none",background:"#F1F5F9",cursor:"pointer",borderRadius:"50%",width:26,height:26,display:"inline-flex",alignItems:"center",justifyContent:"center",fontSize:12,padding:0}}
        >
-        🔔
+        <Art3D kind="notifications" size={16}/>
        </button>
       </div>
      </div>
@@ -228,7 +230,7 @@ export default function OrderDetail(){
 
      {external&&fulfillmentStage&&(
       <div style={{margin:"12px 0 0",padding:"11px 14px",borderRadius:16,background:"#F0FDF4",border:"1px solid #BBF7D0",color:"#166534",fontWeight:700,fontSize:12.5}}>
-       🚚 {externalStage}{details.courierName?` · ${String(details.courierName)}`:""}
+       <Art3D kind="delivery"/> {externalStage}{details.courierName?` · ${String(details.courierName)}`:""}
       </div>
      )}
 
@@ -258,7 +260,7 @@ export default function OrderDetail(){
      )}
 
      {details.itemSubtotal!=null&&(
-      <div style={{display:"grid",gap:7,margin:"12px 0 0",padding:"12px 14px",borderRadius:16,background:"#F8FAFC",border:"1px solid #EEF2F6",fontSize:12.5}}>
+      <div style={{display:"grid",gap:7,margin:"12px 0 0",padding:"12px 14px",borderRadius:16,background:"#F8FAFC",border:0,fontSize:12.5}}>
        {Number(details.itemDiscount||0)>0&&(
         <>
          <div style={{display:"flex",justifyContent:"space-between",color:"#64748B"}}><span>{t.itemOriginal}</span><b>{Number(details.itemBaseSubtotal||0).toLocaleString("vi-VN")} VND</b></div>
@@ -274,7 +276,7 @@ export default function OrderDetail(){
 
      {Boolean(details.paymentStatus)&&(
       <div style={{margin:"12px 0 0",padding:"12px 14px",border:"1px solid #E2E8F0",borderRadius:16,background:"#FFFFFF",fontSize:12.5}}>
-       <b>💳 {paymentMethodLabel(String(details.paymentMethod||"cash_on_delivery"),locale)}</b>
+       <b><Art3D kind="card"/> {paymentMethodLabel(String(details.paymentMethod||"cash_on_delivery"),locale)}</b>
        <span style={{display:"block",marginTop:4,color:"#059669",fontWeight:650}}>{paymentStatusLabel(String(details.paymentStatus),locale)}</span>
       </div>
      )}
@@ -292,9 +294,9 @@ export default function OrderDetail(){
      )}
 
      {details.deliveryDistanceKm!=null&&(
-      <div style={{display:"grid",gap:7,margin:"12px 0 0",padding:"12px 14px",borderRadius:16,background:"#F8FAFC",border:"1px solid #EEF2F6",fontSize:12.5}}>
+      <div style={{display:"grid",gap:7,margin:"12px 0 0",padding:"12px 14px",borderRadius:16,background:"#F8FAFC",border:0,fontSize:12.5}}>
        <div style={{display:"flex",gap:12,flexWrap:"wrap",color:"#475569",fontWeight:600}}>
-        <span>📍 {Number(details.deliveryDistanceKm).toFixed(1)} km</span>
+        <span><Art3D kind="pin"/> {Number(details.deliveryDistanceKm).toFixed(1)} km</span>
         {details.deliveryEtaMinutes!=null&&<span>⏱ ≈ {String(details.deliveryEtaMinutes)} min</span>}
        </div>
        {details.deliveryGrossFee!=null&&(
@@ -315,14 +317,14 @@ export default function OrderDetail(){
      )}
 
      {data.description&&<p style={{margin:"12px 0 0",color:"#475569",fontSize:12.5,lineHeight:1.5}}>{data.description}</p>}
-     {data.addressText&&<p style={{margin:"8px 0 0",color:"#475569",fontSize:12.5}}>📍 {data.addressText}</p>}
+     {data.addressText&&<p style={{margin:"8px 0 0",color:"#475569",fontSize:12.5}}><Art3D kind="pin"/> {data.addressText}</p>}
      <footer style={{marginTop:12,paddingTop:10,borderTop:"1px solid #F1F5F9"}}><time style={{fontSize:11,color:"#94A3B8"}}>{new Date(data.createdAt).toLocaleString(locale)}</time></footer>
     </article>
 
     {tracking&&!external&&(
-     <article className={styles.card} style={{borderRadius:20,border:"1px solid #EEF2F6",background:"#FFFFFF",padding:16,boxShadow:"0 4px 16px rgba(15,23,42,0.04)"}}>
+     <article className={styles.card} style={{borderRadius:20,border:0,background:"#FFFFFF",padding:16,boxShadow:"0 10px 34px rgba(15,23,42,0.075)"}}>
       <div className={styles.row}>
-       <b>🚚 {deliveryStageLabel(tracking.job.status,locale)}</b>
+       <b><Art3D kind="delivery"/> {deliveryStageLabel(tracking.job.status,locale)}</b>
        <span style={{fontSize:11,fontWeight:800,color:tracking.telemetry?.isLive?"#059669":"#D97706"}}>{tracking.telemetry?.isLive?"● LIVE":tracking.telemetry?.isStale?`● ${t.gpsStale}`:"● GPS"}</span>
       </div>
       {tracking.driver&&(
@@ -333,8 +335,8 @@ export default function OrderDetail(){
       )}
       <DeliveryLiveMap tracking={tracking} height={220}/>
       <div style={{display:"flex",gap:10,flexWrap:"wrap",marginTop:10,fontSize:11,color:"#64748B"}}>
-       {tracking.telemetry?.targetType&&<span>🧭 {tracking.telemetry.targetType==="pickup"?t.toPickup:t.toDropoff}</span>}
-       {tracking.telemetry?.distanceRemainingKm!=null&&<span>📍 {tracking.telemetry.distanceRemainingKm.toFixed(1)} km</span>}
+       {tracking.telemetry?.targetType&&<span><Art3D kind="compass"/> {tracking.telemetry.targetType==="pickup"?t.toPickup:t.toDropoff}</span>}
+       {tracking.telemetry?.distanceRemainingKm!=null&&<span><Art3D kind="pin"/> {tracking.telemetry.distanceRemainingKm.toFixed(1)} km</span>}
        {tracking.telemetry?.etaMinutes!=null&&<span>⏱ {tracking.telemetry.etaMinutes} min</span>}
        {tracking.telemetry?.locationAgeSeconds!=null&&<span>{tracking.telemetry.locationAgeSeconds}s</span>}
       </div>
@@ -363,7 +365,7 @@ export default function OrderDetail(){
       {data.history.map((h,index)=>{
        const foodStep=h.note&&h.note in fulfillmentTimeline[locale]?fulfillmentTimeline[locale][h.note as keyof typeof fulfillmentTimeline[typeof locale]]:null;
        const detail=foodStep?.detail||(h.note==='AUTO_COMPLETED_FINDING_COURIER'?t.autoDone:h.note==='AUTO_COMPLETED_EXTERNAL_DELIVERY_PENDING'?t.externalPending:h.note);
-       return <article className={styles.card} key={h.id} style={{borderRadius:18,border:"1px solid #EEF2F6",background:"#FFFFFF",padding:14,boxShadow:"none"}}>
+       return <article className={styles.card} key={h.id} style={{borderRadius:18,border:0,background:"#FFFFFF",padding:14,boxShadow:"none"}}>
         <small style={{color:"#059669",fontWeight:750,fontSize:10.5}}>{t.step} {index+1}</small>
         <h2 style={{fontSize:14,fontWeight:700,margin:"4px 0"}}>{foodStep?.title||statusLabels[locale][h.toStatus]||h.toStatus}</h2>
         {detail&&<p style={{fontSize:12,color:"#64748B",margin:"4px 0"}}>{detail}</p>}
@@ -383,7 +385,7 @@ function OrderSupport({labels,zaloQrUrl,wechatQrUrl,onOpenZalo,onOpenWechat,onCo
  const card={border:"1px solid #DDE9E4",borderRadius:16,padding:12,background:"linear-gradient(145deg,#FFFFFF,#F0FDFA)",display:"grid",gap:9} as const;
  const button={minHeight:38,border:0,borderRadius:11,padding:"8px 10px",fontWeight:800,fontSize:12,cursor:"pointer",background:"#064E3B",color:"#fff"} as const;
  return <section style={{margin:"14px 0 0",padding:"14px",borderRadius:18,background:"#F8FAFC",border:"1px solid #E2E8F0"}}>
-  <b style={{display:"block",fontSize:13,color:"#0F172A"}}>💬 {labels.title}</b>
+  <b style={{display:"block",fontSize:13,color:"#0F172A"}}><Art3D kind="feedback"/> {labels.title}</b>
   <p style={{margin:"5px 0 12px",fontSize:11.5,lineHeight:1.45,color:"#64748B"}}>{labels.hint}</p>
   <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:10}}>
    <article style={card}>
@@ -397,6 +399,6 @@ function OrderSupport({labels,zaloQrUrl,wechatQrUrl,onOpenZalo,onOpenWechat,onCo
     <button type="button" onClick={onOpenWechat} style={button}>{labels.wechat}</button>
    </article>
   </div>
-  <button type="button" onClick={onCopy} style={{marginTop:10,width:"100%",minHeight:38,border:"1px solid #B7D7CC",borderRadius:11,padding:"8px 10px",fontWeight:750,fontSize:12,cursor:"pointer",background:"#FFFFFF",color:"#065F46"}}>{copied?`✓ ${labels.copied}`:`📋 ${labels.copy}`}</button>
+  <button type="button" onClick={onCopy} style={{marginTop:10,width:"100%",minHeight:38,border:"1px solid #B7D7CC",borderRadius:11,padding:"8px 10px",fontWeight:750,fontSize:12,cursor:"pointer",background:"#FFFFFF",color:"#065F46"}}>{copied?`✓ ${labels.copied}`:<><Art3D kind="clipboard"/> {labels.copy}</>}</button>
  </section>;
 }

@@ -12,14 +12,12 @@ export type CustomerServiceGroup =
   | "support";
 export type CustomerServicePresentation = {
   icon: CustomerIconName;
-  asset?: string;
   group: CustomerServiceGroup;
   accent: string;
   tint: string;
   description: Record<string, string>;
 };
 
-const asset = (name: string) => `/ui/18.3.2/service-icons/${name}.webp`;
 export const CUSTOMER_SERVICE_PRESENTATION_RELEASE = "18.3.4";
 
 export const customerServicePresentation: Record<
@@ -28,7 +26,6 @@ export const customerServicePresentation: Record<
 > = {
   food: {
     icon: "food",
-    asset: asset("food"),
     group: "food",
     accent: "var(--zx-service-food)",
     tint: "var(--zx-service-food-soft)",
@@ -42,7 +39,6 @@ export const customerServicePresentation: Record<
   },
   housing: {
     icon: "housing",
-    asset: asset("housing"),
     group: "housing",
     accent: "var(--zx-service-housing)",
     tint: "var(--zx-service-housing-soft)",
@@ -56,7 +52,6 @@ export const customerServicePresentation: Record<
   },
   visa: {
     icon: "passport",
-    asset: asset("visa"),
     group: "travel",
     accent: "var(--zx-service-visa)",
     tint: "var(--zx-service-visa-soft)",
@@ -70,7 +65,6 @@ export const customerServicePresentation: Record<
   },
   "car-rental": {
     icon: "car",
-    asset: asset("car-rental"),
     group: "transport",
     accent: "var(--zx-service-car)",
     tint: "var(--zx-service-car-soft)",
@@ -84,7 +78,6 @@ export const customerServicePresentation: Record<
   },
   translation: {
     icon: "translation",
-    asset: asset("translation"),
     group: "life",
     accent: "var(--zx-service-translation)",
     tint: "var(--zx-service-translation-soft)",
@@ -98,7 +91,6 @@ export const customerServicePresentation: Record<
   },
   travel: {
     icon: "travel",
-    asset: asset("travel"),
     group: "travel",
     accent: "var(--zx-service-travel)",
     tint: "var(--zx-service-travel-soft)",
@@ -112,7 +104,6 @@ export const customerServicePresentation: Record<
   },
   payment: {
     icon: "payment",
-    asset: asset("payment"),
     group: "finance",
     accent: "var(--zx-service-payment)",
     tint: "var(--zx-service-payment-soft)",
@@ -126,7 +117,6 @@ export const customerServicePresentation: Record<
   },
   community: {
     icon: "community",
-    asset: asset("community"),
     group: "community",
     accent: "var(--zx-service-community)",
     tint: "var(--zx-service-community-soft)",
@@ -140,7 +130,6 @@ export const customerServicePresentation: Record<
   },
   market: {
     icon: "market",
-    asset: asset("market"),
     group: "community",
     accent: "var(--zx-service-market)",
     tint: "var(--zx-service-market-soft)",
@@ -154,7 +143,6 @@ export const customerServicePresentation: Record<
   },
   emergency: {
     icon: "emergency",
-    asset: asset("emergency"),
     group: "support",
     accent: "var(--zx-service-emergency)",
     tint: "var(--zx-service-emergency-soft)",

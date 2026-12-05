@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./app-parity.css";
 import AppProviders from "./AppProviders";
 import { SHARED_SYNC_SCRIPT } from "@zhaoxi/platform/sync";
 import { RuntimeGate } from "@zhaoxi/runtime-control";
