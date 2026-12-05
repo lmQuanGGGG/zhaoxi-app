@@ -2,7 +2,7 @@
 import {useEffect,useMemo,useRef,useState} from "react";
 import {useZhaoXiLocale} from "@zhaoxi/i18n";
 import {getCached,setCached} from "./_lib/client-cache";
-import {IconArt,Mark,PanelHead,Segmented,SectionTitle} from "./_components/panel-kit";
+import {Badge as KitBadge,Button,CellTitle,DataTable,Drawer,FilterBar,FilterSelect,IconArt,Mark,Notice,Page,PageHeader,RefreshButton,Segmented,SectionTitle,matchesQuery,type Column} from "./_components/panel-kit";
 
 type Locale="vi-VN"|"en-US"|"zh-CN"|"zh-TW";
 type Platform="ios"|"android";
@@ -47,33 +47,46 @@ async function api<T>(url:string,init?:RequestInit):Promise<T>{
  return j.data as T;
 }
 
+const LIST = {
+  "vi-VN": { search: "Tìm mini app", filter: "Lọc", all: "Tất cả", status: "Trạng thái", audience: "Ai thấy", versions: "Phiên bản" },
+  "en-US": { search: "Search mini apps", filter: "Filter", all: "All", status: "Status", audience: "Who sees it", versions: "Versions" },
+  "zh-CN": { search: "搜索小程序", filter: "筛选", all: "全部", status: "状态", audience: "可见范围", versions: "版本" },
+  "zh-TW": { search: "搜尋小程式", filter: "篩選", all: "全部", status: "狀態", audience: "可見範圍", versions: "版本" },
+} as const;
+type Show = "all" | "enabled" | "disabled";
+
 export default function MiniAppRegistryPanel(){
- const{locale}=useZhaoXiLocale();const loc=(LOCALES.includes(locale as Locale)?locale:"en-US") as Locale;const t=copy[loc];
+ const{locale}=useZhaoXiLocale();const loc=(LOCALES.includes(locale as Locale)?locale:"en-US") as Locale;const t=copy[loc];const l=LIST[loc];
  const[apps,setApps]=useState<MiniApp[]|null>(()=>getCached<MiniApp[]>("admin_miniapps"));
- const[error,setError]=useState("");const[selected,setSelected]=useState("");
+ const[error,setError]=useState("");const[selected,setSelected]=useState("");const[uploadOpen,setUploadOpen]=useState(false);
+ const[query,setQuery]=useState("");const[show,setShow]=useState<Show>("all");const[loading,setLoading]=useState(false);
  const apply=(data:MiniApp[])=>{setApps(data);setCached("admin_miniapps",data);setError("")};
  const fail=(e:unknown)=>setError(e instanceof Error?e.message:"LOAD_FAILED");
- async function load(){try{apply(await api<MiniApp[]>("/api/admin-miniapps"))}catch(e){fail(e)}}
+ async function load(){setLoading(true);try{apply(await api<MiniApp[]>("/api/admin-miniapps"))}catch(e){fail(e)}finally{setLoading(false)}}
  useEffect(()=>{let live=true;api<MiniApp[]>("/api/admin-miniapps").then(d=>{if(live)apply(d)},e=>{if(live)fail(e)});return()=>{live=false}},[]);
  const app=apps?.find(x=>x.id===selected)||null;
- return <section style={{display:"grid",gap:14}}>
-  <PanelHead icon="gift" title={t.title} sub={t.subtitle} actions={<button type="button" onClick={()=>void load()} className="zx-admin-action zx-admin-action--quiet">↻ {t.refresh}</button>}/>
-  <UploadCard t={t} onUploaded={async(result)=>{await load();if(result.createdApp)setSelected(result.miniappId)}}/>
-  <section style={card}>
-   <SectionTitle icon="push">{t.apps}</SectionTitle>
-   {error&&<p style={{color:"#b42318",fontSize:12}}>{error}</p>}
-   <div style={{display:"grid",gap:8,marginTop:10}}>{apps&&!apps.length?<small style={{color:"#64748b"}}>{t.empty}</small>:(apps||[]).map(x=><article key={x.id} style={row}>
-    <i style={{...appIcon,background:x.tint}}>{nameOf(x,loc).slice(0,1)}</i>
-    <div style={{minWidth:0}}>
-     <div style={{display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}><b style={{fontSize:13}}>{nameOf(x,loc)}</b><Badge text={x.enabled?t.enabled:t.disabled} tone={x.enabled?"good":"bad"}/><Badge text={audienceLabel(t,x.audience)} tone="info"/></div>
-     <small style={{display:"block",color:"#64748b",marginTop:4,fontFamily:"ui-monospace,monospace"}}>{x.id}</small>
-     <div style={{display:"flex",gap:10,flexWrap:"wrap",marginTop:5}}>{PLATFORMS.map(p=><small key={p} style={{fontSize:12}}><b>{p==="ios"?"iOS":"Android"}</b> {x.live[p].stable?`${t.stable} ${x.live[p].stable}`:t.none}{x.live[p].rollout?` · ${t.rollout} ${x.live[p].rollout!.version} (${x.live[p].rollout!.percent}%)`:""}</small>)}</div>
-    </div>
-    <button onClick={()=>setSelected(x.id)} style={openBtn}>{t.open}</button>
-   </article>)}</div>
-  </section>
+ const rows=(apps||[]).filter(x=>(show==="all"||(show==="enabled")===x.enabled)&&matchesQuery(query,nameOf(x,loc),x.id));
+ const liveText=(x:MiniApp,p:Platform)=>x.live[p].stable?`${t.stable} ${x.live[p].stable}${x.live[p].rollout?` · ${t.rollout} ${x.live[p].rollout!.percent}%`:""}`:t.none;
+ const columns:Column<MiniApp>[]=[
+  {key:"name",header:t.apps,label:t.apps,primary:true,sortValue:x=>nameOf(x,loc),render:x=><span style={{display:"inline-flex",alignItems:"center",gap:10}}><i style={{...appIcon,background:x.tint}}>{nameOf(x,loc).slice(0,1)}</i><CellTitle title={nameOf(x,loc)} sub={x.subtitle[loc]||undefined}/></span>},
+  {key:"status",header:l.status,label:l.status,sortValue:x=>x.enabled?1:0,render:x=><KitBadge tone={x.enabled?"green":"red"}>{x.enabled?t.enabled:t.disabled}</KitBadge>},
+  {key:"audience",header:l.audience,label:l.audience,hideOnPhone:true,sortValue:x=>audienceLabel(t,x.audience),render:x=>audienceLabel(t,x.audience)},
+  {key:"ios",header:"iOS",label:"iOS",render:x=>liveText(x,"ios")},
+  {key:"android",header:"Android",label:"Android",render:x=>liveText(x,"android")},
+  {key:"sort",header:l.versions,label:l.versions,align:"end",sortValue:x=>x.sortOrder,render:x=>x.releases.length},
+ ];
+ return <Page>
+  <PageHeader icon="gift" title={t.title} purpose={t.subtitle} aside={<RefreshButton onClick={()=>void load()} busy={loading}/>} primary={<Button tone="primary" onClick={()=>setUploadOpen(true)}>{t.upload}</Button>}/>
+  {error&&apps&&<Notice tone="red">{error}</Notice>}
+  <FilterBar query={query} onQuery={setQuery} placeholder={l.search} count={rows.length} total={apps?.length} onClear={query||show!=="all"?()=>{setQuery("");setShow("all")}:undefined}>
+   <FilterSelect label={l.filter} value={show} onChange={setShow} options={[{value:"all",label:l.all},{value:"enabled",label:t.enabled},{value:"disabled",label:t.disabled}]}/>
+  </FilterBar>
+  <DataTable rows={rows} columns={columns} rowKey={x=>x.id} onRowClick={x=>setSelected(x.id)} selectedKey={selected||null} initialSort={{key:"sort",dir:"asc"}} loading={apps===null&&!error} error={apps===null&&Boolean(error)} onRetry={()=>void load()} emptyMessage={t.empty} emptyIcon="gift" filtered={Boolean(query)||show!=="all"} rowTone={x=>x.enabled?undefined:"muted"}/>
+  <Drawer open={uploadOpen} onClose={()=>setUploadOpen(false)} title={t.upload} subtitle={t.uploadHint}>
+   <UploadCard t={t} onUploaded={async(result)=>{await load();if(result.createdApp){setUploadOpen(false);setSelected(result.miniappId)}}}/>
+  </Drawer>
   {app&&<AppModal key={app.id} app={app} t={t} loc={loc} onClose={()=>setSelected("")} reload={load}/>}
- </section>
+ </Page>
 }
 
 function UploadCard({t,onUploaded}:{t:Copy;onUploaded:(r:UploadResult)=>Promise<void>}){
@@ -103,9 +116,7 @@ function UploadCard({t,onUploaded}:{t:Copy;onUploaded:(r:UploadResult)=>Promise<
   }catch(e){setMessage({ok:false,text:e instanceof Error?e.message:"UPLOAD_FAILED"})}finally{setBusy(false)}
  }
  const ready=(zip||files.length)&&!busy;
- return <section style={card}>
-  <SectionTitle icon="orders">{t.upload}</SectionTitle>
-  <p style={{margin:"5px 0 10px",color:"#64748b",fontSize:12}}>{t.uploadHint}</p>
+ return <section style={{display:"grid",gap:10}}>
   <div style={{display:"flex",gap:7,flexWrap:"wrap"}}>
    <button type="button" onClick={()=>folderRef.current?.click()} className={`zx-admin-tag${files.length>0?" is-on":""}`}><IconArt icon="clipboard" size={18}/>{t.pickFolder}</button>
    <button type="button" onClick={()=>zipRef.current?.click()} className={`zx-admin-tag${zip?" is-on":""}`}><IconArt icon="orders" size={18}/>{t.pickZip}</button>
@@ -134,12 +145,8 @@ function AppModal({app,t,loc,onClose,reload}:{app:MiniApp;t:Copy;loc:Locale;onCl
  }
  async function toggle(){if(app.enabled&&!window.confirm(t.confirmKill))return;await run("toggle",()=>patchApp({enabled:!app.enabled}))}
  const live=app.live[platform];
- return <div style={overlay} onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}><section style={modal}>
-  <header style={{display:"flex",justifyContent:"space-between",gap:10,alignItems:"center"}}>
-   <div style={{display:"flex",gap:10,alignItems:"center",minWidth:0}}><i style={{...appIcon,background:draft.tint}}>{(draft.title[loc]||app.id).slice(0,1)}</i><div style={{minWidth:0}}><h2 style={{margin:"0 0 3px"}}>{nameOf(app,loc)}</h2><small style={{fontFamily:"ui-monospace,monospace",color:"#64748b"}}>{app.id}</small></div></div>
-   <button onClick={onClose} style={close} aria-label={t.close}>×</button>
-  </header>
-  {error&&<p style={{margin:0,color:"#b42318",fontSize:12,wordBreak:"break-word"}}>{error}</p>}
+ return <Drawer open wide onClose={onClose} title={nameOf(app,loc)} subtitle={app.id} badge={<KitBadge tone={app.enabled?"green":"red"}>{app.enabled?t.enabled:t.disabled}</KitBadge>}>
+  {error&&<Notice tone="red">{error}</Notice>}
 
   <section style={card}>
    <SectionTitle icon="pencil">{t.info}</SectionTitle>
@@ -167,7 +174,7 @@ function AppModal({app,t,loc,onClose,reload}:{app:MiniApp;t:Copy;loc:Locale;onCl
    <small style={{display:"block",marginTop:7,fontSize:12,color:"#334155"}}>{t.live}: {live.stable?`${t.stable} ${live.stable}`:t.none}{live.rollout?` · ${t.rollout} ${live.rollout.version} → ${live.rollout.percent}%`:""}</small>
    <div style={{display:"grid",gap:8,marginTop:10}}>{!releases.length?<small style={{color:"#64748b"}}>{t.noReleases}</small>:releases.map(r=><ReleaseRow key={r.id} r={r} t={t} busy={busy} run={run} act={releaseAction}/>)}</div>
   </section>
- </section></div>
+ </Drawer>
 }
 
 function ReleaseRow({r,t,busy,run,act}:{r:Release;t:Copy;busy:string;run:(key:string,fn:()=>Promise<unknown>)=>Promise<boolean>;act:(id:string,body:Record<string,unknown>)=>Promise<unknown>}){
@@ -199,10 +206,6 @@ const row={padding:11,borderRadius:14,background:"#fff",boxShadow:"0 8px 24px rg
 const appIcon={width:38,height:38,borderRadius:12,display:"grid",placeItems:"center",color:"#fff",fontStyle:"normal",fontWeight:900,fontSize:15,flex:"0 0 auto"} as const;
 const label={display:"grid",gap:5,fontSize:12,color:"#64748b"} as const;
 const input={width:"100%",boxSizing:"border-box",border:"1px solid #dbe5df",borderRadius:10,padding:"9px 10px",background:"#fff",font:"inherit"} as const;
-const overlay={position:"fixed",inset:0,zIndex:100,background:"rgba(15,23,42,.48)",display:"grid",placeItems:"center",padding:12} as const;
-const modal={width:"min(100%,820px)",maxHeight:"92vh",overflowY:"auto",background:"#f8faf9",borderRadius:20,padding:14,display:"grid",gap:10} as const;
-const close={border:0,borderRadius:999,width:32,height:32,background:"#eef2f0",fontSize:18,cursor:"pointer"} as const;
-const openBtn={border:0,borderRadius:10,padding:"8px 10px",background:"#ecfdf5",color:"#067647",fontWeight:850,cursor:"pointer"} as const;
 const good={border:0,borderRadius:11,padding:"9px 12px",background:"#07c160",color:"#fff",fontWeight:850,cursor:"pointer"} as const;
 const soft={border:0,borderRadius:11,padding:"9px 12px",background:"#eef2f0",color:"#111827",fontWeight:800,cursor:"pointer"} as const;
 const danger={border:0,borderRadius:11,padding:"9px 12px",background:"#fff1f2",color:"#b42318",fontWeight:850,cursor:"pointer"} as const;
