@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { authIdentities, authSessions, trustedDeviceIdentities, userRoles, users } from "@/db/schema";
 import { normalizeLocale } from "@/lib/locale";
@@ -62,16 +62,67 @@ function lockKey(identity: VerifiedIdentity) {
   return identity.kind === "phone" ? `phone:${identity.phone}` : `google:${identity.claims.sub}`;
 }
 
-async function findTarget(tx: Tx, identity: VerifiedIdentity): Promise<UserRow | null> {
-  if (identity.kind === "phone") {
-    const [row] = await tx.select().from(users).where(and(
-      eq(users.phone, identity.phone),
-      isNotNull(users.phoneVerifiedAt),
-      eq(users.isGuest, false),
-      isNull(users.mergedIntoUserId),
-    )).limit(1);
-    return row ?? null;
+/** The ways a phone may have been stored before numbers were normalised to E.164. */
+export function phoneVariants(phone: string) {
+  const variants = new Set([phone]);
+  if (phone.startsWith("+84")) {
+    variants.add(`0${phone.slice(3)}`);
+    variants.add(phone.slice(1));
   }
+  return [...variants];
+}
+
+/**
+ * Accounts from before phone OTP that signed in with this phone: phone + PIN, or a
+ * partner account whose owner gave this phone. Their phone was a sign-in identifier
+ * already (PIN login matches users.phone), so an OTP to that phone proves the same
+ * person. Several matches are ambiguous and claim nothing.
+ */
+async function findLegacyPhoneAccount(tx: Tx, phone: string): Promise<UserRow | null> {
+  const rows = await tx.select().from(users).where(and(
+    inArray(users.phone, phoneVariants(phone)),
+    isNull(users.phoneVerifiedAt),
+    eq(users.isGuest, false),
+    eq(users.status, "active"),
+    isNull(users.mergedIntoUserId),
+    or(
+      isNotNull(users.pinHash),
+      sql`exists (select 1 from ${userRoles} r where r.user_id = ${users.id} and r.role = 'partner' and r.is_active)`,
+    ),
+  )).limit(2);
+  return rows.length === 1 ? rows[0] : null;
+}
+
+/** An account that only exists because phone OTP did not yet know the legacy account. */
+async function isFreshOtpAccount(tx: Tx, user: UserRow, legacy: UserRow) {
+  if (user.pinHash || user.createdAt < legacy.createdAt) return false;
+  const [partner] = await tx.select({ userId: userRoles.userId }).from(userRoles)
+    .where(and(eq(userRoles.userId, user.id), eq(userRoles.role, "partner"))).limit(1);
+  return !partner;
+}
+
+async function findPhoneTarget(tx: Tx, phone: string): Promise<UserRow | null> {
+  const [verified] = await tx.select().from(users).where(and(
+    eq(users.phone, phone),
+    isNotNull(users.phoneVerifiedAt),
+    eq(users.isGuest, false),
+    isNull(users.mergedIntoUserId),
+  )).limit(1);
+  const legacy = await findLegacyPhoneAccount(tx, phone);
+  if (!legacy) return verified ?? null;
+  if (verified) {
+    // An earlier OTP sign-in made a new, empty account beside the legacy one: fold it
+    // back so the person finds their old orders, store and settings again.
+    if (!(await isFreshOtpAccount(tx, verified, legacy))) return verified;
+    await mergeGuestInto(tx, verified.id, legacy.id);
+  }
+  const identity: VerifiedIdentity = { kind: "phone", phone };
+  await applyIdentity(tx, legacy, identity, false);
+  return { ...legacy, phone, phoneVerifiedAt: new Date() };
+}
+
+async function findTarget(tx: Tx, identity: VerifiedIdentity): Promise<UserRow | null> {
+  if (identity.kind === "phone") return findPhoneTarget(tx, identity.phone);
 
   const [linked] = await tx.select({ user: users }).from(authIdentities)
     .innerJoin(users, eq(users.id, authIdentities.userId))
@@ -217,6 +268,11 @@ export class AccountLinkingService {
       const [current] = session
         ? await tx.select().from(users).where(eq(users.id, session.userId)).limit(1)
         : [];
+
+      // Signed in to the empty account that findTarget just folded into the legacy one.
+      if (current && target && current.mergedIntoUserId === target.id) {
+        return { userId: target.id, isNewUser: false, linked: false, mergedGuest: true, guestId: current.id };
+      }
 
       if (current && !current.isGuest) {
         if (target && target.id !== current.id) {

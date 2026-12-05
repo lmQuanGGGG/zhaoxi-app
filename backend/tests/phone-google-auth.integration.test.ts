@@ -278,6 +278,51 @@ describe("ZhaoXi phone and Google sign-in", { skip: isLocal ? false : "set TEST_
     assert.equal(verified.body.data.isNewUser, true);
   });
 
+  it("signs in to the account that used this phone with a PIN before phone OTP existed", async () => {
+    const number = phone();
+    const local = `0${number.slice(3)}`;
+    const [legacy] = await sql`insert into users (nickname, phone, pin_hash, is_guest, preferred_locale) values ('Khách cũ', ${local}, 'x', false, 'vi-VN') returning id`;
+    await addRequest(legacy!.id, "Đơn từ trước khi có OTP");
+    const visitor = await guest();
+    const { verified } = await otpLogin(number, visitor.token);
+    assert.equal(verified.status, 200, JSON.stringify(verified.body));
+    assert.equal(verified.body.data.session.userId, legacy!.id);
+    assert.equal(verified.body.data.isNewUser, false);
+    const [user] = await sql`select phone, phone_verified_at from users where id = ${legacy!.id}`;
+    assert.equal(user!.phone, number, "the number is stored in E.164 from now on");
+    assert.ok(user!.phone_verified_at);
+  });
+
+  it("folds an empty account made by an earlier OTP sign-in back into the partner's old account", async () => {
+    const number = phone();
+    const [legacy] = await sql`insert into users (nickname, phone, is_guest, preferred_locale, created_at) values ('Chủ gian hàng', ${number}, false, 'vi-VN', now() - interval '30 days') returning id`;
+    await sql`insert into user_roles (user_id, role) values (${legacy!.id}, 'partner')`;
+    // What production did before this fix: the phone was unknown, so the guest became a new account.
+    const [split] = await sql`insert into users (nickname, phone, phone_verified_at, is_guest, preferred_locale) values ('Người dùng ZhaoXi', ${number}, now(), false, 'vi-VN') returning id`;
+    await sql`insert into user_roles (user_id, role) values (${split!.id}, 'customer')`;
+    await addRequest(split!.id, "Đơn đặt bằng tài khoản tách nhầm");
+    const { sessionService } = await import("@/lib/services/session-service");
+    const splitToken = (await sessionService.issue({ userId: split!.id, role: "customer" })).accessToken;
+
+    const { verified } = await otpLogin(number, splitToken, { role: "partner" });
+    assert.equal(verified.status, 200, JSON.stringify(verified.body));
+    assert.equal(verified.body.data.session.userId, legacy!.id);
+    const [folded] = await sql`select merged_into_user_id, status from users where id = ${split!.id}`;
+    assert.equal(folded!.merged_into_user_id, legacy!.id);
+    assert.equal(folded!.status, "disabled");
+    const titles = (await sql`select title from service_requests where customer_id = ${legacy!.id}`).map((row) => row.title);
+    assert.deepEqual(titles, ["Đơn đặt bằng tài khoản tách nhầm"]);
+  });
+
+  it("claims nothing when two old accounts share the number", async () => {
+    const number = phone();
+    const [a] = await sql`insert into users (nickname, phone, pin_hash, is_guest, preferred_locale) values ('A', ${number}, 'x', false, 'vi-VN') returning id`;
+    const [b] = await sql`insert into users (nickname, phone, pin_hash, is_guest, preferred_locale) values ('B', ${number}, 'x', false, 'vi-VN') returning id`;
+    const { verified } = await otpLogin(number);
+    assert.equal(verified.status, 200);
+    assert.ok(![a!.id, b!.id].includes(verified.body.data.session.userId));
+  });
+
   it("adds a phone to a signed-in account, but not one that belongs to someone else", async () => {
     const takenNumber = phone();
     await otpLogin(takenNumber);
