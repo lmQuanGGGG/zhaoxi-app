@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { publicCacheHeaders, CATALOG_TTL } from "../../_lib/edge-cache";
 
 export const dynamic = "force-dynamic";
 
@@ -14,11 +15,7 @@ export async function GET(request: NextRequest) {
     const data = await response.json();
     return Response.json(data, {
       status: response.ok ? 200 : response.status,
-      headers: {
-        "cache-control": "no-store, no-cache, must-revalidate",
-        "cdn-cache-control": "no-store",
-        "vercel-cdn-cache-control": "no-store",
-      },
+      headers: publicCacheHeaders(response.ok, CATALOG_TTL),
     });
   } catch {
     return Response.json(

@@ -1,7 +1,9 @@
-import Image from "next/image";
-import { CustomerIcon } from "./CustomerIcon";
-import { getCustomerServicePresentation } from "./customer-service-presentation";
+import { ServiceArt3D } from "@zhaoxi/ui/service-art";
 
+/**
+ * A service module's clay 3D illustration, drawn from the ZhaoXi app's own SVG art
+ * (frontend/packages/ui, generated from customer-mobile/src/ui/service-icons.tsx). Inline SVG: no image request.
+ */
 export function CustomerServiceIcon({
   serviceId,
   className,
@@ -11,22 +13,5 @@ export function CustomerServiceIcon({
   className?: string;
   size?: number;
 }) {
-  const presentation = getCustomerServicePresentation(serviceId);
-
-  if (!presentation.asset) {
-    return <CustomerIcon name={presentation.icon} />;
-  }
-
-  return (
-    <Image
-      className={className}
-      src={presentation.asset}
-      width={size}
-      height={size}
-      alt=""
-      aria-hidden="true"
-      decoding="async"
-      draggable={false}
-    />
-  );
+  return <ServiceArt3D code={serviceId} size={size} className={className} />;
 }

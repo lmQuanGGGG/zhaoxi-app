@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createZhaoXiSdk, type Organization } from "@zhaoxi/sdk";
 import {
   apiLocale,
@@ -220,19 +220,46 @@ export function clearSession() {
   window.dispatchEvent(new CustomEvent(SESSION_EVENT));
 }
 
+/**
+ * Readable companion cookie written by the auth proxy next to the httpOnly access cookie,
+ * with the same lifetime. While it exists the access token is still valid, so the app can
+ * render and fetch data immediately and revalidate the session in the background.
+ */
+export function hasFreshAccessHint() {
+  if (typeof document === "undefined") return false;
+  return document.cookie.split(";").some((part) => part.trim() === "zx_access_hint=1");
+}
+
+let sessionSnapshotRaw: string | null = null;
+let sessionSnapshot: ZhaoXiSession | null = null;
+function getSessionSnapshot() {
+  let raw: string | null = null;
+  try { raw = window.localStorage.getItem(SESSION_STORAGE_KEY); } catch {}
+  // Re-parse only when the stored value changes so the snapshot stays referentially stable.
+  if (raw !== sessionSnapshotRaw || (sessionSnapshot && sessionSnapshot.expiresAt <= Date.now())) {
+    const next = readSession();
+    // A background revalidation rewrites the same session with a later expiresAt; keep the
+    // previous object so effects that depend on the session do not refetch.
+    const sameIdentity = Boolean(next && sessionSnapshot && sessionSnapshot.expiresAt > Date.now()
+      && JSON.stringify({ ...next, expiresAt: 0 }) === JSON.stringify({ ...sessionSnapshot, expiresAt: 0 }));
+    if (!sameIdentity) sessionSnapshot = next;
+    sessionSnapshotRaw = next ? raw : null;
+  }
+  return sessionSnapshot;
+}
+function subscribeSession(onChange: () => void) {
+  window.addEventListener(SESSION_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(SESSION_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+const getServerSessionSnapshot = () => null;
+
+/** Session is available synchronously on the first client render, so effects keyed on it run once. */
 export function useZhaoXiSession() {
-  const [session, setSession] = useState<ZhaoXiSession | null>(null);
-  useEffect(() => {
-    const sync = () => setSession(readSession());
-    sync();
-    window.addEventListener(SESSION_EVENT, sync);
-    window.addEventListener("storage", sync);
-    return () => {
-      window.removeEventListener(SESSION_EVENT, sync);
-      window.removeEventListener("storage", sync);
-    };
-  }, []);
-  return session;
+  return useSyncExternalStore(subscribeSession, getSessionSnapshot, getServerSessionSnapshot);
 }
 
 function LanguageStep({ onDone }: { onDone: (locale: ZhaoXiAppLocale) => void }) {
@@ -2050,6 +2077,12 @@ export function PlatformGate({ role, children }: { role: ZhaoXiRole; children: R
         if(!cancelled)setLocale(resolvedLocale);
         let current=null;
         try{current=readSession();}catch(error){console.error("ZHAOXI_READ_SESSION_FAILED",error);clearSession();current=null;}
+        if(current?.sessionMode==="server"&&hasFreshAccessHint()){
+          // Access cookie is still valid: render now and validate the session in the background.
+          if(!cancelled){setSession(current);setReady(true);}
+          void refreshServerSession().then(validated=>{if(!validated){clearSession();if(!cancelled)setSession(null);}}).catch(error=>{console.error("ZHAOXI_REFRESH_SESSION_FAILED",error);clearSession();if(!cancelled)setSession(null);});
+          return;
+        }
         if(current?.sessionMode==="server"){try{const validated=await refreshServerSession();current=validated;if(!validated)clearSession();}catch(error){console.error("ZHAOXI_REFRESH_SESSION_FAILED",error);clearSession();current=null;}}
         if(!cancelled)setSession(current);
       }catch(error){console.error("ZHAOXI_PLATFORM_GATE_INIT_FAILED",error);if(!cancelled){setSession(null);setLocale(prev=>prev||"vi-VN");}}
@@ -2058,7 +2091,16 @@ export function PlatformGate({ role, children }: { role: ZhaoXiRole; children: R
     return()=>{cancelled=true;};
   }, []);
 
-  if (!ready) return <main style={{ ...appShellStyle, display: "grid", placeItems: "center" }}>…</main>;
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState !== "visible" || hasFreshAccessHint()) return;
+      if (readSession()?.sessionMode === "server") void refreshServerSession().catch(() => null);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
+
+  if (!ready) return <main aria-busy="true" style={{ ...appShellStyle, display: "grid", placeItems: "center" }}><img src="/brand-logo.png" alt="ZhaoXi" width={56} height={56} style={{ borderRadius: 16, objectFit: "cover", boxShadow: "0 8px 24px rgba(15,23,42,.10)" }} /></main>;
   if (!locale) return <LanguageStep onDone={setLocale} />;
   if (!session || session.role !== role) return (role==="customer" || role==="partner")?<PhoneEntryStep role={role} locale={locale} onDone={finishGuestEntry}/>:<LoginStep role={role} locale={locale} onDone={finishGuestEntry} />;
   return <>{children}</>;
