@@ -75,6 +75,9 @@ export async function GET(request: Request) {
       if (organizationId) filters.push(eq(serviceRequests.assignedOrganizationId, organizationId));
       const allowed: ReadonlySet<string> = new Set(["new","reviewing","assigned","accepted","in_progress","waiting_customer","completed","cancelled","rejected"]);
       if (status && allowed.has(status)) filters.push(eq(serviceRequests.status, status as "new" | "reviewing" | "assigned" | "accepted" | "in_progress" | "waiting_customer" | "completed" | "cancelled" | "rejected"));
+      // One service module (food, car-rental, visa, ...), e.g. the admin page of that service.
+      const moduleCode = url.searchParams.get("module")?.trim();
+      if (moduleCode && /^[a-z0-9-]{1,40}$/.test(moduleCode)) filters.push(eq(modules.code, moduleCode));
     } else if (session.role !== "customer" && session.role !== "admin") {
       return errorResponse("Request access denied.", 403);
     } else if (!filters.length || (session.role === "customer" && !mine && !codes.length)) {

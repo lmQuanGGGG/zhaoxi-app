@@ -1,4 +1,4 @@
-"use client";import{useEffect,useMemo,useState}from"react";import{useZhaoXiLocale}from"@zhaoxi/i18n";
+"use client";import{adminCopy}from"./_lib/admin-copy";import{ErrorState,SkeletonRows}from"./_components/ui";import{useEffect,useMemo,useState}from"react";import{useZhaoXiLocale}from"@zhaoxi/i18n";
 const T:any={
 "vi-VN":{title:"Operations Command Center",sub:"Toàn cảnh backlog, workload, SLA và điểm nghẽn vận hành ZhaoXi",backlog:"Backlog",overdue:"Quá hạn",due2:"Đến hạn ≤2h",due24:"Đến hạn ≤24h",unassigned:"Chưa phân công",recovery:"Recovery Critical",overloaded:"Agent quá tải",forecast:"SLA Forecast",workload:"Workload Planning",bottleneck:"Bottlenecks",queue:"Unified Work Queue",capacity:"Capacity/ngày",load:"Tải",active:"Đang xử lý",save:"Lưu",all:"Tất cả",healthy:"Ổn định",policy:"Dashboard quản trị và dự báo; không tự phân công, không tự thay đổi workflow và không có quyền tài chính."},
 "zh-CN":{title:"运营指挥中心",sub:"统一查看 ZhaoXi 积压、工作量、SLA 与运营瓶颈",backlog:"待办总量",overdue:"已逾期",due2:"≤2小时到期",due24:"≤24小时到期",unassigned:"未分配",recovery:"关键恢复案例",overloaded:"超负荷人员",forecast:"SLA 预测",workload:"工作量规划",bottleneck:"运营瓶颈",queue:"统一工作队列",capacity:"每日容量",load:"负载",active:"处理中",save:"保存",all:"全部",healthy:"正常",policy:"仅用于管理与预测；不会自动分配、自动改变业务流程或执行财务操作。"},
@@ -7,15 +7,15 @@ const T:any={
 };
 const kinds:any={support:"💬 Support",customer_task:"✅ Customer Task",service_recovery:"🛟 Service Recovery",housing:"🏠 Housing",travel:"✈️ Travel"};
 export default function OperationsCommandCenter(){
- const{locale}=useZhaoXiLocale(),t=T[locale]||T["en-US"],[data,setData]=useState<any>(null),[kind,setKind]=useState(""),[risk,setRisk]=useState("");
- async function load(){const r=await fetch("/api/admin-operations-command-center",{cache:"no-store"}),j=await r.json();if(j?.ok)setData(j.data)}
+ const{locale}=useZhaoXiLocale(),t=T[locale]||T["en-US"],[data,setData]=useState<any>(null),[loadError,setLoadError]=useState(false),ui=adminCopy(locale),[kind,setKind]=useState(""),[risk,setRisk]=useState("");
+ async function load(){try{const r=await fetch("/api/admin-operations-command-center",{cache:"no-store"}),j=await r.json().catch(()=>null);if(j?.ok){setData(j.data);setLoadError(false)}else setLoadError(true)}catch{setLoadError(true)}}
  useEffect(()=>{void load()},[]);
  const items=useMemo(()=>((data?.items||[])as any[]).filter(x=>(!kind||x.kind===kind)&&(!risk||x.risk===risk)),[data,kind,risk]);
  async function cap(a:any,v:number){await fetch(`/api/admin-operations-command-center/agents/${a.id}/capacity`,{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({dailyCapacity:v,warningLoadPercent:a.warningLoadPercent,criticalLoadPercent:a.criticalLoadPercent,isAvailable:a.isAvailable})});await load()}
- if(!data)return <section className="zx-native-workspace" style={box}><b>🧭 {t.title}</b><p>Loading…</p></section>;
+ if(!data)return <section className="zx-admin-card"><b>🧭 {t.title}</b>{loadError?<ErrorState message={ui.loadError} retryLabel={ui.retry} onRetry={()=>void load()}/>:<SkeletonRows rows={4}/>}</section>;
  const s=data.summary||{},f=data.forecast||{};
  return <section style={{display:"grid",gap:10}}>
-  <header style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:16}}><div><h1 style={{margin:"0 0 3px"}}>🧭 {t.title}</h1><small style={{color:"#64748b"}}>{t.sub}</small><small style={{display:"block",color:"#64748b",marginTop:3}}>{t.policy}</small></div><a href="/onboarding" style={{display:"inline-flex",alignItems:"center",whiteSpace:"nowrap",padding:"10px 14px",borderRadius:10,background:"#087f5b",color:"#fff",fontWeight:700,textDecoration:"none"}}>Duyệt Partner</a></header>
+  <header style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:16}}><div><h1 style={{margin:"0 0 3px"}}>🧭 {t.title}</h1><small style={{color:"#64748b"}}>{t.sub}</small><small style={{display:"block",color:"#64748b",marginTop:3}}>{t.policy}</small></div><a href="/onboarding" style={{display:"inline-flex",alignItems:"center",whiteSpace:"nowrap",padding:"10px 14px",borderRadius:10,background:"#087f5b",color:"#fff",fontWeight:700,textDecoration:"none"}}>{ui.reviewPartners}</a></header>
   <div style={metrics}><M l={t.backlog} v={s.totalBacklog}/><M l={t.overdue} v={s.overdue}/><M l={t.due2} v={s.due2h}/><M l={t.due24} v={s.due24h}/><M l={t.unassigned} v={s.unassigned}/><M l={t.recovery} v={s.criticalRecovery}/><M l={t.overloaded} v={s.overloadedAgents}/></div>
   <div style={three}>
    <section style={box}><b>⏱ {t.forecast}</b><div style={forecast}><M l="2h" v={f.next2Hours}/><M l="24h" v={f.next24Hours}/><M l="72h" v={f.next72Hours}/><M l={t.overdue} v={f.alreadyOverdue}/></div><strong style={{display:"block",marginTop:7}}>Risk: {f.forecastRisk}</strong></section>
