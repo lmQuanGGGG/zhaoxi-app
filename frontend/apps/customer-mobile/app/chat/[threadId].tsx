@@ -31,6 +31,8 @@ export default function ChatScreen() {
   const params = useLocalSearchParams<{ threadId: string }>();
   const threadId = decodeURIComponent(params.threadId || "");
   const isOrder = threadId.startsWith("order:");
+  // Order chats and ZhaoXi support chats take photos (the backend has no photo store for request inquiries).
+  const takesPhotos = isOrder || threadId.startsWith("support:");
   const { t, locale } = useI18n();
   const insets = useSafeAreaInsets();
   const client = useQueryClient();
@@ -48,8 +50,8 @@ export default function ChatScreen() {
   const thread = useQuery({ queryKey: keys.thread(threadId), queryFn: () => getThread(threadId), refetchInterval: isOrder ? 4_000 : 6_000 });
 
   useEffect(() => {
-    if (isOrder) void loadPhotoModules().then((m) => setPhotosReady(Boolean(m)));
-  }, [isOrder]);
+    if (takesPhotos) void loadPhotoModules().then((m) => setPhotosReady(Boolean(m)));
+  }, [takesPhotos]);
 
   const loaded = Boolean(thread.data);
   const incoming = useMemo(() => (thread.data?.messages || []).filter((m) => !mine(m)).length, [thread.data?.messages]);
@@ -135,7 +137,7 @@ export default function ChatScreen() {
   const [threadKind, threadRef] = threadId.split(":");
   const requestId = info?.requestId || (["housing", "travel", "payment"].includes(threadKind) ? threadRef : undefined);
   const canSend = info?.canSend !== false;
-  const canAttach = isOrder && photosReady && drafts.length < MAX_CHAT_PHOTOS;
+  const canAttach = takesPhotos && photosReady && drafts.length < MAX_CHAT_PHOTOS;
   // "Seen" sits under the newest own message the store has read.
   const readAt = info?.counterpartReadAt ? new Date(info.counterpartReadAt).getTime() : 0;
   const seenId = readAt ? rows.filter((m) => mine(m) && !m.pending && time(m) <= readAt).at(-1)?.id : undefined;
