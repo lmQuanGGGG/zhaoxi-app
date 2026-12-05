@@ -6,6 +6,11 @@ const backend=()=>((process.env.ZHAOXI_BACKEND_URL||process.env.NEXT_PUBLIC_ZHAO
 const ACCESS_COOKIE = "zx_access_v2";
 const REFRESH_COOKIE = "zx_refresh_v2";
 const TRUSTED_COOKIE = "zx_trusted_device_v1";
+// Readable companion of the httpOnly access cookie with the same lifetime. The client
+// uses it to render immediately when the access token is still valid instead of
+// blocking the whole app on a session round trip.
+const ACCESS_HINT_COOKIE = "zx_access_hint";
+const ACCESS_MAX_AGE = 15 * 60;
 
 function cookieOptions(maxAge: number) {
   return {
@@ -40,7 +45,7 @@ async function responsePayload(response: Response) {
   }
 }
 
-async function upstream(path: string, method: string, body?: unknown, access?: string) {
+async function upstream(path: string, method: string, body?: unknown, access?: string, extra?: Record<string, string>) {
   const primaryUrl = backend();
   try {
     return await fetch(`${primaryUrl}/api/auth/${path}`, {
@@ -48,6 +53,7 @@ async function upstream(path: string, method: string, body?: unknown, access?: s
       headers: {
         ...(body !== undefined ? { "content-type": "application/json" } : {}),
         ...(access ? { authorization: `Bearer ${access}` } : {}),
+        ...(extra || {}),
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
       cache: "no-store",
@@ -61,6 +67,7 @@ async function upstream(path: string, method: string, body?: unknown, access?: s
           headers: {
             ...(body !== undefined ? { "content-type": "application/json" } : {}),
             ...(access ? { authorization: `Bearer ${access}` } : {}),
+        ...(extra || {}),
           },
           body: body !== undefined ? JSON.stringify(body) : undefined,
           cache: "no-store",
@@ -72,14 +79,26 @@ async function upstream(path: string, method: string, body?: unknown, access?: s
   }
 }
 
+/**
+ * The backend limits OTP sends per client IP. Requests reach it from this server, so pass
+ * the browser's IP along; the backend only believes it with the shared secret.
+ */
+function clientHeaders(request: NextRequest): Record<string, string> {
+  const secret = (process.env.AUTH_PROXY_SHARED_SECRET || "").trim();
+  const ip = (request.headers.get("x-forwarded-for") || "").split(",")[0]?.trim() || request.headers.get("x-real-ip") || "";
+  return secret && ip ? { "x-zhaoxi-proxy-secret": secret, "x-zhaoxi-client-ip": ip.slice(0, 64) } : {};
+}
+
 function clearAuthCookies(response: NextResponse) {
   response.cookies.set(ACCESS_COOKIE, "", cookieOptions(0));
   response.cookies.set(REFRESH_COOKIE, "", cookieOptions(0));
+  response.cookies.set(ACCESS_HINT_COOKIE, "", { ...cookieOptions(0), httpOnly: false });
 }
 
 function setAuthCookies(response: NextResponse, data: any) {
   if (data?.accessToken) {
-    response.cookies.set(ACCESS_COOKIE, String(data.accessToken), cookieOptions(15 * 60));
+    response.cookies.set(ACCESS_COOKIE, String(data.accessToken), cookieOptions(ACCESS_MAX_AGE));
+    response.cookies.set(ACCESS_HINT_COOKIE, "1", { ...cookieOptions(ACCESS_MAX_AGE - 60), httpOnly: false });
   }
   if (data?.refreshToken) {
     const expires = Date.parse(String(data?.session?.refreshExpiresAt || ""));
@@ -135,6 +154,12 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
 
   const method = request.method;
   let access = request.cookies.get(ACCESS_COOKIE)?.value || "";
+  const sessionRead = method === "GET" && (path === "session/me" || path === "session/devices");
+  // The access cookie expired but the refresh cookie is still present: refresh first
+  // instead of sending a request that is certain to return 401 and then refreshing.
+  const preRefreshAttempted = !access && sessionRead;
+  const preRefreshed = preRefreshAttempted ? await refreshWithCookie(request) : null;
+  if (preRefreshed?.accessToken) access = String(preRefreshed.accessToken);
   let body = method === "POST" ? await jsonBody(request) : undefined;
   if (path === "session/refresh" || path === "session/logout") {
     body = { ...((body as any) || {}), refreshToken: request.cookies.get(REFRESH_COOKIE)?.value || "" };
@@ -146,7 +171,7 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
   let r: Response;
   let payload: any;
   try {
-    r = await upstream(path, method, body, access);
+    r = await upstream(path, method, body, access, clientHeaders(request));
     payload = await responsePayload(r);
   } catch (err) {
     return NextResponse.json(
@@ -163,14 +188,14 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
 
   if (
     r.status === 401 &&
-    ((method === "GET" && (path === "session/me" || path === "session/devices")) ||
-      path.startsWith("identity/otp/"))
+    !preRefreshAttempted &&
+    (sessionRead || path.startsWith("identity/otp/") || path === "identity/google")
   ) {
     const refreshed = await refreshWithCookie(request);
     if (refreshed) {
       access = String(refreshed.accessToken || "");
       try {
-        r = await upstream(path, method, method === "POST" ? body : undefined, access);
+        r = await upstream(path, method, method === "POST" ? body : undefined, access, clientHeaders(request));
         payload = await responsePayload(r);
       } catch (err) {
         return NextResponse.json(
@@ -190,9 +215,18 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
         headers: { "cache-control": "no-store" },
       });
       setAuthCookies(response, refreshed);
-      if (path === "identity/otp/verify" && payload?.ok) {
+      if ((path === "identity/otp/verify" || path === "identity/google") && payload?.ok) {
         const verified = NextResponse.json(
-          { ok: true, data: payload.data.session },
+          {
+            ok: true,
+            data: {
+              ...payload.data.session,
+              needsProfileCompletion: payload.data.needsProfileCompletion,
+              isNewUser: payload.data.isNewUser,
+              mergedGuest: payload.data.mergedGuest,
+              linked: payload.data.linked,
+            },
+          },
           { status: r.status, headers: { "cache-control": "no-store" } }
         );
         setAuthCookies(verified, payload.data);
@@ -217,6 +251,7 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
     path === "admin/card" ||
     path === "session/refresh" ||
     path === "identity/otp/verify" ||
+    path === "identity/google" ||
     path === "identity/pin/login" ||
     path === "identity/account/login"
   ) {
@@ -228,6 +263,8 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
               ...payload.data.session,
               needsProfileCompletion: payload.data.needsProfileCompletion,
               isNewUser: payload.data.isNewUser,
+              mergedGuest: payload.data.mergedGuest,
+              linked: payload.data.linked,
             },
           }
         : payload,
@@ -245,6 +282,7 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
   }
 
   const response = NextResponse.json(payload, { status, headers: { "cache-control": "no-store" } });
+  if (preRefreshed) setAuthCookies(response, preRefreshed);
   if (path === "session/logout" || path === "session/logout-all") clearAuthCookies(response);
   return response;
 }

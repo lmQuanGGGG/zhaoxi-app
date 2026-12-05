@@ -20,11 +20,14 @@ export default function CustomerLocationBar({
   compact = false,
   inline = false,
   banner = false,
+  pill = false,
   className = "",
 }: {
   compact?: boolean;
   inline?: boolean;
   banner?: boolean;
+  /** The app's glass location pill on the home hero: one button that opens the picker. */
+  pill?: boolean;
   className?: string;
 }) {
   const { locale } = useZhaoXiAppLocale();
@@ -106,6 +109,23 @@ export default function CustomerLocationBar({
         ? styles.locationBarCompact
         : styles.locationBar;
 
+  const modal = manualOpen && typeof document !== "undefined" && createPortal(<div className={styles.locationModalBackdrop} role="presentation" onMouseDown={() => setManualOpen(false)}><section className={styles.locationModal} role="dialog" aria-modal="true" aria-label={t.manual} onMouseDown={(event) => event.stopPropagation()}>
+        <LocationPicker locale={locale} address={manualQuery} point={manualPoint} onAddress={setManualQuery} onPoint={setManualPoint}/>
+        <div className={styles.locationModalActions}><button type="button" onClick={() => setManualOpen(false)}>{t.cancel}</button><button type="button" onClick={applyManualLocation} disabled={!manualPoint}>{t.apply}</button></div>
+      </section></div>, document.body);
+
+  if (pill) {
+    return (
+      <>
+        <button type="button" className={`${styles.heroLocation} ${className}`} onClick={openManualLocation} aria-label={t.manual}>
+          <CustomerIcon name="location" />
+          <span>{busy ? t.using : manualLabel || context?.addressText || t.manual}</span>
+        </button>
+        {modal}
+      </>
+    );
+  }
+
   return (
     <section className={`${containerClass} ${className}`}>
       <div>
@@ -117,10 +137,7 @@ export default function CustomerLocationBar({
       </button>
       <button type="button" className={styles.locationChooseButton} onClick={openManualLocation}>{t.manual}</button>
       {error && <em>{error}</em>}
-      {manualOpen && typeof document !== "undefined" && createPortal(<div className={styles.locationModalBackdrop} role="presentation" onMouseDown={() => setManualOpen(false)}><section className={styles.locationModal} role="dialog" aria-modal="true" aria-label={t.manual} onMouseDown={(event) => event.stopPropagation()}>
-        <LocationPicker locale={locale} address={manualQuery} point={manualPoint} onAddress={setManualQuery} onPoint={setManualPoint}/>
-        <div className={styles.locationModalActions}><button type="button" onClick={() => setManualOpen(false)}>{t.cancel}</button><button type="button" onClick={applyManualLocation} disabled={!manualPoint}>{t.apply}</button></div>
-      </section></div>, document.body)}
+      {modal}
     </section>
   );
 }

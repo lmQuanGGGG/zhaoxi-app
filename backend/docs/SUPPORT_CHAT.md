@@ -12,7 +12,7 @@ Nếu khách chờ quá **15 phút** (cấu hình được) mà chưa ai trả l
 | | `lib/services/support-chat-rules.ts` | Hàm thuần: số Zalo, thời gian chờ, lượt chờ, nội dung 5 ngôn ngữ |
 | | `lib/services/support-admin-push-service.ts` | Web push cho nhân viên (trình duyệt) |
 | | `lib/services/customer-mobile-push-service.ts` | Push Expo cho khách (kèm badge) |
-| | `migrations/0017_support_chat.sql` | Cột/bảng mới + đăng ký mini app `zhaoxi.support` |
+| | `migrations/0020_support_chat.sql` | Cột/bảng mới + đăng ký mini app `zhaoxi.support` |
 | Mini app | `frontend/apps/miniapp_zhaoxi_support` | Giao diện khách: chủ đề, gắn đơn, chữ + ảnh, lịch sử, trạng thái |
 | App khách | `frontend/apps/customer-mobile` | "Liên hệ ZhaoXi hỗ trợ", tab Tin nhắn và push mở mini app; badge icon app |
 | Web admin | `frontend/apps/admin/app/SupportChatDesk.tsx` | Hộp thư (trang Hỗ trợ và `/support-chat`), cấu hình Zalo, thông báo |
@@ -111,7 +111,7 @@ Admin (role `admin`; web admin proxy `/api/support-chat/*` → `/api/admin-suppo
    ```bash
    cd backend
    DATABASE_URL=<postgres> npm run db:apply:support-chat
-   DATABASE_URL=<postgres> node scripts/migrate-0017-support-chat.mjs --check   # kiểm tra
+   DATABASE_URL=<postgres> node scripts/migrate-0020-support-chat.mjs --check   # kiểm tra
    ```
 2. Đặt env backend: `CRON_SECRET`, `ZHAOXI_WEB_PUSH_PUBLIC_KEY`, `ZHAOXI_WEB_PUSH_PRIVATE_KEY` (nếu chưa có).
 3. Deploy backend, rồi web admin.

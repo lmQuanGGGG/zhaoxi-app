@@ -6,6 +6,11 @@ const backend=()=>((process.env.ZHAOXI_BACKEND_URL||process.env.NEXT_PUBLIC_ZHAO
 const ACCESS_COOKIE = "zx_access_v2";
 const REFRESH_COOKIE = "zx_refresh_v2";
 const TRUSTED_COOKIE = "zx_trusted_device_v1";
+// Readable companion of the httpOnly access cookie with the same lifetime. The client
+// uses it to render immediately when the access token is still valid instead of
+// blocking the whole app on a session round trip.
+const ACCESS_HINT_COOKIE = "zx_access_hint";
+const ACCESS_MAX_AGE = 15 * 60;
 
 function cookieOptions(maxAge: number) {
   return {
@@ -75,11 +80,13 @@ async function upstream(path: string, method: string, body?: unknown, access?: s
 function clearAuthCookies(response: NextResponse) {
   response.cookies.set(ACCESS_COOKIE, "", cookieOptions(0));
   response.cookies.set(REFRESH_COOKIE, "", cookieOptions(0));
+  response.cookies.set(ACCESS_HINT_COOKIE, "", { ...cookieOptions(0), httpOnly: false });
 }
 
 function setAuthCookies(response: NextResponse, data: any) {
   if (data?.accessToken) {
-    response.cookies.set(ACCESS_COOKIE, String(data.accessToken), cookieOptions(15 * 60));
+    response.cookies.set(ACCESS_COOKIE, String(data.accessToken), cookieOptions(ACCESS_MAX_AGE));
+    response.cookies.set(ACCESS_HINT_COOKIE, "1", { ...cookieOptions(ACCESS_MAX_AGE - 60), httpOnly: false });
   }
   if (data?.refreshToken) {
     const expires = Date.parse(String(data?.session?.refreshExpiresAt || ""));
@@ -134,6 +141,12 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
 
   const method = request.method;
   let access = request.cookies.get(ACCESS_COOKIE)?.value || "";
+  const sessionRead = method === "GET" && (path === "session/me" || path === "session/devices");
+  // The access cookie expired but the refresh cookie is still present: refresh first
+  // instead of sending a request that is certain to return 401 and then refreshing.
+  const preRefreshAttempted = !access && sessionRead;
+  const preRefreshed = preRefreshAttempted ? await refreshWithCookie(request) : null;
+  if (preRefreshed?.accessToken) access = String(preRefreshed.accessToken);
   let body = method === "POST" ? await jsonBody(request) : undefined;
   if (path === "session/refresh" || path === "session/logout") {
     body = { ...((body as any) || {}), refreshToken: request.cookies.get(REFRESH_COOKIE)?.value || "" };
@@ -160,7 +173,7 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
     );
   }
 
-  if (r.status === 401 && method === "GET" && (path === "session/me" || path === "session/devices")) {
+  if (r.status === 401 && !preRefreshAttempted && sessionRead) {
     const refreshed = await refreshWithCookie(request);
     if (refreshed) {
       access = String(refreshed.accessToken || "");
@@ -213,6 +226,7 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
   }
 
   const response = NextResponse.json(payload, { status, headers: { "cache-control": "no-store" } });
+  if (preRefreshed) setAuthCookies(response, preRefreshed);
   if (path === "session/logout" || path === "session/logout-all") clearAuthCookies(response);
   return response;
 }

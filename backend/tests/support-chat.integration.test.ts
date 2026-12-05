@@ -1,7 +1,7 @@
 // End-to-end check of the "Hỗ trợ ZhaoXi" support chat: the customer opens a chat from the mini app
 // (topic, linked order, photo), staff see it in the admin inbox, reply, assign, close and reopen, and
 // the Zalo fallback goes out once per waiting turn after the configured wait.
-// Runs only against a throwaway local Postgres with migration 0017 applied:
+// Runs only against a throwaway local Postgres with migration 0020 applied:
 // TEST_DATABASE_URL=postgres://...@localhost:PORT/db
 import assert from "node:assert/strict";
 import { after as afterAll, before, describe, it } from "node:test";

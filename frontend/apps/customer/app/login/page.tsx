@@ -1,27 +1,49 @@
 "use client";
 
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { IdentityUpgradeSheet, useZhaoXiSession } from "@zhaoxi/auth";
 import { useZhaoXiAppLocale } from "@zhaoxi/i18n";
 
 const copy = {
-  "zh-CN": { title: "赵喜账户", eyebrow: "身份验证", loading: "正在加载…" },
-  "zh-TW": { title: "趙喜帳戶", eyebrow: "身分驗證", loading: "正在載入…" },
-  "vi-VN": { title: "Tài khoản ZhaoXi", eyebrow: "Xác thực danh tính", loading: "Đang tải…" },
-  "en-US": { title: "ZhaoXi account", eyebrow: "Verify your identity", loading: "Loading…" },
-  "ko-KR": { title: "ZhaoXi 계정", eyebrow: "본인 인증", loading: "불러오는 중…" },
+  "zh-CN": { loading: "正在加载…" },
+  "zh-TW": { loading: "正在載入…" },
+  "vi-VN": { loading: "Đang tải…" },
+  "en-US": { loading: "Loading…" },
+  "ko-KR": { loading: "불러오는 중…" },
 } as const;
 
+/**
+ * Sign in / sign up for the customer web: Google, phone number + SMS code, or the
+ * existing username/password. Pages send guests here with ?redirect=<path>; after
+ * signing in they go back there with the orders they placed as a guest.
+ */
 function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { locale } = useZhaoXiAppLocale();
+  const session = useZhaoXiSession();
   const redirect = searchParams.get("redirect") || "/";
+  // Same-site paths only: no "//host" or scheme.
+  const targetUrl = /^\/(?![\/\\])/.test(redirect) ? redirect : "/";
+  // Only someone already signed in when the page opens is sent straight on; a sign-in made here
+  // finishes through onVerified, after the sheet asks a new account for its name.
+  const firstSession = useRef<"unknown" | "guest" | "signed-in">("unknown");
+  useEffect(() => {
+    if (!session || firstSession.current !== "unknown") return;
+    firstSession.current = session.authMethod !== "guest" ? "signed-in" : "guest";
+    if (firstSession.current === "signed-in") router.replace(targetUrl);
+  }, [session, router, targetUrl]);
 
-  const targetUrl = redirect.startsWith("/") ? redirect : "/";
-
-  useEffect(() => { router.replace(targetUrl); }, [router, targetUrl]);
-  return <div style={{ padding: 40, textAlign: "center", color: "#64748B" }}>{copy[locale].loading}</div>;
+  return (
+    <main style={{ minHeight: "100dvh", display: "grid", placeItems: "center", padding: "24px 16px", background: "linear-gradient(180deg,#ECFDF5 0%,#F6FAF7 45%,#F8FAFC 100%)" }}>
+      <IdentityUpgradeSheet
+        role="customer"
+        inline
+        onClose={() => router.replace(targetUrl)}
+        onVerified={() => router.replace(targetUrl)}
+      />
+    </main>
+  );
 }
 
 export default function LoginPage() {

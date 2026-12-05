@@ -1,9 +1,10 @@
 import fs from "node:fs";
 
-const otp = fs.readFileSync(
-  "lib/services/otp-identity-service.ts",
-  "utf8",
-);
+// Since the phone sign-in release the providers live in sms-otp-providers.ts and the
+// challenges in Postgres (auth_otp_challenges); the checks follow the same guarantees there.
+const otp =
+  fs.readFileSync("lib/services/otp-identity-service.ts", "utf8") +
+  fs.readFileSync("lib/services/sms-otp-providers.ts", "utf8");
 
 const capabilities = fs.readFileSync(
   "app/api/auth/identity/capabilities/route.ts",
@@ -13,7 +14,7 @@ const capabilities = fs.readFileSync(
 const checks = [
   [
     otp.includes(
-      'process.env.AUTH_SMS_OTP_PROVIDER?.trim().toLowerCase()',
+      'env("AUTH_SMS_OTP_PROVIDER").toLowerCase()',
     ),
     "explicit SMS provider selection",
   ],
@@ -42,16 +43,16 @@ const checks = [
   ],
   [
     otp.includes(
-      "localOtpChallenges.delete(challengeId)",
+      "isNull(authOtpChallenges.consumedAt)",
     ),
     "single-use OTP challenge",
   ],
   [
-    otp.includes("challenge.attempts > 6"),
+    otp.includes("authOtpChallenges.maxAttempts"),
     "OTP attempt limit",
   ],
   [
-    otp.includes("genericProviderConfig"),
+    otp.includes("genericConfig") && otp.includes("OTP_ADAPTER_CONTRACT"),
     "Sprint H generic provider compatibility",
   ],
   [

@@ -124,5 +124,7 @@ export type{ZhaoXiDevice}from"./mobile-workspace";
 
 export type{NativeViewState}from"./mobile-workspace";
 
-export { Art3D, ServiceArt3D } from "./art3d";
-export type { Art3DKind, ServiceArtCode } from "./art3d";
+export { Art3D, MenuArt3D, StatusArt3D, ServiceArt3D, ServiceTile3D, servicePalette, orderStatusArt } from "./art3d";
+export type { Art3DKind, MenuArtKind, StatusArtKind, ServiceArtCode } from "./art3d";
+export { ZxIcon, ZxCartIcon } from "./zx-icon";
+export type { ZxIconName } from "./zx-icon";
