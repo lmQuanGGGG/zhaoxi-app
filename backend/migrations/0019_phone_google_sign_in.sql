@@ -12,7 +12,7 @@
 --
 -- Backfill: phones verified through the Unimatrix registration OTP (phone_otp_registrations)
 -- are marked verified. No other row is changed.
--- Additive and idempotent. Apply with scripts/migrate-0017-phone-google-sign-in.mjs
+-- Additive and idempotent. Apply with scripts/migrate-0019-phone-google-sign-in.mjs
 -- (--check reports only) before deploying the backend that reads these columns.
 -- (0015 was never used: there is no file with that number.)
 

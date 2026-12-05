@@ -114,7 +114,7 @@ web/iOS/Android), `exp`. **Không cần client secret.**
 
 ### Migration
 
-`migrations/0017_phone_google_sign_in.sql` (chỉ thêm, chạy lại được): thêm `users.phone_verified_at`,
+`migrations/0019_phone_google_sign_in.sql` (chỉ thêm, chạy lại được): thêm `users.phone_verified_at`,
 `users.email_verified_at`, `users.merged_into_user_id`, bảng `auth_identities`, `auth_otp_challenges`,
 chỉ mục duy nhất cho SĐT đã xác minh; điền `phone_verified_at` từ `phone_otp_registrations.verified_at`.
 

@@ -1,5 +1,5 @@
-// Applies migrations/0017_phone_google_sign_in.sql in one transaction.
-// Idempotent. `node scripts/migrate-0017-phone-google-sign-in.mjs --check` only reports state.
+// Applies migrations/0019_phone_google_sign_in.sql in one transaction.
+// Idempotent. `node scripts/migrate-0019-phone-google-sign-in.mjs --check` only reports state.
 import { readFileSync } from "node:fs";
 import dotenv from "dotenv";
 import postgres from "postgres";
@@ -29,7 +29,7 @@ async function state() {
 try {
   console.log("before:", await state());
   if (!checkOnly) {
-    const ddl = readFileSync(new URL("../migrations/0017_phone_google_sign_in.sql", import.meta.url), "utf8");
+    const ddl = readFileSync(new URL("../migrations/0019_phone_google_sign_in.sql", import.meta.url), "utf8");
     await sql.begin(async (tx) => { await tx.unsafe(ddl); });
     console.log("after:", await state());
     console.log("Phone and Google sign-in migration applied.");

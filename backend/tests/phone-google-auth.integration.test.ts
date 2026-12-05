@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- route answers are read as loose JSON */
 // Phone (SMS OTP) and Google sign-in against a throwaway local Postgres:
 //   TEST_DATABASE_URL=postgres://postgres@localhost:55432/zhaoxi_test npm run test:auth
-// The database needs the current schema (drizzle-kit push, or migration 0017 on top).
+// The database needs the current schema (drizzle-kit push, or migration 0019 on top).
 // No SMS is sent and Google is never called: OTP runs in test mode or against mocked
 // providers, and Google ID tokens are signed with a key made by this test.
 import assert from "node:assert/strict";
