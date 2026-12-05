@@ -182,9 +182,11 @@ function joinPartners(s: Sources): Partner[] {
   for (const x of s.badges.partners ?? []) get(x.organization).badges = x.activeBadges ?? [];
   return [...map.values()];
 }
-const riskOf = (p: Partner) => p.quality?.risk.riskLevel ?? p.trust?.riskLevel ?? "low";
+/** No quality or trust data yet means no risk reading, not "low". */
+const riskOf = (p: Partner): string | null => p.quality?.risk.riskLevel ?? p.trust?.riskLevel ?? null;
+const RISK_ORDER = ["low", "watch", "elevated", "high", "critical"];
 const openCases = (p: Partner) => p.cases.filter((c) => !CLOSED_CASE.has(c.case.status)).length;
-const needsReview = (p: Partner) => p.trust?.tier === "restricted_review" || HIGH_RISK.has(riskOf(p)) || (p.quality?.risk.flags ?? []).some((f) => f.severity === "critical");
+const needsReview = (p: Partner) => p.trust?.tier === "restricted_review" || HIGH_RISK.has(riskOf(p) ?? "") || (p.quality?.risk.flags ?? []).some((f) => f.severity === "critical");
 
 export default function PartnerTrustScreen() {
   const { locale } = useZhaoXiLocale();
@@ -194,12 +196,12 @@ export default function PartnerTrustScreen() {
   const [filter, setFilter] = useState<Filter>("all");
   const [selected, setSelected] = useState<string | null>(null);
   const partners = useMemo(() => (data.data ? joinPartners(data.data) : []), [data.data]);
-  const counts = useMemo(() => ({ review: partners.filter(needsReview).length, risk: partners.filter((p) => HIGH_RISK.has(riskOf(p))).length, cases: partners.reduce((n, p) => n + openCases(p), 0) }), [partners]);
+  const counts = useMemo(() => ({ review: partners.filter(needsReview).length, risk: partners.filter((p) => HIGH_RISK.has(riskOf(p) ?? "")).length, cases: partners.reduce((n, p) => n + openCases(p), 0) }), [partners]);
   const toggle = (f: Filter) => setFilter((cur) => (cur === f ? "all" : f));
   const rows = useMemo(
     () => partners.filter((p) => {
       if (filter === "review" && !needsReview(p)) return false;
-      if (filter === "risk" && !HIGH_RISK.has(riskOf(p))) return false;
+      if (filter === "risk" && !HIGH_RISK.has(riskOf(p) ?? "")) return false;
       if (filter === "cases" && openCases(p) === 0) return false;
       return matchesQuery(query, p.name);
     }),
@@ -210,7 +212,7 @@ export default function PartnerTrustScreen() {
     { key: "name", header: t.partner, label: t.partner, primary: true, sortValue: (p) => p.name, render: (p) => <CellTitle title={p.name} sub={p.badges.length ? p.badges.map((b) => t.badge[b.type] ?? b.type).join(" · ") : undefined} /> },
     { key: "trust", header: t.trust, label: t.trust, align: "end", sortValue: (p) => p.trust?.trustScore ?? null, render: (p) => (p.trust ? <b>{p.trust.trustScore}</b> : <span className="zx-muted">—</span>) },
     { key: "tier", header: t.tierCol, label: t.tierCol, sortValue: (p) => p.trust?.trustScore ?? null, render: (p) => (p.trust ? <Badge tone={TIER_TONE[p.trust.tier] ?? "grey"}>{t.tier[p.trust.tier] ?? t.tier.standard}</Badge> : <span className="zx-muted">—</span>) },
-    { key: "risk", header: t.riskCol, label: t.riskCol, sortValue: (p) => ["low", "watch", "elevated", "high", "critical"].indexOf(riskOf(p)), render: (p) => <Badge tone={RISK_TONE[riskOf(p)] ?? "grey"}>{t.risk[riskOf(p)] ?? t.risk.watch}</Badge> },
+    { key: "risk", header: t.riskCol, label: t.riskCol, sortValue: (p) => (riskOf(p) ? RISK_ORDER.indexOf(riskOf(p)!) : null), render: (p) => { const r = riskOf(p); return r ? <Badge tone={RISK_TONE[r] ?? "grey"}>{t.risk[r] ?? t.risk.watch}</Badge> : <span className="zx-muted">—</span>; } },
     { key: "sla", header: t.sla, label: t.sla, align: "end", hideOnPhone: true, sortValue: (p) => p.trust?.performance.slaMetRate ?? null, render: (p) => pct(p.trust?.performance.slaMetRate) },
     { key: "cases", header: t.cases, label: t.cases, align: "end", sortValue: (p) => openCases(p), render: (p) => (openCases(p) ? <Badge tone="amber">{openCases(p)}</Badge> : <span className="zx-muted">0</span>) },
   ];
@@ -224,7 +226,7 @@ export default function PartnerTrustScreen() {
           { icon: "attention", label: t.review, value: counts.review, alert: counts.review > 0, onClick: () => toggle("review"), active: filter === "review" },
           { icon: "emergency", label: t.risky, value: counts.risk, alert: counts.risk > 0, onClick: () => toggle("risk"), active: filter === "risk" },
           { icon: "clipboard", label: t.openCases, value: counts.cases, onClick: () => toggle("cases"), active: filter === "cases" },
-          { icon: "medal", label: t.average, value: data.data?.trust.summary?.averageTrustScore ?? "—" },
+          { icon: "medal", label: t.average, value: data.data?.trust.partners?.length ? data.data.trust.summary?.averageTrustScore ?? "—" : "—" },
         ]}
       />
       <FilterBar query={query} onQuery={setQuery} placeholder={t.search} count={rows.length} total={partners.length} onClear={query || filter !== "all" ? () => { setQuery(""); setFilter("all"); } : undefined}>
@@ -258,7 +260,7 @@ function PartnerDrawer({ partner: p, badgeTypes, t, locale, onClose, onChanged, 
     }
   }, [onChanged]);
   const close = () => { setNote(""); setResult(null); setBadge({ type: "", reason: "", evidence: "", expiry: "" }); onClose(); };
-  const risk = p ? riskOf(p) : "low";
+  const risk = p ? riskOf(p) : null;
 
   return (
     <Drawer
@@ -266,7 +268,7 @@ function PartnerDrawer({ partner: p, badgeTypes, t, locale, onClose, onChanged, 
       wide
       onClose={close}
       title={p?.name ?? ""}
-      badge={p && <Badge tone={RISK_TONE[risk] ?? "grey"}>{t.risk[risk] ?? t.risk.watch}</Badge>}
+      badge={risk ? <Badge tone={RISK_TONE[risk] ?? "grey"}>{t.risk[risk] ?? t.risk.watch}</Badge> : undefined}
       subtitle={p?.trust ? `${t.trust}: ${p.trust.trustScore} · ${t.tier[p.trust.tier] ?? ""}` : undefined}
       footer={result !== null ? <InlineStatus tone={result ? "ok" : "error"}>{result ? t.done : t.failed}</InlineStatus> : undefined}
     >

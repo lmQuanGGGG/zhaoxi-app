@@ -1238,7 +1238,7 @@ button.zx-admin-card {
 .zx-drawer-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 200;
+  z-index: 1100; /* above the global top bar (1000) */
   display: flex;
   justify-content: flex-end;
   background: rgba(15, 23, 42, 0.28);
