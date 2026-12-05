@@ -17,6 +17,7 @@ import { images } from "./images";
 import { WebView } from "react-native-webview";
 import { THREE_SPHERE_HTML } from "./threeJsHtml";
 import { OrderChatList, OrderChatModal, isOrderMessagePush, orderChatCopy, useOrderChatUnread } from "./OrderChat";
+import { PlatformFeeBanner } from "./PlatformFeeBanner";
 
 /**
  * Môi trường khi Partner chạy như mini app trong host ZhaoXi (`src/miniapp.tsx` dựng từ `MiniAppProps`).
@@ -496,15 +497,15 @@ function extractOrderId(data: unknown): string {
   return "";
 }
 
-/** Nơi một push Partner dẫn tới: đơn / cuộc chat, kèm gian hàng của đơn (backend mới ghi `organizationId`). */
-type PushTarget = { orderId: string; screen: "orders" | "messages"; organizationId?: string; organizationName?: string };
+/** Nơi một push Partner dẫn tới: đơn / cuộc chat / phí sàn, kèm gian hàng của đơn (backend mới ghi `organizationId`). */
+type PushTarget = { orderId: string; screen: "orders" | "messages" | "platform-fee"; organizationId?: string; organizationName?: string };
 
 function pushTargetOf(data: unknown): PushTarget {
   const record = data && typeof data === "object" ? data as Record<string, unknown> : {};
   const text = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : undefined);
   return {
     orderId: extractOrderId(data),
-    screen: isOrderMessagePush(data) || record.screen === "messages" ? "messages" : "orders",
+    screen: isOrderMessagePush(data) || record.screen === "messages" ? "messages" : record.screen === "platform-fee" ? "platform-fee" : "orders",
     organizationId: text(record.organizationId),
     organizationName: text(record.organizationName),
   };
@@ -612,6 +613,7 @@ function Main({
   const [activeStage, setActiveStage] = useState<"waiting" | "preparing" | "ready">("waiting");
   const [historyFilter, setHistoryFilter] = useState<"all" | "completed" | "cancelled">("all");
   const [tab, setTab] = useState<"orders" | "messages" | "revenue" | "settings">("orders");
+  const [feeRefresh, setFeeRefresh] = useState(0);
   const insets = useSafeAreaInsets();
   const [chatOrderId, setChatOrderId] = useState<string | null>(null);
   const [chatTick, setChatTick] = useState(0);
@@ -821,6 +823,12 @@ function Main({
       openChat(target.orderId);
       return;
     }
+    if (target.screen === "platform-fee") {
+      // Nhắc phí sàn: về tab Đơn (banner phí sàn nằm trên cùng) và tải lại trạng thái phí.
+      setTab("orders");
+      setFeeRefresh(value => value + 1);
+      return;
+    }
     if (target.orderId) {
       seen.current.add(target.orderId);
       notified.current.add(target.orderId);
@@ -875,6 +883,14 @@ function Main({
   const launchOrg = host?.launch.organizationId;
   const handledLaunch = useRef("");
   useEffect(() => {
+    // Push không gắn đơn (nhắc phí sàn): host chỉ truyền `org` → mở tab Đơn của đúng gian hàng, nơi có banner phí sàn.
+    if (!launchOrder && launchOrg) {
+      const key = `platform-fee||${launchOrg}`;
+      if (handledLaunch.current === key) return;
+      handledLaunch.current = key;
+      openPushTargetRef.current({ orderId: "", screen: "platform-fee", organizationId: launchOrg });
+      return;
+    }
     if (!launchOrder) return;
     const key = `${launchScreen}|${launchOrder}|${launchOrg ?? ""}`;
     if (handledLaunch.current === key) return;
@@ -988,6 +1004,10 @@ function Main({
       // Push của gian hàng khác đến khi app đang mở: chỉ hiện banner, chạm vào mới đổi gian hàng.
       const store = pushTargetOf(notification.request.content.data).organizationId;
       if (store && store !== orgId) return;
+      if (pushTargetOf(notification.request.content.data).screen === "platform-fee") {
+        setFeeRefresh(value => value + 1);
+        return;
+      }
       if (isOrderMessagePush(notification.request.content.data)) {
         bumpChat();
         return;
@@ -1141,8 +1161,9 @@ function Main({
           <ScrollView
             style={s.flex}
             contentContainerStyle={s.page}
-            refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} tintColor={C.green}/>}
+            refreshControl={<RefreshControl refreshing={loading} onRefresh={() => { setFeeRefresh(value => value + 1); void load(); }} tintColor={C.green}/>}
           >
+            <PlatformFeeBanner organizationId={orgId} lang={lang} refreshKey={feeRefresh}/>
             <View style={s.stats}>
               {statsTabs.map(tabItem => {
                 const isSelected = orderView === "new" && activeStage === tabItem.key;
