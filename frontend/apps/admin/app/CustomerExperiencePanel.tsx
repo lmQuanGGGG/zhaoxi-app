@@ -9,7 +9,7 @@ const locales:ZhaoXiLocale[]=["zh-CN","zh-TW","vi-VN","en-US"];
 const copy={
 "zh-CN":{title:"客户体验",hint:"管理客户首页欢迎横幅、视觉效果与推荐轮播。",save:"保存设置",saved:"已保存",effect:"横幅效果",auto:"自动轮换效果",bannerSeconds:"横幅轮换秒数",recommendSeconds:"推荐轮播秒数",content:"横幅内容",preview:"预览"},
 "zh-TW":{title:"客戶體驗",hint:"管理客戶首頁歡迎橫幅、視覺效果與推薦輪播。",save:"儲存設定",saved:"已儲存",effect:"橫幅效果",auto:"自動輪換效果",bannerSeconds:"橫幅輪換秒數",recommendSeconds:"推薦輪播秒數",content:"橫幅內容",preview:"預覽"},
-"vi-VN":{title:"Trải nghiệm Customer",hint:"Quản lý banner chào mừng, hiệu ứng và carousel gợi ý của Customer.",save:"Lưu cài đặt",saved:"Đã lưu",effect:"Hiệu ứng banner",auto:"Tự luân phiên hiệu ứng",bannerSeconds:"Chu kỳ banner (giây)",recommendSeconds:"Chu kỳ gợi ý (giây)",content:"Nội dung banner",preview:"Xem trước"},
+"vi-VN":{title:"Trải nghiệm khách hàng",hint:"Quản lý banner chào mừng, hiệu ứng và carousel gợi ý của khách hàng.",save:"Lưu cài đặt",saved:"Đã lưu",effect:"Hiệu ứng banner",auto:"Tự luân phiên hiệu ứng",bannerSeconds:"Chu kỳ banner (giây)",recommendSeconds:"Chu kỳ gợi ý (giây)",content:"Nội dung banner",preview:"Xem trước"},
 "en-US":{title:"Customer experience",hint:"Manage the Customer welcome banner, visual effect, and recommendation carousel.",save:"Save settings",saved:"Saved",effect:"Banner effect",auto:"Auto-cycle effects",bannerSeconds:"Banner cycle seconds",recommendSeconds:"Recommendation cycle seconds",content:"Banner content",preview:"Preview"}} as const;
 const names={"zh-CN":"简体中文","zh-TW":"繁體中文","vi-VN":"Tiếng Việt","en-US":"English"} as const;
 const empty:Config={bannerEffect:0,bannerAutoCycle:false,bannerCycleSeconds:20,recommendationCycleSeconds:60,bannerContent:{

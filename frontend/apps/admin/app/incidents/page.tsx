@@ -4,7 +4,7 @@ import { Surface,ActionButton } from "@zhaoxi/ui";
 import { useZhaoXiLocale } from "@zhaoxi/i18n";
 import type { IncidentSummary,RuntimeEvent } from "@zhaoxi/observability";
 const copy={
- "vi-VN":{title:"Trung tâm sự cố Beta",sub:"Theo dõi lỗi runtime của Customer, Partner, Admin và Driver.",total:"Sự kiện",unresolved:"Chưa xử lý",critical:"Nghiêm trọng",errors:"Lỗi",refresh:"Làm mới",empty:"Chưa ghi nhận lỗi runtime trong khoảng thời gian này.",hours:"Khoảng thời gian",h24:"24 giờ",h72:"72 giờ",h168:"7 ngày"},
+ "vi-VN":{title:"Trung tâm sự cố Beta",sub:"Theo dõi lỗi runtime của khách hàng, đối tác, Admin và Driver.",total:"Sự kiện",unresolved:"Chưa xử lý",critical:"Nghiêm trọng",errors:"Lỗi",refresh:"Làm mới",empty:"Chưa ghi nhận lỗi runtime trong khoảng thời gian này.",hours:"Khoảng thời gian",h24:"24 giờ",h72:"72 giờ",h168:"7 ngày"},
  "en-US":{title:"Beta Incident Center",sub:"Runtime visibility across Customer, Partner, Admin and Driver.",total:"Events",unresolved:"Unresolved",critical:"Critical",errors:"Errors",refresh:"Refresh",empty:"No runtime errors recorded in this period.",hours:"Period",h24:"24 hours",h72:"72 hours",h168:"7 days"},
  "zh-CN":{title:"Beta 事故中心",sub:"统一查看顾客端、商家端、管理端和司机端运行错误。",total:"事件",unresolved:"未处理",critical:"严重",errors:"错误",refresh:"刷新",empty:"当前时间范围内没有运行错误。",hours:"时间范围",h24:"24小时",h72:"72小时",h168:"7天"},
  "zh-TW":{title:"Beta 事故中心",sub:"統一查看顧客端、商家端、管理端與司機端執行錯誤。",total:"事件",unresolved:"未處理",critical:"嚴重",errors:"錯誤",refresh:"重新整理",empty:"目前時間範圍沒有執行錯誤。",hours:"時間範圍",h24:"24小時",h72:"72小時",h168:"7天"}

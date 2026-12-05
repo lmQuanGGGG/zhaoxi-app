@@ -57,26 +57,26 @@ export default function CommissionPolicyPanel({ organizations = [] }: { organiza
       <PanelHead level={2} icon="card" title={t.title} sub={t.sub} />
       <div style={grid}>
         <label style={field}><span style={label}>{t.scope}</span>
-          <select value={org} onChange={(e) => setOrg(e.target.value)}>
+          <select value={org} style={control} onChange={(e) => setOrg(e.target.value)}>
             <option value="">{t.global}</option>
             {organizations.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
           </select>
         </label>
         <label style={field}><span style={label}>{t.mode}</span>
-          <select value={mode} onChange={(e) => setMode(e.target.value as Mode)}>
+          <select value={mode} style={control} onChange={(e) => setMode(e.target.value as Mode)}>
             <option value="percentage">{t.percentage}</option>
             <option value="fixed_per_order">{t.fixed_per_order}</option>
             <option value="hybrid">{t.hybrid}</option>
           </select>
         </label>
         {showRate && <label style={field}><span style={label}>{t.rate}</span>
-          <input type="number" min="0" max="100" step=".01" value={pct} onChange={(e) => setPct(e.target.value)} />
+          <input type="number" min="0" max="100" style={control} step=".01" value={pct} onChange={(e) => setPct(e.target.value)} />
         </label>}
         {showFixed && <label style={field}><span style={label}>{t.perOrder}</span>
-          <input type="number" min="0" value={fixed} onChange={(e) => setFixed(e.target.value)} />
+          <input type="number" min="0" value={fixed} style={control} onChange={(e) => setFixed(e.target.value)} />
         </label>}
         <label style={{ ...field, gridColumn: "1 / -1" }}><span style={label}>{t.note}</span>
-          <input value={note} onChange={(e) => setNote(e.target.value)} />
+          <input value={note} style={control} onChange={(e) => setNote(e.target.value)} />
         </label>
       </div>
       <div style={footer}>
@@ -103,7 +103,8 @@ export default function CommissionPolicyPanel({ organizations = [] }: { organiza
 
 const card: CSSProperties = { padding: 18, borderRadius: 20, background: "#fff", boxShadow: "0 10px 34px rgba(15,23,42,.06)", marginBottom: 14 };
 const grid: CSSProperties = { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 12, marginTop: 14, alignItems: "end" };
-const field: CSSProperties = { display: "grid", gap: 6, minWidth: 0 };
+const field: CSSProperties = { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 6, minWidth: 0 };
+const control: CSSProperties = { width: "100%", minWidth: 0, boxSizing: "border-box" };
 const label: CSSProperties = { fontSize: 13, fontWeight: 600, color: "#475569" };
 const footer: CSSProperties = { display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", marginTop: 14 };
 const toggle: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 8, fontWeight: 600 };
