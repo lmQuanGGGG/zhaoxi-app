@@ -4,6 +4,7 @@ import {
   boolean,
   check,
   customType,
+  date,
   index,
   integer,
   jsonb,
@@ -1418,6 +1419,31 @@ export const restaurantSettlementAdjustments = pgTable("restaurant_settlement_ad
   createdByUserId: uuid("created_by_user_id").references(() => users.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index("restaurant_settlement_adjustments_settlement_idx").on(table.settlementId)]);
+
+// What the platform settled with a store for one calendar month (Asia/Ho_Chi_Minh), recorded by an
+// admin. The figures themselves are always recomputed from orders and payments
+// (lib/services/partner-monthly-statement.ts); this row only says "paid on <date>, <note>" and keeps
+// the totals the admin saw when marking it, to flag later changes. Stores can read it, never write it.
+export const partnerMonthlyPayouts = pgTable("partner_monthly_payouts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  organizationId: uuid("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  periodMonth: varchar("period_month", { length: 7 }).notNull(),
+  status: varchar("status", { length: 16 }).notNull().default("unpaid"),
+  netToPartner: bigint("net_to_partner", { mode: "number" }).notNull().default(0),
+  orderCount: integer("order_count").notNull().default(0),
+  paidOn: date("paid_on", { mode: "string" }),
+  note: varchar("note", { length: 1000 }),
+  snapshot: jsonb("snapshot").$type<Record<string, unknown>>().notNull().default({}),
+  markedByUserId: uuid("marked_by_user_id").references(() => users.id, { onDelete: "set null" }),
+  markedAt: timestamp("marked_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("partner_monthly_payouts_org_month_unique").on(table.organizationId, table.periodMonth),
+  index("partner_monthly_payouts_month_idx").on(table.periodMonth),
+  check("partner_monthly_payouts_status_check", sql`${table.status} IN ('unpaid', 'paid')`),
+  check("partner_monthly_payouts_month_check", sql`${table.periodMonth} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+]);
 
 export const operationsAuditLogs = pgTable(
   "operations_audit_logs",
