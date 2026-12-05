@@ -210,10 +210,20 @@ export const organizations = pgTable(
     addressText: text("address_text"),
     status: organizationStatusEnum("status").notNull().default("pending"),
     metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+    // Platform fee (lib/services/platform-fee-service.ts). Stores approved from a sign-up get a free trial;
+    // stores without trial dates (older ones, made by Admin) are exempt. Kept out of `metadata`, which the
+    // partner can write through PATCH /api/organizations/:id.
+    platformTrialStartedAt: timestamp("platform_trial_started_at", { withTimezone: true }),
+    platformTrialEndsAt: timestamp("platform_trial_ends_at", { withTimezone: true }),
+    platformFeeReminderSentAt: timestamp("platform_fee_reminder_sent_at", { withTimezone: true }),
+    platformFeeOverdueNotifiedAt: timestamp("platform_fee_overdue_notified_at", { withTimezone: true }),
+    platformFeePaidAt: timestamp("platform_fee_paid_at", { withTimezone: true }),
+    platformFeePaymentRef: varchar("platform_fee_payment_ref", { length: 120 }),
+    platformFeeAmount: integer("platform_fee_amount"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index("organizations_type_idx").on(table.type), index("organizations_city_idx").on(table.cityId)],
+  (table) => [index("organizations_type_idx").on(table.type), index("organizations_city_idx").on(table.cityId), index("organizations_platform_trial_ends_idx").on(table.platformTrialEndsAt)],
 );
 
 export const organizationMembers = pgTable(

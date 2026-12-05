@@ -4,7 +4,7 @@ import { after } from "next/server";
 import { getDb } from "@/db";
 import { partnerMobilePushDevices, partnerPushSubscriptions } from "@/db/schema";
 import { sendExpoPush } from "@/lib/services/expo-push";
-import { partnerMobilePushTargets, partnerPushData, partnerPushStore, storeAlertTitle } from "@/lib/services/partner-mobile-push-targets";
+import { PARTNER_PUSH_MINIAPP_ID, partnerMobilePushTargets, partnerPushData, partnerPushStore, storeAlertTitle } from "@/lib/services/partner-mobile-push-targets";
 import { partnerOrderKind } from "@/lib/services/partner-order-presentation";
 import { DEFAULT_PARTNER_PUSH_LANGUAGE, newOrderPushTitle, paymentReportedPushTitle, titlesByLanguage, type PartnerPushLanguage } from "@/lib/services/partner-push-copy";
 
@@ -61,5 +61,25 @@ export const partnerWebPushService={
     let sent=0;
     await Promise.all(subscriptions.map(async subscription=>{try{await webpush.sendNotification({endpoint:subscription.endpoint,keys:{p256dh:subscription.p256dh,auth:subscription.auth}},JSON.stringify({title:"💳 Khách đã báo chuyển khoản",body:`${order.customerName} · ${Number(order.amount).toLocaleString("vi-VN")} ${order.currency} · ${order.requestCode}. Kiểm tra tiền vào rồi nhận đơn.`,url:"/orders",tag:`zhaoxi-payment-${order.id}`,requireInteraction:true,renotify:true}));sent++;}catch(error){const code=Number((error as {statusCode?:number})?.statusCode||0);if(code===404||code===410)await getDb().delete(partnerPushSubscriptions).where(eq(partnerPushSubscriptions.id,subscription.id));}}));
     const native=await mobile;return {sent:sent+native.sent,enabled:true};
+  },
+  /**
+   * A notice about the store itself (not an order), e.g. the platform fee: every member device of the store
+   * in its own language (Expo, `screen: "platform-fee"`), plus the store's web push subscriptions in Vietnamese.
+   */
+  async sendStoreNotice(organizationId:string,notice:{kind:string;title:(language:PartnerPushLanguage)=>string;body:(language:PartnerPushLanguage)=>string;tag:string;url?:string}){
+    const [targets,store]=await Promise.all([partnerMobilePushTargets(organizationId),partnerPushStore(organizationId)]);
+    let sent=0;
+    if(targets.length){
+      const receipts=await sendExpoPush(targets.map(device=>({
+        to:device.token,title:storeAlertTitle(store.name,notice.title(device.language)),body:notice.body(device.language),priority:"high",
+        data:{kind:notice.kind,screen:"platform-fee",orderId:"",miniappId:PARTNER_PUSH_MINIAPP_ID,organizationId:store.id,organizationName:store.name||null},
+      })));
+      sent+=receipts.filter(x=>x.status==="ok").length;
+      await Promise.all(receipts.map(async(receipt,index)=>{if(receipt?.details?.error==="DeviceNotRegistered"&&targets[index])await getDb().update(partnerMobilePushDevices).set({enabled:false,updatedAt:new Date()}).where(eq(partnerMobilePushDevices.id,targets[index].id));}));
+    }
+    if(!enabled)return {sent,enabled:true};
+    const subscriptions=await getDb().select().from(partnerPushSubscriptions).where(eq(partnerPushSubscriptions.organizationId,organizationId));
+    await Promise.all(subscriptions.map(async subscription=>{try{await webpush.sendNotification({endpoint:subscription.endpoint,keys:{p256dh:subscription.p256dh,auth:subscription.auth}},JSON.stringify({title:storeAlertTitle(store.name,notice.title(DEFAULT_PARTNER_PUSH_LANGUAGE)),body:notice.body(DEFAULT_PARTNER_PUSH_LANGUAGE),url:notice.url||"/",tag:notice.tag,requireInteraction:true}));sent++;}catch(error){const code=Number((error as {statusCode?:number})?.statusCode||0);if(code===404||code===410)await getDb().delete(partnerPushSubscriptions).where(eq(partnerPushSubscriptions.id,subscription.id));}}));
+    return {sent,enabled:true};
   },
 };

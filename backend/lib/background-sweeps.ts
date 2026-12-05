@@ -3,6 +3,7 @@ import { completeExpiredOrders } from "@/lib/order-timers";
 import { housingAppointmentReminderService } from "@/lib/services/housing-appointment-reminder-service";
 import { travelReminderService } from "@/lib/services/travel-reminder-service";
 import { paymentNotificationAutomationService } from "@/lib/services/payment-notification-automation-service";
+import { platformFeeService } from "@/lib/services/platform-fee-service";
 
 // Customer, partner and admin apps poll notifications every few seconds. The
 // timer and reminder sweeps scan service_requests, so they run after the
@@ -27,6 +28,7 @@ const sweeps: Array<[name: string, run: () => Promise<unknown>]> = [
   ["housing appointment reminder", () => housingAppointmentReminderService.evaluate()],
   ["travel reminder", () => travelReminderService.evaluate()],
   ["payment notification automation", () => paymentNotificationAutomationService.evaluate()],
+  ["platform fee", () => platformFeeService.evaluate()],
 ];
 
 const runNotificationSweeps = throttled(async () => {

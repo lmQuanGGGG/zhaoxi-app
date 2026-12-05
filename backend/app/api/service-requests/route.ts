@@ -1,4 +1,5 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
+import { platformFeeService } from "@/lib/services/platform-fee-service";
 import { after } from "next/server";
 import { getDb } from "@/db";
 import {
@@ -172,6 +173,9 @@ export async function POST(request: Request) {
       if (!serviceRow.organizationId || serviceRow.organizationStatus !== "active") {
         return errorResponse("This service is not connected to an active partner.", 409);
       }
+      // Trial ended without the platform fee: the store keeps its catalogue but takes no new orders.
+      const platformFee = await platformFeeService.state(serviceRow.organizationId);
+      if (!platformFee.acceptingOrders) return errorResponse("This store is not taking orders right now.", 409, { code: "STORE_PLATFORM_FEE_OVERDUE" });
       if (input.moduleCode==="food" && (serviceRow.serviceMetadata as Record<string,unknown>|null)?.isAvailable===false) {
         return errorResponse("This food item is currently sold out.",409,{code:"FOOD_ITEM_SOLD_OUT"});
       }
