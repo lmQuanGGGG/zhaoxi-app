@@ -83,6 +83,8 @@ export type PlatformFeeCopy = {
     copy: string;
     copied: string;
     hint: string;
+    /** Hint for the Partner app, which has no "save image" button: screenshot, or long-press a row to copy it. */
+    appHint: string;
     waiting: string;
     paid: string;
     expired: string;
@@ -143,6 +145,7 @@ export const platformFeeCopy: Record<PlatformFeeLocale, PlatformFeeCopy> = {
       copy: "Sao chép",
       copied: "Đã chép",
       hint: "Mở app ngân hàng → Quét QR, hoặc lưu ảnh QR rồi chọn ảnh trong app ngân hàng. Có thể chuyển khoản tay theo thông tin trên; giữ nguyên số tiền và nội dung.",
+      appHint: "Chụp màn hình mã QR rồi mở app ngân hàng → Quét QR → chọn ảnh vừa chụp. Hoặc chuyển khoản tay (nhấn giữ từng dòng để chép); giữ nguyên số tiền và nội dung.",
       waiting: "Đang chờ thanh toán · tự cập nhật khi ZhaoXi nhận được tiền",
       paid: "Đã nhận phí sàn. Gian hàng tiếp tục nhận đơn.",
       expired: "Mã QR đã hết hạn.",
@@ -187,6 +190,7 @@ export const platformFeeCopy: Record<PlatformFeeLocale, PlatformFeeCopy> = {
       copy: "Copy",
       copied: "Copied",
       hint: "Open your banking app → Scan QR, or save the QR image and pick it in your banking app. You can also transfer by hand with the details above; keep the amount and content unchanged.",
+      appHint: "Take a screenshot of the QR, then open your banking app → Scan QR → pick the screenshot. Or transfer by hand (long-press a line to copy it); keep the amount and content unchanged.",
       waiting: "Waiting for payment · updates as soon as ZhaoXi receives it",
       paid: "Platform fee received. Your store keeps taking orders.",
       expired: "This QR code has expired.",
@@ -231,6 +235,7 @@ export const platformFeeCopy: Record<PlatformFeeLocale, PlatformFeeCopy> = {
       copy: "复制",
       copied: "已复制",
       hint: "打开银行 App → 扫码，或保存二维码后在银行 App 中选择图片。也可按上面的信息手动转账，请勿修改金额和转账内容。",
+      appHint: "截图二维码，然后打开银行 App → 扫码 → 选择截图。也可手动转账（长按各行可复制），请勿修改金额和转账内容。",
       waiting: "等待付款 · 赵喜收到款项后自动更新",
       paid: "已收到平台费，店铺继续接单。",
       expired: "二维码已过期。",
@@ -275,6 +280,7 @@ export const platformFeeCopy: Record<PlatformFeeLocale, PlatformFeeCopy> = {
       copy: "複製",
       copied: "已複製",
       hint: "打開銀行 App → 掃碼，或儲存 QR 碼後在銀行 App 中選擇圖片。也可按上面的資訊手動轉帳，請勿修改金額和轉帳內容。",
+      appHint: "截圖 QR 碼，然後打開銀行 App → 掃碼 → 選擇截圖。也可手動轉帳（長按各行可複製），請勿修改金額和轉帳內容。",
       waiting: "等待付款 · 趙喜收到款項後自動更新",
       paid: "已收到平台費，店鋪繼續接單。",
       expired: "QR 碼已過期。",
@@ -319,6 +325,7 @@ export const platformFeeCopy: Record<PlatformFeeLocale, PlatformFeeCopy> = {
       copy: "복사",
       copied: "복사됨",
       hint: "은행 앱 → QR 스캔을 열거나, QR 이미지를 저장한 뒤 은행 앱에서 선택하세요. 위 정보로 직접 이체해도 돼요. 금액과 이체 내용은 바꾸지 마세요.",
+      appHint: "QR 화면을 캡처한 뒤 은행 앱 → QR 스캔 → 캡처한 사진을 선택하세요. 직접 이체해도 돼요(줄을 길게 누르면 복사돼요). 금액과 이체 내용은 바꾸지 마세요.",
       waiting: "결제 대기 중 · ZhaoXi가 입금을 확인하면 자동으로 업데이트돼요",
       paid: "플랫폼 이용료를 받았어요. 매장은 계속 주문을 받아요.",
       expired: "QR 코드가 만료됐어요.",

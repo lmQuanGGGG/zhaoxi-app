@@ -1,7 +1,7 @@
 import * as SecureStore from "expo-secure-store";
 import { I18N, type Language } from "./i18n";
 import type { AnalyticsData, AuthState, Order, OrderChatAttachment, OrderChatMessage, OrderChatSummary, OrderChatThread, OrderFact, PartnerOrderAction, PartnerOrderKind, PartnerOrganization, QueueData, Session } from "./types";
-import type { PlatformFeeState } from "@zhaoxi/store-signup/platform-fee";
+import type { PlatformFeePayment, PlatformFeeState } from "@zhaoxi/store-signup/platform-fee";
 
 const AUTH_KEY = "zhaoxi.partner.auth.v1";
 const configuredUrl = process.env.EXPO_PUBLIC_API_URL || "https://zhaoxi-app-puce.vercel.app";
@@ -153,9 +153,15 @@ export async function logout(expoPushToken?: string) {
 
 /** Platform fee of a store (free trial, reminder, overdue), see backend platform-fee-service. */
 export const getPlatformFee = (organizationId: string) => request<PlatformFeeState>(`/api/partner-platform-fee?organizationId=${encodeURIComponent(organizationId)}`);
-/** Payment link of the platform fee (PayOS once wired; throws code PLATFORM_FEE_PAYMENT_NOT_READY until then). */
+/**
+ * The platform fee's PayOS VietQR: opens one (or returns the open one) for a store that still owes the fee.
+ * Throws code PLATFORM_FEE_PAYMENT_NOT_READY when PayOS is not configured on the backend.
+ */
 export const startPlatformFeeCheckout = (organizationId: string) =>
-  request<{ checkoutUrl: string | null; state?: PlatformFeeState }>("/api/partner-platform-fee/checkout", { method: "POST", body: JSON.stringify({ organizationId }) });
+  request<PlatformFeePayment>("/api/partner-platform-fee/checkout", { method: "POST", body: JSON.stringify({ organizationId }) });
+/** The fee and its QR, for polling while the QR is shown (the backend asks PayOS about an open QR). */
+export const getPlatformFeeCheckout = (organizationId: string) =>
+  request<PlatformFeePayment>(`/api/partner-platform-fee/checkout?organizationId=${encodeURIComponent(organizationId)}`);
 export const getPartnerOrganizations = () => request<{ organizations: PartnerOrganization[] }>("/api/account/me");
 export async function switchPartnerOrganization(organizationId: string) {
   const session = await request<Session>("/api/auth/session/organization", { method: "POST", body: JSON.stringify({ organizationId }) });
