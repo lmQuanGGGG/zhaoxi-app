@@ -32,10 +32,7 @@ const PaymentReconciliationPanel = dynamic(() => import("./PaymentReconciliation
 const PaymentExceptionPanel = dynamic(() => import("./PaymentExceptionPanel"), { loading: PanelLoading });
 const PaymentSupportEscalationPanel = dynamic(() => import("./PaymentSupportEscalationPanel"), { loading: PanelLoading });
 const PaymentSupportAnalyticsPanel = dynamic(() => import("./PaymentSupportAnalyticsPanel"), { loading: PanelLoading });
-const PartnerQualityRiskPanel = dynamic(() => import("./PartnerQualityRiskPanel"), { loading: PanelLoading });
-const PartnerComplianceCasePanel = dynamic(() => import("./PartnerComplianceCasePanel"), { loading: PanelLoading });
-const PartnerTrustCenter = dynamic(() => import("./PartnerTrustCenter"), { loading: PanelLoading });
-const PartnerTrustGovernancePanel = dynamic(() => import("./PartnerTrustGovernancePanel"), { loading: PanelLoading });
+const PartnerTrustScreen = dynamic(() => import("./PartnerTrustScreen"), { loading: PanelLoading });
 const MiniAppRegistryPanel = dynamic(() => import("./MiniAppRegistryPanel"), { loading: PanelLoading });
 
 type Tab =
@@ -241,7 +238,7 @@ export default function AdminHome() {
         ]} />)}
         {pane("paymentGateways", <><PartnerPaymentGatewayOversight /><PaymentProviderHealthPanel /><PaymentProviderRuntimePanel /></>)}
         {pane("paymentSupport", <><PaymentReconciliationPanel /><PaymentExceptionPanel /><PaymentSupportEscalationPanel /><PaymentSupportAnalyticsPanel /></>)}
-        {pane("trust", <><PartnerQualityRiskPanel /><PartnerComplianceCasePanel /><PartnerTrustCenter /><PartnerTrustGovernancePanel /></>)}
+        {pane("trust", <PartnerTrustScreen />)}
         {pane("carRental", <ServiceModulePanel code="car-rental" title={t.carRental} />)}
         {pane("visa", <ServiceModulePanel code="visa" title={t.visa} />)}
         {pane("translation", <ServiceModulePanel code="translation" title={t.translation} />)}
