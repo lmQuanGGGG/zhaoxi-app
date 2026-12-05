@@ -20,7 +20,7 @@
     "db:apply:miniapps": "node scripts/migrate-0012-miniapp-registry.mjs",
     "db:apply:multi-store": "node scripts/migrate-0013-partner-multi-store-onboarding.mjs",
     "db:apply:partner-push-language": "node scripts/migrate-0014-partner-push-language.mjs",
-    "db:apply:platform-fee": "node scripts/migrate-0017-partner-platform-fee.mjs",
+    "db:apply:platform-fee": "node scripts/migrate-0018-partner-platform-fee.mjs",
     "verify:current": "node scripts/verify-current-architecture.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
