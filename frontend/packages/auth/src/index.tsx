@@ -2547,7 +2547,7 @@ export function SessionToolbar() {
       )}
       <div className="zx-topbar-actions">
         <label className="zx-topbar-language" aria-label={gateCopy[locale].chooseLanguage}>
-          <span className="zx-topbar-globe">◎</span><b>{localeShort}</b>
+          <svg className="zx-topbar-globe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.4 5.2 3.4 8.5s-1.1 6.1-3.4 8.5c-2.3-2.4-3.4-5.2-3.4-8.5s1.1-6.1 3.4-8.5Z"/></svg><b>{localeShort}</b>
           <select value={locale} onChange={(event) => setLocale(event.target.value as ZhaoXiAppLocale)}>
             <option value="vi-VN">VI</option><option value="en-US">EN</option><option value="zh-CN">ZH</option><option value="zh-TW">ZH-TW</option>{locales.includes("ko-KR")&&<option value="ko-KR">KO</option>}
           </select>
@@ -2573,7 +2573,7 @@ export function SessionToolbar() {
       .zx-topbar-logo{width:36px;height:36px;flex:0 0 36px;border-radius:12px;display:grid;place-items:center;background:transparent;overflow:hidden}
       .zx-topbar-copy{min-width:0;display:grid;line-height:1.15}.zx-topbar-copy strong{font-size:14px;letter-spacing:.03em;color:var(--zx-toolbar-text,#111827);white-space:nowrap}.zx-topbar-copy small{max-width:none;margin-top:2px;overflow:visible;text-overflow:clip;white-space:nowrap;color:var(--zx-toolbar-muted,#6B7280);font-size:10px;font-weight:600}
       .zx-topbar-actions{gap:5px;justify-content:flex-end;flex-shrink:0}.zx-topbar-language,.zx-topbar-icon{height:36px;border:1px solid rgba(224,229,236,.92);border-radius:12px;background:rgba(255,255,255,.74);color:var(--zx-toolbar-text,#111827);box-shadow:inset 0 1px 0 rgba(255,255,255,.88),0 4px 13px rgba(43,61,97,.05)}
-      .zx-topbar-language{position:relative;min-width:45px;padding:0 7px;display:flex;align-items:center;justify-content:center;gap:4px}.zx-topbar-language b{font-size:10px}.zx-topbar-globe{font-size:12px;color:#2563EB}.zx-topbar-language select{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}.zx-topbar-icon{width:36px;padding:0;display:grid;place-items:center;font-size:17px}
+      .zx-topbar-language{position:relative;min-width:45px;padding:0 7px;display:flex;align-items:center;justify-content:center;gap:4px}.zx-topbar-language b{font-size:10px}.zx-topbar-globe{width:14px;height:14px;flex:0 0 14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;opacity:.85}.zx-topbar-language select{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}.zx-topbar-icon{width:36px;padding:0;display:grid;place-items:center;font-size:17px}
       .zx-topbar-icon svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
       .zx-topbar-cart{position:relative;color:#374151}
       .zx-topbar-cart i{position:absolute;right:-4px;top:-5px;min-width:16px;height:16px;padding:0 3px;display:grid;place-items:center;border-radius:999px;background:#07C160;color:#fff;border:1.5px solid white;font-size:8px;font-style:normal;font-weight:800}

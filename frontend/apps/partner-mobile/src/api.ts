@@ -3,7 +3,7 @@ import { I18N, type Language } from "./i18n";
 import type { AnalyticsData, AuthState, Order, OrderChatAttachment, OrderChatMessage, OrderChatSummary, OrderChatThread, OrderFact, PartnerOrderAction, PartnerOrderKind, PartnerOrganization, QueueData, Session } from "./types";
 
 const AUTH_KEY = "zhaoxi.partner.auth.v1";
-const configuredUrl = process.env.EXPO_PUBLIC_API_URL || "https://zhaoxi-app-puce.vercel.app";
+const configuredUrl = process.env.EXPO_PUBLIC_API_URL || "https://api.zhaoxi.trieuhymedia.net";
 let API_URL = configuredUrl.replace(/\/$/, "");
 let deviceName = "ZhaoXi Partner Mobile";
 let language: Language = "vi";

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 
-const backend=()=>((process.env.ZHAOXI_BACKEND_URL||process.env.NEXT_PUBLIC_ZHAOXI_API_URL||"").includes("zhaoxi-backend.vercel.app")?"https://zhaoxi-app-puce.vercel.app":(process.env.ZHAOXI_BACKEND_URL||process.env.NEXT_PUBLIC_ZHAOXI_API_URL||"https://zhaoxi-app-puce.vercel.app")).replace(/\/+$/,"");
+const backend=()=>((process.env.ZHAOXI_BACKEND_URL||process.env.NEXT_PUBLIC_ZHAOXI_API_URL||"").match(/zhaoxi-backend\.vercel\.app|zhaoxi-app-puce\.vercel\.app/)?"https://api.zhaoxi.trieuhymedia.net":(process.env.ZHAOXI_BACKEND_URL||process.env.NEXT_PUBLIC_ZHAOXI_API_URL||"https://api.zhaoxi.trieuhymedia.net")).replace(/\/+$/,"");
 
 const ACCESS_COOKIE = "zx_access_v2";
 const REFRESH_COOKIE = "zx_refresh_v2";
@@ -60,9 +60,9 @@ async function upstream(path: string, method: string, body?: unknown, access?: s
       signal: AbortSignal.timeout(15000),
     });
   } catch (err) {
-    if (primaryUrl !== "https://zhaoxi-app-puce.vercel.app") {
+    if (primaryUrl !== "https://api.zhaoxi.trieuhymedia.net") {
       try {
-        return await fetch(`https://zhaoxi-app-puce.vercel.app/api/auth/${path}`, {
+        return await fetch(`https://api.zhaoxi.trieuhymedia.net/api/auth/${path}`, {
           method,
           headers: {
             ...(body !== undefined ? { "content-type": "application/json" } : {}),

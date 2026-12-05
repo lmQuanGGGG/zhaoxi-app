@@ -68,7 +68,7 @@ const config: ExpoConfig = {
   ],
   experiments: { typedRoutes: false },
   extra: {
-    apiUrl: process.env.EXPO_PUBLIC_API_URL || "https://zhaoxi-app-puce.vercel.app",
+    apiUrl: process.env.EXPO_PUBLIC_API_URL || "https://api.zhaoxi.trieuhymedia.net",
     webUrl: process.env.EXPO_PUBLIC_CUSTOMER_WEB_URL || "https://zhaoxi.trieuhymedia.net",
     googleWebClientId,
     googleIosClientId,

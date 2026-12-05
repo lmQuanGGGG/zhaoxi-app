@@ -61,13 +61,13 @@ export default function MiniAppRegistryPanel(){
   <UploadCard t={t} onUploaded={async(result)=>{await load();if(result.createdApp)setSelected(result.miniappId)}}/>
   <section style={card}>
    <SectionTitle icon="push">{t.apps}</SectionTitle>
-   {error&&<p style={{color:"#b42318",fontSize:10}}>{error}</p>}
+   {error&&<p style={{color:"#b42318",fontSize:12}}>{error}</p>}
    <div style={{display:"grid",gap:8,marginTop:10}}>{apps&&!apps.length?<small style={{color:"#64748b"}}>{t.empty}</small>:(apps||[]).map(x=><article key={x.id} style={row}>
     <i style={{...appIcon,background:x.tint}}>{nameOf(x,loc).slice(0,1)}</i>
     <div style={{minWidth:0}}>
-     <div style={{display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}><b style={{fontSize:11}}>{nameOf(x,loc)}</b><Badge text={x.enabled?t.enabled:t.disabled} tone={x.enabled?"good":"bad"}/><Badge text={audienceLabel(t,x.audience)} tone="info"/></div>
+     <div style={{display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}><b style={{fontSize:13}}>{nameOf(x,loc)}</b><Badge text={x.enabled?t.enabled:t.disabled} tone={x.enabled?"good":"bad"}/><Badge text={audienceLabel(t,x.audience)} tone="info"/></div>
      <small style={{display:"block",color:"#64748b",marginTop:4,fontFamily:"ui-monospace,monospace"}}>{x.id}</small>
-     <div style={{display:"flex",gap:10,flexWrap:"wrap",marginTop:5}}>{PLATFORMS.map(p=><small key={p} style={{fontSize:9}}><b>{p==="ios"?"iOS":"Android"}</b> {x.live[p].stable?`${t.stable} ${x.live[p].stable}`:t.none}{x.live[p].rollout?` · ${t.rollout} ${x.live[p].rollout!.version} (${x.live[p].rollout!.percent}%)`:""}</small>)}</div>
+     <div style={{display:"flex",gap:10,flexWrap:"wrap",marginTop:5}}>{PLATFORMS.map(p=><small key={p} style={{fontSize:12}}><b>{p==="ios"?"iOS":"Android"}</b> {x.live[p].stable?`${t.stable} ${x.live[p].stable}`:t.none}{x.live[p].rollout?` · ${t.rollout} ${x.live[p].rollout!.version} (${x.live[p].rollout!.percent}%)`:""}</small>)}</div>
     </div>
     <button onClick={()=>setSelected(x.id)} style={openBtn}>{t.open}</button>
    </article>)}</div>
@@ -105,19 +105,19 @@ function UploadCard({t,onUploaded}:{t:Copy;onUploaded:(r:UploadResult)=>Promise<
  const ready=(zip||files.length)&&!busy;
  return <section style={card}>
   <SectionTitle icon="orders">{t.upload}</SectionTitle>
-  <p style={{margin:"5px 0 10px",color:"#64748b",fontSize:9}}>{t.uploadHint}</p>
+  <p style={{margin:"5px 0 10px",color:"#64748b",fontSize:12}}>{t.uploadHint}</p>
   <div style={{display:"flex",gap:7,flexWrap:"wrap"}}>
    <button type="button" onClick={()=>folderRef.current?.click()} className={`zx-admin-tag${files.length>0?" is-on":""}`}><IconArt icon="clipboard" size={18}/>{t.pickFolder}</button>
    <button type="button" onClick={()=>zipRef.current?.click()} className={`zx-admin-tag${zip?" is-on":""}`}><IconArt icon="orders" size={18}/>{t.pickZip}</button>
    <input ref={folderRef} type="file" multiple hidden onChange={e=>pickFolder(e.target.files)}/>
    <input ref={zipRef} type="file" accept=".zip,application/zip" hidden onChange={e=>{setZip(e.target.files?.[0]||null);setFiles([]);setMessage(null)}}/>
   </div>
-  {(zip||files.length>0)&&<small style={{display:"block",marginTop:8,fontSize:9,color:"#334155"}}>{t.selected}: {zip?zip.name:`${files.length} ${t.files} (${files.map(f=>(f.webkitRelativePath||f.name).split("/").slice(-2).join("/")).join(", ")})`} · {kb(total)}</small>}
+  {(zip||files.length>0)&&<small style={{display:"block",marginTop:8,fontSize:12,color:"#334155"}}>{t.selected}: {zip?zip.name:`${files.length} ${t.files} (${files.map(f=>(f.webkitRelativePath||f.name).split("/").slice(-2).join("/")).join(", ")})`} · {kb(total)}</small>}
   <div style={{display:"grid",gridTemplateColumns:"1fr auto",gap:8,marginTop:9}}>
    <input value={notes} onChange={e=>setNotes(e.target.value)} placeholder={t.notes} style={input}/>
    <button disabled={!ready} onClick={()=>void send()} style={{...good,opacity:ready?1:.5}}>{busy?t.uploading:t.send}</button>
   </div>
-  {message&&<p style={{margin:"9px 0 0",fontSize:9,color:message.ok?"#067647":"#b42318",wordBreak:"break-word"}}>{message.text}</p>}
+  {message&&<p style={{margin:"9px 0 0",fontSize:12,color:message.ok?"#067647":"#b42318",wordBreak:"break-word"}}>{message.text}</p>}
  </section>
 }
 
@@ -139,7 +139,7 @@ function AppModal({app,t,loc,onClose,reload}:{app:MiniApp;t:Copy;loc:Locale;onCl
    <div style={{display:"flex",gap:10,alignItems:"center",minWidth:0}}><i style={{...appIcon,background:draft.tint}}>{(draft.title[loc]||app.id).slice(0,1)}</i><div style={{minWidth:0}}><h2 style={{margin:"0 0 3px"}}>{nameOf(app,loc)}</h2><small style={{fontFamily:"ui-monospace,monospace",color:"#64748b"}}>{app.id}</small></div></div>
    <button onClick={onClose} style={close} aria-label={t.close}>×</button>
   </header>
-  {error&&<p style={{margin:0,color:"#b42318",fontSize:10,wordBreak:"break-word"}}>{error}</p>}
+  {error&&<p style={{margin:0,color:"#b42318",fontSize:12,wordBreak:"break-word"}}>{error}</p>}
 
   <section style={card}>
    <SectionTitle icon="pencil">{t.info}</SectionTitle>
@@ -155,7 +155,7 @@ function AppModal({app,t,loc,onClose,reload}:{app:MiniApp;t:Copy;loc:Locale;onCl
    <div style={{display:"flex",gap:7,marginTop:10,flexWrap:"wrap",alignItems:"center"}}>
     <button disabled={!!busy} onClick={()=>void save()} style={good}>{t.save}</button>
     <button disabled={!!busy} onClick={()=>void toggle()} style={app.enabled?danger:good}>{app.enabled?t.kill:t.revive}</button>
-    {saved&&<small style={{color:"#067647",fontSize:9,display:"inline-flex",alignItems:"center"}}><Mark kind="check"/>{t.saved}</small>}
+    {saved&&<small style={{color:"#067647",fontSize:12,display:"inline-flex",alignItems:"center"}}><Mark kind="check"/>{t.saved}</small>}
    </div>
   </section>
 
@@ -164,7 +164,7 @@ function AppModal({app,t,loc,onClose,reload}:{app:MiniApp;t:Copy;loc:Locale;onCl
     <SectionTitle icon="play">{t.releases}</SectionTitle>
     <Segmented label={t.releases} value={platform} onChange={setPlatform} options={PLATFORMS.map(p=>({value:p,label:`${p==="ios"?"iOS":"Android"} · ${app.releases.filter(r=>r.platform===p).length}`}))}/>
    </div>
-   <small style={{display:"block",marginTop:7,fontSize:9,color:"#334155"}}>{t.live}: {live.stable?`${t.stable} ${live.stable}`:t.none}{live.rollout?` · ${t.rollout} ${live.rollout.version} → ${live.rollout.percent}%`:""}</small>
+   <small style={{display:"block",marginTop:7,fontSize:12,color:"#334155"}}>{t.live}: {live.stable?`${t.stable} ${live.stable}`:t.none}{live.rollout?` · ${t.rollout} ${live.rollout.version} → ${live.rollout.percent}%`:""}</small>
    <div style={{display:"grid",gap:8,marginTop:10}}>{!releases.length?<small style={{color:"#64748b"}}>{t.noReleases}</small>:releases.map(r=><ReleaseRow key={r.id} r={r} t={t} busy={busy} run={run} act={releaseAction}/>)}</div>
   </section>
  </section></div>
@@ -178,10 +178,10 @@ function ReleaseRow({r,t,busy,run,act}:{r:Release;t:Copy;busy:string;run:(key:st
  return <article style={{...row,gridTemplateColumns:"1fr",gap:8}}>
   <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap",alignItems:"center"}}>
    <div style={{display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}><b style={{fontSize:12}}>v{r.version}</b><Badge text={t[r.status]} tone={tone}/>{r.status==="published"&&<Badge text={`${r.rolloutPercent}%`} tone="info"/>}</div>
-   <small style={{fontSize:8,color:"#64748b"}}>{t.size} {kb(r.sizeBytes)} · {t.key} <code>{r.keyId}</code> · runtime {r.runtime}</small>
+   <small style={{fontSize:12,color:"#64748b"}}>{t.size} {kb(r.sizeBytes)} · {t.key} <code>{r.keyId}</code> · runtime {r.runtime}</small>
   </div>
-  <small style={{fontSize:8,color:"#64748b"}}>{t.created} {when(r.createdAt)}{r.publishedAt?` · ${t.publishedAt} ${when(r.publishedAt)}`:""}{r.rollbackReason?` · ${r.rollbackReason}`:""}{r.notes?` · ${r.notes}`:""}</small>
-  <small style={{fontSize:8,color:"#94a3b8",fontFamily:"ui-monospace,monospace",wordBreak:"break-all"}}>sha256 {r.sha256}</small>
+  <small style={{fontSize:12,color:"#64748b"}}>{t.created} {when(r.createdAt)}{r.publishedAt?` · ${t.publishedAt} ${when(r.publishedAt)}`:""}{r.rollbackReason?` · ${r.rollbackReason}`:""}{r.notes?` · ${r.notes}`:""}</small>
+  <small style={{fontSize:12,color:"#94a3b8",fontFamily:"ui-monospace,monospace",wordBreak:"break-all"}}>sha256 {r.sha256}</small>
   <div style={{display:"flex",gap:6,flexWrap:"wrap",alignItems:"center"}}>
    <label style={{...label,gridTemplateColumns:"auto 64px",alignItems:"center",gap:6}}>{t.percent}<input inputMode="numeric" value={percent} onChange={e=>setPercent(e.target.value.replace(/\D/g,"").slice(0,3))} style={{...input,padding:"6px 8px"}}/></label>
    {r.status==="published"
@@ -189,15 +189,15 @@ function ReleaseRow({r,t,busy,run,act}:{r:Release;t:Copy;busy:string;run:(key:st
     :<button disabled={!!busy} onClick={()=>void run(`pub-${r.id}`,()=>act(r.id,{action:"publish",rolloutPercent:value}))} style={good}>{t.publish} · {value}%</button>}
    <button onClick={()=>setShowManifest(!showManifest)} style={soft}>{showManifest?t.hide:t.manifest}</button>
   </div>
-  {showManifest&&<pre style={{margin:0,fontSize:9,whiteSpace:"pre-wrap",wordBreak:"break-all",background:"#f8fafc",padding:10,borderRadius:10,maxHeight:260,overflow:"auto"}}>{JSON.stringify(r.manifest,null,2)}</pre>}
+  {showManifest&&<pre style={{margin:0,fontSize:12,whiteSpace:"pre-wrap",wordBreak:"break-all",background:"#f8fafc",padding:10,borderRadius:10,maxHeight:260,overflow:"auto"}}>{JSON.stringify(r.manifest,null,2)}</pre>}
  </article>
 }
 
-function Badge({text,tone}:{text:string;tone:"good"|"bad"|"info"}){const c=tone==="good"?["#ecfdf5","#067647"]:tone==="bad"?["#fff1f2","#b42318"]:["#eff6ff","#1d4ed8"];return <span style={{padding:"3px 6px",borderRadius:999,background:c[0],color:c[1],fontSize:7,fontWeight:900}}>{text}</span>}
+function Badge({text,tone}:{text:string;tone:"good"|"bad"|"info"}){const c=tone==="good"?["#ecfdf5","#067647"]:tone==="bad"?["#fff1f2","#b42318"]:["#eff6ff","#1d4ed8"];return <span style={{padding:"3px 6px",borderRadius:999,background:c[0],color:c[1],fontSize:12,fontWeight:900}}>{text}</span>}
 const card={padding:12,borderRadius:16,background:"#fff",boxShadow:"0 12px 34px rgba(15,23,42,.07)"} as const;
 const row={padding:11,borderRadius:14,background:"#fff",boxShadow:"0 8px 24px rgba(15,23,42,.06)",display:"grid",gridTemplateColumns:"38px 1fr auto",gap:10,alignItems:"center"} as const;
 const appIcon={width:38,height:38,borderRadius:12,display:"grid",placeItems:"center",color:"#fff",fontStyle:"normal",fontWeight:900,fontSize:15,flex:"0 0 auto"} as const;
-const label={display:"grid",gap:5,fontSize:9,color:"#64748b"} as const;
+const label={display:"grid",gap:5,fontSize:12,color:"#64748b"} as const;
 const input={width:"100%",boxSizing:"border-box",border:"1px solid #dbe5df",borderRadius:10,padding:"9px 10px",background:"#fff",font:"inherit"} as const;
 const overlay={position:"fixed",inset:0,zIndex:100,background:"rgba(15,23,42,.48)",display:"grid",placeItems:"center",padding:12} as const;
 const modal={width:"min(100%,820px)",maxHeight:"92vh",overflowY:"auto",background:"#f8faf9",borderRadius:20,padding:14,display:"grid",gap:10} as const;

@@ -8,6 +8,7 @@ import ServiceModulePanel from "./_components/ServiceModulePanel";
 import { adminCopy, type AdminCopy } from "./_lib/admin-copy";
 import dynamic from "next/dynamic";
 import styles from "./adminGlass.module.css";
+import { adminTabEnabled } from "./_lib/feature-switches";
 
 // Panels render only after their tab is opened; load each one on demand to keep the admin shell small.
 const PanelLoading = () => <div className={styles.module} aria-busy="true" />;
@@ -56,7 +57,7 @@ const MODULE_TAB: Record<string, Tab> = { food: "restaurants", housing: "housing
 function initialTab(): Tab {
   if (typeof window === "undefined") return "overview";
   const view = new URLSearchParams(window.location.search).get("view") as Tab | null;
-  return view && URL_TABS.includes(view) ? view : "overview";
+  return view && URL_TABS.includes(view) && adminTabEnabled(view) ? view : "overview";
 }
 
 function NavIcon({ icon, size = 22 }: { icon: Icon; size?: number }) {
@@ -64,6 +65,12 @@ function NavIcon({ icon, size = 22 }: { icon: Icon; size?: number }) {
 }
 
 function navGroups(t: AdminCopy): [string, NavItem[]][] {
+  return allNavGroups(t)
+    .map(([title, items]): [string, NavItem[]] => [title, items.filter(([tab]) => adminTabEnabled(tab))])
+    .filter(([, items]) => items.length > 0);
+}
+
+function allNavGroups(t: AdminCopy): [string, NavItem[]][] {
   return [
     ["", [["overview", { art: "sparkle" }, t.overview]]],
     [t.groupOps, [
@@ -219,9 +226,9 @@ export default function AdminHome() {
         {tab === "module" && moduleCode && (
           <div className={styles.module}><ServiceModulePanel key={moduleCode} code={moduleCode} title={t.services} /></div>
         )}
-        {pane("workflow", <OperationsWorkflowCenter />)}
-        {pane("routing", <OperationsRoutingPanel />)}
-        {pane("command", <OperationsCommandCenter />)}
+        {adminTabEnabled("workflow") && pane("workflow", <OperationsWorkflowCenter />)}
+        {adminTabEnabled("routing") && pane("routing", <OperationsRoutingPanel />)}
+        {adminTabEnabled("command") && pane("command", <OperationsCommandCenter />)}
         {pane("analytics", <AnalyticsDashboard />)}
         {pane("operations", <OperationsBoard />)}
         {pane("restaurants", <RestaurantOversightPanel />)}

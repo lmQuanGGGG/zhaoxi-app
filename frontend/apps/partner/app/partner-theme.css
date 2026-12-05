@@ -475,23 +475,19 @@ body {
   .zx-partner-app .zx-table td[data-label=""]::before { content: none; }
 }
 
-/* home shortcuts: glass pills that scroll instead of squeezing */
-.zx-partner-app .zx-partner-home-shortcuts { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 8px; margin: 4px auto 18px; }
-.zx-partner-app .zx-partner-home-shortcuts::-webkit-scrollbar { display: none; }
-.zx-partner-app .zx-partner-home-shortcuts a {
-  flex: 0 0 auto;
-  min-height: var(--zx-tap);
-  display: inline-flex;
-  align-items: center;
-  padding: 0 18px;
-  border: 0;
-  border-radius: var(--zx-r-pill);
-  background: #fff;
-  color: var(--zx-ink);
-  font-size: 13px;
-  font-weight: 750;
-  box-shadow: var(--zx-shadow-card);
+/* Order counters on the orders screen double as tabs (OperationsBoard): tap one to see only
+   those orders, tap it again for all. The open one gets the mint ring, as the sidebar's open item. */
+.zx-partner-app .zx-partner-metric-tabs > button {
+  display: block; width: 100%; padding: 0; border: 0; border-radius: var(--zx-r-lg);
+  background: transparent; box-shadow: none; text-align: left; font: inherit; color: inherit; cursor: pointer;
 }
+.zx-partner-app .zx-partner-metric-tabs > button:not(:disabled):hover,
+.zx-partner-app .zx-partner-metric-tabs > button:not(:disabled):active { transform: none; box-shadow: none; background: transparent; }
+.zx-partner-app .zx-partner-metric-tabs > button > .zx-ui-metric { height: 100%; box-sizing: border-box; transition: box-shadow 0.16s ease; }
+.zx-partner-app .zx-partner-metric-tabs > button:hover > .zx-ui-metric { box-shadow: 0 10px 30px rgba(15, 23, 42, 0.1) !important; }
+/* !important: MetricCard sets its shadow inline. */
+.zx-partner-app .zx-partner-metric-tabs > button[data-active="true"] > .zx-ui-metric { box-shadow: 0 0 0 2px #0faf7a, 0 10px 30px rgba(15, 175, 122, 0.16) !important; }
+.zx-partner-app .zx-partner-metric-tabs > button:focus-visible { outline: 2px solid #0faf7a; outline-offset: 3px; }
 
 /* ---------- shared building blocks (used by redesigned screens) ---------- */
 .zx-eyebrow { display: block; color: var(--zx-green-2); font-size: 11px; font-weight: 850; letter-spacing: 0.12em; text-transform: uppercase; }

@@ -13,8 +13,8 @@ function safeSegment(value: string) {
 }
 
 function backendUrl() {
-  const configured = process.env.ZHAOXI_BACKEND_URL || process.env.NEXT_PUBLIC_ZHAOXI_API_URL || "https://zhaoxi-app-puce.vercel.app";
-  return (configured.includes("zhaoxi-backend.vercel.app") ? "https://zhaoxi-app-puce.vercel.app" : configured).replace(/\/+$/, "");
+  const configured = process.env.ZHAOXI_BACKEND_URL || process.env.NEXT_PUBLIC_ZHAOXI_API_URL || "https://api.zhaoxi.trieuhymedia.net";
+  return (configured.match(/zhaoxi-backend\.vercel\.app|zhaoxi-app-puce\.vercel\.app/) ? "https://api.zhaoxi.trieuhymedia.net" : configured).replace(/\/+$/, "");
 }
 
 function blobToken() {
