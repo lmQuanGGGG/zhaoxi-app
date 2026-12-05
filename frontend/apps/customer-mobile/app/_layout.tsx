@@ -10,8 +10,9 @@ import { ensureSession, loadAuth, useAuth, isGuest } from "../src/api/client";
 import { hydrateCart } from "../src/cart";
 import { deviceLocale, I18nProvider, loadStoredLocale, type ZhaoXiLocale } from "../src/i18n";
 import { hydrateLocation } from "../src/location";
+import { useUnread } from "../src/hooks";
 import { useMiniAppPushGuard } from "../src/miniapps/push";
-import { configureNotificationChannels, registerForPush, useNotificationRouting } from "../src/notifications";
+import { configureNotificationChannels, registerForPush, useAppIconBadge, useNotificationRouting } from "../src/notifications";
 import { CACHE_BUSTER, persister, queryClient } from "../src/query";
 import { ONBOARDING_KEY } from "../src/constants";
 import { LaunchSplash } from "../src/splash/launch-splash";
@@ -69,6 +70,7 @@ function AppNavigator({ onboarded, locale, onReady, splashActive }: { onboarded:
   const [navigationReady, setNavigationReady] = useState(false);
   useNotificationRouting(navigationReady);
   useMiniAppPushGuard();
+  useAppIconBadge(useUnread().data?.total);
 
   useEffect(() => {
     setNavigationReady(true);

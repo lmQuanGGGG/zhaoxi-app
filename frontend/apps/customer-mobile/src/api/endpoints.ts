@@ -144,8 +144,9 @@ export function uploadChatPhoto(threadId: string, photo: { uri: string; width: n
 }
 export const markThreadRead = (threadId: string) => request(`/api/customer-messages/${encodeURIComponent(threadId)}`, { method: "PATCH", body: "{}" });
 /** Opens a ZhaoXi support conversation; `id` is the full thread id (`support:<uuid>`) the chat screen takes. */
-export const createSupportThread = (message: string, subject?: string) =>
-  request<{ id: string }>("/api/customer-messages", { method: "POST", body: json({ message, subject: subject || undefined }) });
+/** Opens a ZhaoXi support chat (answered by staff in web admin); `topic` e.g. "emergency", `requestId` the order it is about. */
+export const createSupportThread = (message: string, subject?: string, extra: { topic?: string; requestId?: string } = {}) =>
+  request<{ id: string }>("/api/customer-messages", { method: "POST", body: json({ message, subject: subject || undefined, topic: extra.topic || undefined, requestId: extra.requestId || undefined }) });
 
 // Help ----------------------------------------------------------------------------------
 export const getHelpArticles = (locale: string, query: string) => request<HelpArticle[]>(`/api/public-support-knowledge?${q({ locale, q: query })}`);

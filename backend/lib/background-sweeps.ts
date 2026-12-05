@@ -4,6 +4,7 @@ import { housingAppointmentReminderService } from "@/lib/services/housing-appoin
 import { travelReminderService } from "@/lib/services/travel-reminder-service";
 import { paymentNotificationAutomationService } from "@/lib/services/payment-notification-automation-service";
 import { sweepPayosLinks, sweepUnpaidPayosOrders } from "@/lib/payments/payos";
+import { supportChatService } from "@/lib/services/support-chat-service";
 
 // Customer, partner and admin apps poll notifications every few seconds. The
 // timer and reminder sweeps scan service_requests, so they run after the
@@ -29,6 +30,7 @@ const sweeps: Array<[name: string, run: () => Promise<unknown>]> = [
   ["travel reminder", () => travelReminderService.evaluate()],
   ["payment notification automation", () => paymentNotificationAutomationService.evaluate()],
   ["payos expiry", () => runPayosSweep()],
+  ["support zalo fallback", () => supportChatService.sweepZaloFallback()],
 ];
 
 // Expired QR orders are cancelled and late webhooks reconciled even when nobody has the order open.
@@ -55,6 +57,20 @@ function schedule(task: () => Promise<void>) {
 
 export function scheduleNotificationSweeps() {
   schedule(runNotificationSweeps);
+}
+
+// Support chat pages (mini app, admin inbox, unread badge) poll too: they run the Zalo fallback sweep
+// so a waiting customer gets the Zalo number on time even when nobody has the notification feed open.
+// /api/support-chat/cron runs the same sweep for a scheduler.
+const runSupportSweep = throttled(() =>
+  supportChatService.sweepZaloFallback().then(() => undefined).catch((error) => console.error("support zalo fallback sweep failed", error)));
+
+export function scheduleSupportSweep() {
+  try {
+    after(runSupportSweep);
+  } catch {
+    // Outside a request (scripts, tests) there is no response to run after; the cron route covers it.
+  }
 }
 
 export function scheduleOrderTimerSweep() {
