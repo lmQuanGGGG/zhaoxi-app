@@ -1,11 +1,15 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { getLocales } from "expo-localization";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
-import { normalizeLocale, supportedLocales, type ZhaoXiLocale } from "@zhaoxi/i18n";
+import { appLocales, normalizeAppLocale, type ZhaoXiAppLocale } from "@zhaoxi/i18n";
 import { strings, type Strings } from "./strings";
 
-export type { ZhaoXiLocale };
-export { supportedLocales };
+/**
+ * Inside the native app "locale" means the app's set, which adds Korean to the
+ * four web locales. Import this type from "@/i18n" rather than "@zhaoxi/i18n".
+ */
+export type ZhaoXiLocale = ZhaoXiAppLocale;
+export const supportedLocales = appLocales;
 
 const LOCALE_KEY = "zhaoxi.locale.v1";
 
@@ -14,6 +18,7 @@ export const localeLabels: Record<ZhaoXiLocale, { native: string; flag: string }
   "zh-CN": { native: "简体中文", flag: "🇨🇳" },
   "zh-TW": { native: "繁體中文", flag: "🇹🇼" },
   "en-US": { native: "English", flag: "🇬🇧" },
+  "ko-KR": { native: "한국어", flag: "🇰🇷" },
 };
 
 /** Device language → closest supported ZhaoXi locale (PWA default is zh-CN). */
@@ -22,13 +27,24 @@ export function deviceLocale(): ZhaoXiLocale {
   const code = first?.languageCode || "";
   if (code === "vi") return "vi-VN";
   if (code === "en") return "en-US";
+  if (code === "ko") return "ko-KR";
   if (code === "zh") return first?.languageScriptCode === "Hant" || ["TW", "HK", "MO"].includes(first?.regionCode || "") ? "zh-TW" : "zh-CN";
   return "zh-CN";
 }
 
+/**
+ * Locale sent to the ZhaoXi backend. The backend has copy (and a `languages`
+ * row, which service requests reference) for the four web locales only, so
+ * Korean asks for English content until the backend gains ko-KR. Every API
+ * call goes through this in src/api; the UI itself stays Korean.
+ */
+export function apiLocale(locale: string): string {
+  return locale === "ko-KR" ? "en-US" : locale;
+}
+
 export async function loadStoredLocale(): Promise<ZhaoXiLocale | null> {
   const value = await AsyncStorage.getItem(LOCALE_KEY).catch(() => null);
-  return value ? normalizeLocale(value) : null;
+  return value ? normalizeAppLocale(value) : null;
 }
 
 type I18nValue = { locale: ZhaoXiLocale; t: Strings; setLocale: (locale: ZhaoXiLocale) => void };

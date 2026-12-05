@@ -16,9 +16,10 @@ const copy = {
   "zh-TW": { title: "選擇語言", hint: "此選擇會儲存，下次開啟應用程式時自動使用。", next: "繼續" },
   "vi-VN": { title: "Chọn ngôn ngữ", hint: "Lựa chọn sẽ được lưu và tự áp dụng lần sau.", next: "Tiếp tục" },
   "en-US": { title: "Choose language", hint: "Your choice is saved and used next time.", next: "Continue" },
+  "ko-KR": { title: "언어 선택", hint: "선택한 언어는 저장되어 다음에도 자동으로 적용돼요.", next: "계속" },
 } as const;
-const codes = { "zh-CN": "ZH", "zh-TW": "ZH", "vi-VN": "VI", "en-US": "EN" } as const;
-const order = ["zh-CN", "zh-TW", "vi-VN", "en-US"] as const;
+const codes = { "zh-CN": "ZH", "zh-TW": "ZH", "vi-VN": "VI", "en-US": "EN", "ko-KR": "KO" } as const;
+const order = ["zh-CN", "zh-TW", "vi-VN", "en-US", "ko-KR"] as const;
 
 export default function Onboarding() {
   const { locale, setLocale } = useI18n();

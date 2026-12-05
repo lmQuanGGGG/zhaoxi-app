@@ -160,7 +160,7 @@ So với VSP, ZhaoXi **không mã hoá bundle khi lưu**: sandbox iOS + Data Pro
 
 Host render `default export` của mini app với `MiniAppProps = { context, bridge }` và bọc `MiniAppProvider` (mini app gọi được `useMiniApp()`).
 
-- `context`: `app` (id, name, version, source `dev|network|cache`), `host` (appVersion, runtime, platform, **apiUrl**), `locale` (vi-VN / zh-CN / zh-TW / en-US, đổi ngôn ngữ ở host thì mini app render lại), `user` (chỉ khi có `user.profile`), `theme` (màu, bo góc của host), `capsule` (khung nút kính để mini app chừa chỗ), `launch` (query param của `zhaoxi://miniapp/<id>?…`).
+- `context`: `app` (id, name, version, source `dev|network|cache`), `host` (appVersion, runtime, platform, **apiUrl**), `locale` (vi-VN / zh-CN / zh-TW / en-US / ko-KR, đổi ngôn ngữ ở host thì mini app render lại; host có thể thêm ngôn ngữ mà không tăng runtime nên mini app phải có nhánh dự phòng `?? copy["en-US"]`), `user` (chỉ khi có `user.profile`), `theme` (màu, bo góc của host), `capsule` (khung nút kính để mini app chừa chỗ), `launch` (query param của `zhaoxi://miniapp/<id>?…`).
 - `bridge`: `close()`, `toast()`, `haptic()`, `openUrl()` (http/https/tel/mailto/sms), `openHostRoute('/coupons')` (`navigation.host`, đi qua `routeForWebHref` của host), `requestLogin()`, `request('/api/…')` (`api.zhaoxi`: gọi backend bằng phiên host, có refresh 401, mini app **không thấy token**; chỉ nhận đường dẫn `/api/…`), `getAccessToken()` (`auth.token`, chỉ cho mini app nội bộ).
 - Mini app **không** dùng expo-router (host chỉ có một cây route). Nhiều màn: state nội bộ, hoặc `@react-navigation/native-stack` trong `NavigationIndependentTree` (react-native-screens là shared).
 
@@ -236,7 +236,7 @@ Kế hoạch cũ (giữ app độc lập, dùng chung mã) đã làm xong. Ảnh
   - Đổi mã thất bại (ví dụ `PARTNER_NOT_LINKED`): hiện màn đăng nhập Partner có thêm nút "Vào bằng tài khoản ZhaoXi".
   - `bridge.request` nay chặn mọi đường dẫn `/api/auth/…`, để quyền `api.zhaoxi` không tự xin được mã đổi vai trò.
 - **API URL**: `configureApi({ apiUrl: context.host.apiUrl })`; một bundle chạy đúng mọi môi trường.
-- **Ngôn ngữ**: theo `context.locale` (vi-VN → vi, zh-* → zh, en-US → en), ẩn bộ chọn ngôn ngữ riêng.
+- **Ngôn ngữ**: theo `context.locale` (vi-VN → vi, zh-* → zh, en-US → en, ko-KR → ko từ bản 1.0.4; giá trị lạ → en), ẩn bộ chọn ngôn ngữ riêng.
 - **Điều hướng**: `context.launch` `?screen=orders|messages&order=<id>` mở thẳng đơn hoặc cuộc chat. Host map `/miniapp/:id?…` trong `links.ts`.
 - **Đóng**: nút "×" của host; nút "Đăng xuất" ở tab Cài đặt của Partner đăng xuất gian hàng rồi `bridge.close()`.
 - **Giao diện trong host**: header chừa `context.capsule`, petrol `#00323A` như header host; nút kính chuyển `chrome: "light"`.
@@ -503,3 +503,37 @@ Chưa thử: push thật, Android, app Partner độc lập trên máy (cùng m�
 3. Host: sửa nhỏ ở `notifications.ts` (truyền `org`), đi cùng lần phát hành host kế tiếp; không gấp.
 4. App Partner độc lập (`partner-mobile`): cùng mã, cần build + nộp bản mới nếu muốn app riêng cũng tự đổi gian hàng.
 
+
+## 13. Push gian hàng không tới máy: lô gửi lẫn hai Expo project (01/12/2026)
+
+**Triệu chứng**: chủ gian hàng chỉ thấy thông báo đơn khi đang ở trong mini app (đó là thông báo cục bộ do mini app tự dò đơn), còn push thật không tới, kể cả app Partner độc lập.
+
+**Nguyên nhân**: app Partner (`@…/zhaoxi-partner`) và host ZhaoXi (`@…/zhaoxi`) là hai Expo project, mỗi app một token. Backend gửi mọi token của gian hàng trong **một** request; Expo từ chối cả request khi token thuộc nhiều project (`PUSH_TOO_MANY_EXPERIENCE_IDS`, HTTP 400), nên không máy nào nhận. Mã cũ coi `!response.ok` là "gửi 0" và không ghi log. Test tích hợp giả Expo luôn trả `ok` nên không bắt được.
+
+**Sửa**:
+
+| Phần | Việc |
+| --- | --- |
+| Backend | [`lib/services/expo-push.ts`](../../backend/lib/services/expo-push.ts): `sendExpoPush()` dùng chung cho push đơn mới, báo chuyển khoản và chat. Gặp lỗi lẫn project thì đọc `details` (project → token), gửi lại mỗi project một request, nhớ token thuộc project nào trong bộ nhớ của instance để lần sau gom sẵn. Mọi lần Expo từ chối đều ghi log. Không migration. |
+| Backend | `POST /api/partner-push/mobile` nhận thêm phiên host (không phải partner, không phải guest) của **thành viên gian hàng đang hoạt động**: đăng ký token của host, không cần `organizationId`. Người không thuộc gian hàng nào: 403. Dòng mini app đã đăng ký giữ nguyên gian hàng. |
+| Host | [`src/miniapps/push.ts`](../../frontend/apps/customer-mobile/src/miniapps/push.ts): `useMiniAppPushGuard()` gọi `claimPartnerPush()` mỗi lần mở app / đổi phiên khi `/api/account/me` có gian hàng đang hoạt động. Gửi cùng mã máy với mini app (IDFV / ANDROID_ID) để backend gộp theo máy. Không hỏi quyền thông báo. Chủ gian hàng đăng nhập ZhaoXi là nhận push, không cần mở mini app trước. Cần bản host mới; host cũ vẫn chạy như trước (đăng ký khi mở mini app). |
+
+**Kiểm thử**: `npm run test:partner-push` 19/19 (thêm `tests/expo-push.test.ts`: lô lẫn project được tách, giữ thứ tự ticket, lần sau gom sẵn, chia lô 100, Expo lỗi không ném; test tích hợp thêm ca host tự đăng ký), `test:partner-orders` 16/16, `tsc` backend và customer-mobile sạch. **Chưa thử** push thật qua Expo trên máy.
+
+
+## 14. Push đơn mới / báo chuyển khoản theo ngôn ngữ của từng máy (01/12/2026)
+
+**Trước đây**: backend soạn tiêu đề push đơn mới và "💳 Khách đã báo chuyển khoản" bằng tiếng Việt viết cứng, mọi máy của gian hàng nhận cùng một chuỗi, dù app Partner đã có vi / en / zh / ko.
+
+**Bây giờ**:
+
+| Phần | Việc |
+| --- | --- |
+| Backend | `partner_mobile_push_devices.language` (`varchar(8)`, mặc định `vi`). **Có migration**: [`migrations/0014_partner_push_language.sql`](../../backend/migrations/0014_partner_push_language.sql), chạy bằng `npm run db:apply:partner-push-language` (`-- --check` chỉ xem trạng thái). Chỉ thêm cột, chạy lại không sao, **phải chạy trước khi deploy backend** (mã mới đọc cột này khi gửi push và khi đăng ký máy). |
+| Backend | `POST /api/partner-push/mobile` nhận thêm `language`: `vi` / `en` / `zh` / `ko` (mã vùng như `ko-KR`, `zh-TW` tính theo ngôn ngữ); giá trị lạ → `en`; **không gửi → giữ nguyên ngôn ngữ máy đang có** (máy mới: `vi`). Nhờ vậy app cũ và host (đăng ký token lúc mở app, không gửi ngôn ngữ) không kéo máy về tiếng Việt sau khi mini app đã báo tiếng Hàn. |
+| Backend | [`lib/services/partner-push-copy.ts`](../../backend/lib/services/partner-push-copy.ts): tiêu đề bốn ngôn ngữ, cùng câu chữ với `push.newOrder` của app. [`partner-web-push-service.ts`](../../backend/lib/services/partner-web-push-service.ts) soạn tiêu đề một lần cho mỗi ngôn ngữ đang dùng rồi gửi mọi máy trong cùng lô Expo (mỗi message mang tiêu đề riêng, nên không phải tách request theo ngôn ngữ). `data`, cách ghép tên gian hàng, âm báo, kênh Android giữ nguyên. Web Push của Partner web vẫn tiếng Việt (subscription web chưa có ngôn ngữ). Push tin nhắn khách không có chữ riêng nên không đổi. |
+| App Partner + mini app | `registerPush` gửi kèm ngôn ngữ đang hiển thị; effect đăng ký push đã chạy lại theo `t` nên đổi ngôn ngữ là đăng ký lại. Cần bản app / mini app mới; bản cũ vẫn nhận tiếng Việt như trước. |
+
+**Chưa làm**: host ZhaoXi tự đăng ký token (`claimPartnerPush`, §13) chưa gửi ngôn ngữ, nên chủ gian hàng chưa từng mở mini app trên máy đó nhận tiếng Việt cho tới khi mở mini app một lần. Phần chữ thân push báo chuyển khoản (tên khách · số tiền · mã đơn) không phụ thuộc ngôn ngữ; số tiền vẫn định dạng kiểu `vi-VN`.
+
+**Kiểm thử** (Postgres 18 cục bộ tạm, không ghi production): `npm run test:partner-push` 30/30 (thêm `tests/partner-push-copy.test.ts`: đọc ngôn ngữ từ request, máy cũ đọc `vi`, tiêu đề từng ngôn ngữ, một tiêu đề cho mỗi ngôn ngữ; test tích hợp thêm ca máy tiếng Hàn + máy gửi `ja` → tiếng Anh, host đăng ký lại không gửi ngôn ngữ vẫn giữ tiếng Hàn, đổi sang tiếng Trung là push kế tiếp đổi theo), `test:partner-orders` 15/15, migration 0014 thử trên bảng chưa có cột (dòng cũ nhận `vi`, chạy lần hai không lỗi), `tsc` backend và partner-mobile sạch. **Chưa thử** push thật qua Expo trên máy.

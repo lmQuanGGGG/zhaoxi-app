@@ -13,6 +13,7 @@ const copy = {
   "en-US": { title: "Mini apps", subtitle: "Apps that run inside ZhaoXi", note: "Mini apps are downloaded per version and signature-checked by ZhaoXi before opening.", empty: "No mini apps for this account yet", error: "Could not load the list. Pull down to retry." },
   "zh-CN": { title: "小程序", subtitle: "在赵喜内运行的应用", note: "小程序按版本下载，打开前由赵喜校验签名。", empty: "此账号暂无小程序", error: "列表加载失败，下拉重试。" },
   "zh-TW": { title: "小程式", subtitle: "在趙喜內執行的應用", note: "小程式按版本下載，開啟前由趙喜驗證簽章。", empty: "此帳號暫無小程式", error: "清單載入失敗，下拉重試。" },
+  "ko-KR": { title: "미니앱", subtitle: "ZhaoXi 안에서 실행되는 앱", note: "미니앱은 버전별로 다운로드되며, 열기 전에 ZhaoXi가 서명을 검증해요.", empty: "이 계정에서 사용할 수 있는 미니앱이 없어요", error: "목록을 불러오지 못했어요. 아래로 당겨 다시 시도하세요." },
 } as const;
 
 export default function MiniAppsScreen() {

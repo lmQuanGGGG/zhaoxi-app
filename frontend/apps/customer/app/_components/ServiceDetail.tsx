@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import {useEffect,useState} from "react";
-import { localizeOrganizationName, useZhaoXiLocale } from "@zhaoxi/i18n";
+import { apiLocale, localizeOrganizationName, useZhaoXiAppLocale } from "@zhaoxi/i18n";
 import { useZhaoXiSession } from "@zhaoxi/auth";
 import { getCached, setCached } from "../_lib/client-cache";
 import MiniTabBar from "./MiniTabBar";
@@ -12,16 +12,17 @@ const copy={
 "zh-CN":{back:"返回",verified:"赵喜认证商家",from:"起",address:"地址",phone:"电话",request:"立即下单",loading:"正在加载…",info:"服务介绍",consult:"在线咨询",assistant:"咨询赵喜助手",favorite:"收藏",favorited:"已收藏",soldOut:"已售罄",paused:"餐厅暂停接单",closed:"餐厅已打烊",busy:"厨房订单已满",promo:"优惠",scheduledOff:"暂未开售",platformPaused:"平台暂时停止接单",property:"房源信息",bedrooms:"卧室",bathrooms:"卫生间",area:"面积",district:"区域",deposit:"押金",furnished:"家具"},
 "zh-TW":{back:"返回",verified:"趙喜認證商家",from:"起",address:"地址",phone:"電話",request:"立即下單",loading:"正在載入…",info:"服務介紹",consult:"線上諮詢",assistant:"詢問趙喜助手",favorite:"收藏",favorited:"已收藏",soldOut:"已售罄",paused:"餐廳暫停接單",closed:"餐廳已打烊",busy:"廚房訂單已滿",promo:"優惠",scheduledOff:"暫未開售",platformPaused:"平台暫時停止接單",property:"房源資訊",bedrooms:"臥室",bathrooms:"衛浴",area:"面積",district:"區域",deposit:"押金",furnished:"家具"},
 "vi-VN":{back:"Quay lại",verified:"Đối tác ZhaoXi xác thực",from:"Từ",address:"Địa chỉ",phone:"Điện thoại",request:"Đặt dịch vụ",loading:"Đang tải…",info:"Thông tin dịch vụ",consult:"Liên hệ tư vấn",assistant:"Hỏi Trợ lý ZhaoXi",favorite:"Yêu thích",favorited:"Đã yêu thích",soldOut:"Hết món",paused:"Nhà hàng tạm ngưng nhận đơn",closed:"Nhà hàng đã đóng cửa",busy:"Bếp đang quá tải",promo:"Ưu đãi",scheduledOff:"Chưa đến giờ bán",platformPaused:"Platform đang tạm dừng nhận đơn",property:"Thông tin nhà/phòng",bedrooms:"Phòng ngủ",bathrooms:"WC",area:"Diện tích",district:"Khu vực",deposit:"Đặt cọc",furnished:"Nội thất"},
-"en-US":{back:"Back",verified:"ZhaoXi verified partner",from:"From",address:"Address",phone:"Phone",request:"Place order",loading:"Loading…",info:"Service information",consult:"Contact for price",assistant:"Ask ZhaoXi Assistant",favorite:"Favorite",favorited:"Favorited",soldOut:"Sold out",paused:"Restaurant paused orders",closed:"Restaurant closed",busy:"Kitchen at capacity",promo:"Promotion",scheduledOff:"Not on sale now",platformPaused:"Platform has temporarily paused orders",property:"Property details",bedrooms:"Bedrooms",bathrooms:"Bathrooms",area:"Area",district:"Area",deposit:"Deposit",furnished:"Furnishing"}} as const;
+"en-US":{back:"Back",verified:"ZhaoXi verified partner",from:"From",address:"Address",phone:"Phone",request:"Place order",loading:"Loading…",info:"Service information",consult:"Contact for price",assistant:"Ask ZhaoXi Assistant",favorite:"Favorite",favorited:"Favorited",soldOut:"Sold out",paused:"Restaurant paused orders",closed:"Restaurant closed",busy:"Kitchen at capacity",promo:"Promotion",scheduledOff:"Not on sale now",platformPaused:"Platform has temporarily paused orders",property:"Property details",bedrooms:"Bedrooms",bathrooms:"Bathrooms",area:"Area",district:"Area",deposit:"Deposit",furnished:"Furnishing"},
+"ko-KR":{back:"뒤로",verified:"ZhaoXi 인증 파트너",from:"최저",address:"주소",phone:"전화번호",request:"주문하기",loading:"불러오는 중…",info:"서비스 정보",consult:"가격 문의",assistant:"ZhaoXi 도우미에게 묻기",favorite:"찜하기",favorited:"찜했어요",soldOut:"품절",paused:"음식점이 주문 접수를 잠시 중단했어요",closed:"음식점이 영업을 종료했어요",busy:"주방이 바빠요",promo:"할인",scheduledOff:"판매 시간이 아니에요",platformPaused:"플랫폼이 주문 접수를 일시 중단했어요",property:"매물 정보",bedrooms:"침실",bathrooms:"욕실",area:"면적",district:"지역",deposit:"보증금",furnished:"가구"}} as const;
 export default function ServiceDetail({id}:{id:string}){
- const{locale}=useZhaoXiLocale();const session=useZhaoXiSession();const isGuest=!session||session.authMethod==="guest";
+ const{locale}=useZhaoXiAppLocale();const session=useZhaoXiSession();const isGuest=!session||session.authMethod==="guest";
  const cacheKey=`service_detail_${id}_${locale}`;
  const initialData=getCached<Detail>(cacheKey);
  const[data,setData]=useState<Detail|null>(()=>initialData);
  const[favorite,setFavorite]=useState(false);const[restaurantStatus,setRestaurantStatus]=useState<{open:boolean;code:string}|null>(()=>getCached(`res_stat_${data?.organization?.id}`));const[foodPrice,setFoodPrice]=useState<{scheduledAvailable:boolean;promoActive:boolean;promotionLabel:string;baseUnitPrice:number;effectiveUnitPrice:number}|null>(null);const t=copy[locale];
  useEffect(()=>{
-   fetch(`/api/platform-services/${id}?locale=${locale}`,{cache:"no-store"}).then(r=>r.json()).then(d=>{if(d?.data){setData(d.data);setCached(cacheKey,d.data)}}).catch(()=>!initialData&&setData(null));
-   fetch("/api/customer-favorites?locale="+encodeURIComponent(locale),{cache:"no-store"}).then(r=>r.json()).then(j=>setFavorite(Array.isArray(j?.data)&&j.data.some((x:any)=>x.id===id))).catch(()=>{});
+   fetch(`/api/platform-services/${id}?locale=${apiLocale(locale)}`,{cache:"no-store"}).then(r=>r.json()).then(d=>{if(d?.data){setData(d.data);setCached(cacheKey,d.data)}}).catch(()=>!initialData&&setData(null));
+   fetch("/api/customer-favorites?locale="+encodeURIComponent(apiLocale(locale)),{cache:"no-store"}).then(r=>r.json()).then(j=>setFavorite(Array.isArray(j?.data)&&j.data.some((x:any)=>x.id===id))).catch(()=>{});
    fetch("/api/customer-history",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({serviceId:id})}).catch(()=>{});
  },[id,locale,cacheKey]);
  useEffect(()=>{if(data?.moduleCode!=="food"||!data.organization?.id){setRestaurantStatus(null);return}let alive=true;const load=()=>fetch(`/api/restaurant-status/${encodeURIComponent(String(data.organization?.id))}`,{cache:"no-store"}).then(r=>r.json()).then(j=>{if(alive&&j?.ok)setRestaurantStatus(j.data)}).catch(()=>{});void load();const timer=setInterval(load,10000);return()=>{alive=false;clearInterval(timer)}},[data?.moduleCode,data?.organization?.id]);

@@ -19,6 +19,7 @@ const copy = {
   "en-US": { title: "Payment Center", subtitle: "Local payment services, request states and support in one place.", overview: "ZHAOXI PAYMENT", safe: "Service payments", safeHint: "ZhaoXi shows live request and gateway state; no wallet balance is fabricated.", services: "Payment services", servicesHint: "Browse payment methods currently supported by providers", support: "Payment support", supportHint: "Discuss a transaction or payment request", requests: "Recent payments", empty: "No payments yet", from: "Request" },
   "zh-CN": { title: "支付中心", subtitle: "本地支付服务、请求状态与支持集中管理。", overview: "赵喜支付", safe: "服务支付", safeHint: "赵喜显示真实请求与支付网关状态，不虚构钱包余额。", services: "支付服务", servicesHint: "查看服务商当前支持的支付方式", support: "支付支持", supportHint: "咨询交易或支付请求", requests: "最近支付", empty: "暂无支付记录", from: "请求" },
   "zh-TW": { title: "支付中心", subtitle: "本地支付服務、請求狀態與支援集中管理。", overview: "趙喜支付", safe: "服務支付", safeHint: "趙喜顯示真實請求與支付閘道狀態，不虛構錢包餘額。", services: "支付服務", servicesHint: "查看服務商目前支援的支付方式", support: "支付支援", supportHint: "諮詢交易或支付請求", requests: "最近支付", empty: "暫無支付記錄", from: "請求" },
+  "ko-KR": { title: "결제 센터", subtitle: "현지 결제 서비스, 요청 상태, 지원을 한곳에서.", overview: "ZHAOXI PAYMENT", safe: "서비스 결제", safeHint: "ZhaoXi는 실제 요청 및 결제 게이트웨이 상태만 보여주며, 지갑 잔액을 임의로 표시하지 않아요.", services: "결제 서비스", servicesHint: "제공업체가 현재 지원하는 결제 수단 보기", support: "결제 지원", supportHint: "거래 또는 결제 요청 관련 문의", requests: "최근 결제", empty: "결제 내역이 없어요", from: "요청" },
 } as const;
 
 export default function PaymentsScreen() {

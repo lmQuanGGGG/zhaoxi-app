@@ -20,6 +20,7 @@ const relativeCopy: Record<string, { now: string; minute: string; hour: string; 
   "en-US": { now: "Just now", minute: "{n} min ago", hour: "{n} h ago", day: "{n} d ago" },
   "zh-CN": { now: "刚刚", minute: "{n}分钟前", hour: "{n}小时前", day: "{n}天前" },
   "zh-TW": { now: "剛剛", minute: "{n}分鐘前", hour: "{n}小時前", day: "{n}天前" },
+  "ko-KR": { now: "방금 전", minute: "{n}분 전", hour: "{n}시간 전", day: "{n}일 전" },
 };
 
 export function relativeTime(value: string, locale: string) {

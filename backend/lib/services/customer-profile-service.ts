@@ -1,5 +1,6 @@
 import {and,eq} from "drizzle-orm";
 import {getDb} from "@/db";
+import {withLocaleFallback} from "@/lib/locale";
 import {customerProfiles,customerSavedAddresses,users} from "@/db/schema";
 
 function clean(v:unknown,n=255){const s=String(v??"").trim();return s?s.slice(0,n):null}
@@ -55,7 +56,7 @@ export class CustomerProfileService{
     if(input.email!==undefined)userValues.email=clean(input.email,255);
     if(input.displayName||input.phone)userValues.profileCompletedAt=new Date();
     if(input.avatarUrl!==undefined)userValues.avatarUrl=clean(input.avatarUrl,2000);
-    if(input.preferredLocale!==undefined&&["zh-CN","zh-TW","vi-VN","en-US"].includes(String(input.preferredLocale)))userValues.preferredLocale=String(input.preferredLocale);
+    if(input.preferredLocale!==undefined&&["zh-CN","zh-TW","vi-VN","en-US"].includes(withLocaleFallback(String(input.preferredLocale))))userValues.preferredLocale=withLocaleFallback(String(input.preferredLocale));
     await db.update(users).set(userValues).where(eq(users.id,userId));
 
     const values={

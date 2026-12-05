@@ -1,5 +1,6 @@
 import {and,eq} from "drizzle-orm";
 import {getDb} from "@/db";
+import {normalizeLocale} from "@/lib/locale";
 import {modules,organizations,serviceRequests,serviceRequestStatusHistory,services} from "@/db/schema";
 import {partnerWebPushService} from "@/lib/services/partner-web-push-service";
 
@@ -69,7 +70,7 @@ export class HousingInquiryService{
   const[created]=await db.insert(serviceRequests).values({
    requestCode,moduleId:row.moduleId,serviceId:row.serviceId,assignedOrganizationId:row.organizationId,status:"assigned",
    customerId:input.customerId,customerName:name,customerPhone:phone,title:`Housing inquiry · ${row.serviceCode}`,
-   description:clean(input.notes,2000)||undefined,locale:clean(input.locale,10)||"zh-CN",
+   description:clean(input.notes,2000)||undefined,locale:normalizeLocale(clean(input.locale,10)),
    addressText:clean(metadata.propertyAddress||metadata.district||"",1000)||"Housing listing",
    latitude:metadata.latitude!=null?String(metadata.latitude):undefined,longitude:metadata.longitude!=null?String(metadata.longitude):undefined,
    details,

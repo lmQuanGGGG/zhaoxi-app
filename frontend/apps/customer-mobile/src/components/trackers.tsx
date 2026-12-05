@@ -73,6 +73,19 @@ export const trackerCopy = {
     supportTitle: "支付與退款支援", supportOpen: "提交支援請求", supportMessage: "問題說明", refund: "退款問題", payment: "支付問題", status: "狀態", sla: "預計處理時間", refundEta: "預計退款完成", supportDirect: "趙喜僅協助處理，款項仍由合作夥伴直接處理", reply: "傳送訊息",
     failed: "操作失敗，請重試", timeline: "進度",
   },
+  "ko-KR": {
+    housingTitle: "내 임대 문의", travelTitle: "내 여행 예약", housingEmpty: "임대 문의가 없어요", travelEmpty: "여행 예약이 없어요", browse: "집 둘러보기", browseTravel: "투어 둘러보기",
+    new: "접수됨", contacted: "제공자가 연락했어요", viewing: "방문 예약됨", negotiating: "협의 중", won: "합의 완료", lost: "종료",
+    requested: "파트너 확인 대기", confirmed: "확정", completed: "완료", cancelled: "취소됨", rejected: "예약 불가",
+    moveIn: "입주일", budget: "예산", open: "매물 보기", code: "문의 번호", date: "날짜", time: "시간", guests: "인원", contact: "연락처",
+    appointment: "방문 약속", propose: "방문 시간 제안", note: "메모", send: "제안 보내기", proposed: "확인 대기 중", apptConfirmed: "확정", apptCompleted: "완료", apptCancelled: "취소됨",
+    partnerProposed: "제공자가 새 방문 시간을 제안했어요", accept: "이 시간으로 확정", cancelAppt: "약속 취소", reminder: "2시간 전 알림", noAppointment: "예약된 방문이 없어요",
+    history: "진행 기록", me: "나", partner: "제공자", system: "시스템", cancelBooking: "취소",
+    chat: "파트너에게 메시지", placeholder: "메시지를 입력하세요…", sendMsg: "보내기", noMessages: "메시지가 없어요", unread: "새 메시지",
+    payTitle: "파트너에게 결제", payDirect: "결제 금액은 파트너 가맹점으로 바로 전달되며, ZhaoXi는 이 결제 금액을 보관하지 않아요.", payStart: "결제 시작", payRefresh: "상태 새로고침", paid: "결제 완료", payPending: "결제 대기", payFailed: "결제 실패", payCancelled: "결제 취소됨", checkout: "파트너 결제 페이지 열기", qr: "파트너 QR 결제 정보", copy: "복사", copied: "복사했어요",
+    supportTitle: "결제 · 환불 지원", supportOpen: "지원 요청하기", supportMessage: "문제를 설명해 주세요", refund: "환불 문제", payment: "결제 문제", status: "상태", sla: "예상 답변 시간", refundEta: "환불 예정일", supportDirect: "ZhaoXi는 지원만 조율하며, 결제 금액은 파트너가 직접 처리해요", reply: "파트너에게 메시지",
+    failed: "문제가 발생했어요. 다시 시도해 주세요", timeline: "진행 타임라인",
+  },
 } as const;
 
 export function useTrackerCopy() {

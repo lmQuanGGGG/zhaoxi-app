@@ -2,15 +2,16 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
+  apiLocale,
   DEFAULT_LOCALE,
   LOCALE_STORAGE_KEY,
-  localeNames,
-  normalizeLocale,
+  appLocaleNames,
+  normalizeAppLocale,
   saveBrowserLocale,
-  type ZhaoXiLocale,
+  type ZhaoXiAppLocale,
 } from "@zhaoxi/i18n";
 
-const copy: Record<ZhaoXiLocale,{
+const copy: Record<ZhaoXiAppLocale,{
   title:string;hint:string;customer:string;customerHint:string;
   partner:string;partnerHint:string;scanner:string;language:string;
 }> = {
@@ -38,6 +39,12 @@ const copy: Record<ZhaoXiLocale,{
     partner:"Partner", partnerHint:"For restaurants and service partners",
     scanner:"Scan with WeChat, WhatsApp, or your phone camera.", language:"Language",
   },
+  "ko-KR": {
+    title:"입장 선택", hint:"QR 코드를 스캔한 뒤 이용할 서비스를 선택하세요.",
+    customer:"고객", customerHint:"ZhaoXi 생활 서비스 이용",
+    partner:"파트너", partnerHint:"음식점 및 서비스 파트너용",
+    scanner:"WeChat, WhatsApp 또는 휴대폰 카메라로 스캔하세요.", language:"언어",
+  },
 };
 
 function configuredPartnerUrl(){
@@ -45,13 +52,13 @@ function configuredPartnerUrl(){
 }
 
 export default function ZhaoXiEntryPage() {
-  const [locale,setLocale]=useState<ZhaoXiLocale>(DEFAULT_LOCALE);
+  const [locale,setLocale]=useState<ZhaoXiAppLocale>(DEFAULT_LOCALE);
   const [partnerBase,setPartnerBase]=useState(configuredPartnerUrl());
 
   useEffect(()=>{
     const query=new URLSearchParams(window.location.search).get("lang");
     const stored=window.localStorage.getItem(LOCALE_STORAGE_KEY);
-    const initial=normalizeLocale(query||stored||DEFAULT_LOCALE);
+    const initial=normalizeAppLocale(query||stored||DEFAULT_LOCALE);
     setLocale(initial); saveBrowserLocale(initial);
     if(!partnerBase && window.location.origin.includes("customer")){
       setPartnerBase(window.location.origin.replace("customer","partner"));
@@ -60,9 +67,9 @@ export default function ZhaoXiEntryPage() {
 
   const t=copy[locale];
   const customerHref=useMemo(()=>`/?lang=${encodeURIComponent(locale)}`,[locale]);
-  const partnerHref=useMemo(()=>partnerBase?`${partnerBase}/?lang=${encodeURIComponent(locale)}`:"#",[partnerBase,locale]);
+  const partnerHref=useMemo(()=>partnerBase?`${partnerBase}/?lang=${encodeURIComponent(apiLocale(locale))}`:"#",[partnerBase,locale]);
 
-  function chooseLanguage(next:ZhaoXiLocale){
+  function chooseLanguage(next:ZhaoXiAppLocale){
     setLocale(next); saveBrowserLocale(next);
     const url=new URL(window.location.href); url.searchParams.set("lang",next);
     window.history.replaceState(null,"",url);
@@ -88,10 +95,10 @@ export default function ZhaoXiEntryPage() {
 
         <label style={{display:"grid",gap:7,textAlign:"left",fontSize:13,color:"#64748b"}}>
           {t.language}
-          <select value={locale} onChange={e=>chooseLanguage(e.target.value as ZhaoXiLocale)}
+          <select value={locale} onChange={e=>chooseLanguage(e.target.value as ZhaoXiAppLocale)}
             style={{width:"100%",padding:"12px 14px",borderRadius:14,border:"1px solid #cfdad4",background:"#fff",fontSize:16}}>
-            {(Object.keys(localeNames) as ZhaoXiLocale[]).map(code=>
-              <option key={code} value={code}>{localeNames[code]}</option>
+            {(Object.keys(appLocaleNames) as ZhaoXiAppLocale[]).map(code=>
+              <option key={code} value={code}>{appLocaleNames[code]}</option>
             )}
           </select>
         </label>

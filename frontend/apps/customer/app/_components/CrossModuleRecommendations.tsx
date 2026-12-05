@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useZhaoXiLocale } from "@zhaoxi/i18n";
+import { apiLocale, useZhaoXiAppLocale } from "@zhaoxi/i18n";
 import { CustomerServiceIcon } from "./CustomerServiceIcon";
 
 const C = {
@@ -26,18 +26,23 @@ const C = {
     related: "You may also like",
     from: "from",
   },
+  "ko-KR": {
+    same: "이 파트너의 다른 서비스",
+    related: "이런 서비스는 어떠세요",
+    from: "최저",
+  },
 } as const;
 export default function CrossModuleRecommendations({
   serviceId,
 }: {
   serviceId: string;
 }) {
-  const { locale } = useZhaoXiLocale();
+  const { locale } = useZhaoXiAppLocale();
   const t = C[locale];
   const [d, setD] = useState<any>(null);
   useEffect(() => {
     if (!serviceId) return;
-    fetch(`/api/public/recommendations/${serviceId}?locale=${locale}`, {
+    fetch(`/api/public/recommendations/${serviceId}?locale=${apiLocale(locale)}`, {
       cache: "no-store",
     })
       .then((r) => r.json())

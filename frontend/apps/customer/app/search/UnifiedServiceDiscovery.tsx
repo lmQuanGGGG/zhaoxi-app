@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { useZhaoXiLocale } from "@zhaoxi/i18n";
+import { apiLocale, localizeServiceModuleName, useZhaoXiAppLocale } from "@zhaoxi/i18n";
 import MiniTabBar from "../_components/MiniTabBar";
 import { CustomerServiceIcon } from "../_components/CustomerServiceIcon";
 import SavedSearchControls from "./SavedSearchControls";
@@ -54,10 +54,25 @@ const C = {
     store: "View storefront",
     mine: "For You",
   },
+  "ko-KR": {
+    title: "ZhaoXi 서비스 탐색",
+    search: "음식점, 집, 여행, 파트너 검색…",
+    all: "전체",
+    services: "서비스",
+    partners: "파트너",
+    empty: "일치하는 결과가 없어요",
+    from: "최저",
+    verified: "인증됨",
+    store: "매장 보기",
+    mine: "맞춤 추천",
+  },
 } as const;
 export default function UnifiedServiceDiscovery() {
-  const { locale } = useZhaoXiLocale(),
+  const { locale } = useZhaoXiAppLocale(),
     t = C[locale];
+  // The API answers a Korean interface with English module names; prefer the shared Korean labels.
+  const moduleLabel = (code: string, name?: string) =>
+    locale === "ko-KR" ? localizeServiceModuleName(locale, code, name) : name || code;
   const [q, setQ] = useState(""),
     [module, setModule] = useState(""),
     [d, setD] = useState<any>({ services: [], partners: [] });
@@ -68,7 +83,7 @@ export default function UnifiedServiceDiscovery() {
   }, []);
   useEffect(() => {
     const timer = setTimeout(() => {
-      const u = new URLSearchParams({ q, locale, limit: "60" });
+      const u = new URLSearchParams({ q, locale:apiLocale(locale), limit: "60" });
       if (module) u.set("module", module);
       fetch(`/api/public/discovery?${u}`, { cache: "no-store" })
         .then((r) => r.json())
@@ -128,7 +143,7 @@ export default function UnifiedServiceDiscovery() {
               style={chip(module === x)}
             >
               <CustomerServiceIcon serviceId={x} size={20} />
-              {d.services.find((s: any) => s.moduleCode === x)?.moduleName || x}
+              {moduleLabel(x, d.services.find((s: any) => s.moduleCode === x)?.moduleName)}
             </button>
           ))}
         </div>
@@ -176,7 +191,7 @@ export default function UnifiedServiceDiscovery() {
                 <div style={placeholder}><CustomerServiceIcon serviceId={x.moduleCode} size={48} /></div>
               )}
               <div style={{ padding: 8 }}>
-                <small style={{ color: "#64748b" }}>{x.moduleName}</small>
+                <small style={{ color: "#64748b" }}>{moduleLabel(x.moduleCode, x.moduleName)}</small>
                 <b style={name}>{x.name}</b>
                 <small style={{ display: "block" }}>{x.organizationName}</small>
                 {x.verifiedBadgeCount > 0 && (

@@ -80,6 +80,23 @@ export const containerCopy = {
     unknown: "趙喜中沒有這個小程式。",
     forbidden: "此小程式僅限商家帳號（趙喜店鋪成員）使用。",
   },
+  "ko-KR": {
+    steps: { manifest: "업데이트 확인 중…", download: "미니앱 다운로드 중…", verify: "서명 확인 중…", start: "시작하는 중…" },
+    failTitle: "미니앱을 열 수 없어요",
+    crashTitle: "미니앱이 비정상 종료됐어요",
+    offline: "오프라인 상태이며 이 기기에 저장된 사본이 없어요.",
+    integrity: "다운로드한 파일이 서명 검증에 실패했어요. 안전을 위해 ZhaoXi가 차단했어요.",
+    generic: "불러오는 중 문제가 발생했어요. 다시 시도해 주세요.",
+    retry: "다시 시도",
+    close: "닫기",
+    about: "버전",
+    reload: "새로고침",
+    cancel: "취소",
+    source: { dev: "개발 서버", network: "방금 다운로드", cache: "저장된 사본" },
+    unsigned: "서명 없음 (개발용)",
+    unknown: "ZhaoXi에서 사용할 수 없는 미니앱이에요.",
+    forbidden: "이 미니앱은 파트너 계정(ZhaoXi 매장 구성원) 전용이에요.",
+  },
 } as const;
 
 /** Nút kính "••• | ×" của host, luôn nằm trên mini app (kiểu capsule của WeChat / Zalo). */

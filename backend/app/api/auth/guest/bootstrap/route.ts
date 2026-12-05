@@ -1,5 +1,6 @@
 import {NextResponse} from "next/server";
 import {getDb} from "@/db";
+import {normalizeLocale} from "@/lib/locale";
 import {userRoles,users} from "@/db/schema";
 import {trustedDeviceService} from "@/lib/services/trusted-device-service";
 import {sessionService} from "@/lib/services/session-service";
@@ -17,7 +18,7 @@ export async function POST(r:Request){
     if(!user){
       [user]=await getDb().insert(users).values({
         nickname:"ZhaoXi Guest",
-        preferredLocale:String(body.locale||"zh-CN").slice(0,20),
+        preferredLocale:normalizeLocale(body.locale),
         status:"active",
         isGuest:true,
         guestExpiresAt:trustedDeviceService.guestExpiresAt(),

@@ -12,12 +12,13 @@ import { useI18n } from "../i18n";
 import { colors } from "../theme";
 import { AppImage, GlassFill, ServiceArt, ZxIcon, haptic, servicePalettes } from "../ui";
 
-export const monthUnit = { "vi-VN": "tháng", "en-US": "month", "zh-CN": "月", "zh-TW": "月" } as const;
+export const monthUnit = { "vi-VN": "tháng", "en-US": "month", "zh-CN": "月", "zh-TW": "月", "ko-KR": "월" } as const;
 const cardUnits = {
   "vi-VN": { bed: "PN", person: "người" },
   "en-US": { bed: "BR", person: "person" },
   "zh-CN": { bed: "室", person: "人" },
   "zh-TW": { bed: "房", person: "人" },
+  "ko-KR": { bed: "침실", person: "1인" },
 } as const;
 type Locale = keyof typeof monthUnit;
 const copy = {
@@ -25,6 +26,7 @@ const copy = {
   "en-US": { featured: "Featured", best: "Best value", all: "All" },
   "zh-CN": { featured: "精选推荐", best: "超值之选", all: "全部" },
   "zh-TW": { featured: "精選推薦", best: "超值之選", all: "全部" },
+  "ko-KR": { featured: "추천", best: "가성비 최고", all: "전체" },
 } as const;
 
 /** One short line of the facts that matter for the module (beds · m² · area, tour length) plus distance. */

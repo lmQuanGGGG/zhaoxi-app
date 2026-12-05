@@ -2,6 +2,7 @@ import * as Device from "expo-device";
 import * as SecureStore from "expo-secure-store";
 import { useSyncExternalStore } from "react";
 import { API_URL } from "../config";
+import { apiLocale } from "../i18n";
 
 export type Session = {
   sessionId: string;
@@ -176,7 +177,7 @@ export async function bootstrapGuest(locale = "vi-VN"): Promise<AuthState | null
           const response = await fetch(`${API_URL}/api/auth/guest/bootstrap`, {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: json({ role: "customer", locale, deviceId, deviceName: deviceName(), trustedDeviceToken }),
+            body: json({ role: "customer", locale: apiLocale(locale), deviceId, deviceName: deviceName(), trustedDeviceToken }),
           });
           const body = await parse(response);
           if (!response.ok || !body?.ok) continue;
@@ -212,7 +213,7 @@ export type OtpChallenge = { challengeId: string; resendAfterSeconds?: number; e
 
 export async function startOtp(phone: string, locale: string) {
   if (!auth) await bootstrapGuest(locale);
-  return request<OtpChallenge>("/api/auth/identity/otp/start", { method: "POST", body: json({ channel: "sms", phone, locale }) });
+  return request<OtpChallenge>("/api/auth/identity/otp/start", { method: "POST", body: json({ channel: "sms", phone, locale: apiLocale(locale) }) });
 }
 
 export async function verifyOtp(phone: string, challengeId: string, code: string) {
@@ -228,7 +229,7 @@ export async function loginWithPin(input: { phone?: string; username?: string; p
 export async function loginWithPassword(input: { username: string; password: string; mode: "login" | "register"; locale: string }) {
   const data = await request<AuthState & { isNewUser?: boolean }>("/api/auth/identity/account/login", {
     method: "POST",
-    body: json({ role: "customer", ...input, username: input.username.trim().toLowerCase(), deviceId, deviceName: deviceName() }),
+    body: json({ role: "customer", ...input, locale: apiLocale(input.locale), username: input.username.trim().toLowerCase(), deviceId, deviceName: deviceName() }),
   });
   await finishLogin(data);
   return data;

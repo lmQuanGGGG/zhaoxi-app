@@ -80,9 +80,33 @@ describe("partner push to the ZhaoXi host app", { skip: isLocal ? false : "set T
     // Registering again (mini app reopened) never duplicates the device.
     assert.equal((await POST(call(ownerPartnerSession, "POST", { organizationId: orgId, expoPushToken: hostToken, platform: "ios", deviceId: idfv }))).status, 200);
     assert.equal((await POST(call(staffPartnerSession, "POST", { organizationId: orgId, expoPushToken: staffToken, platform: "android", deviceId: `android-${runId}` }))).status, 200);
-    // A customer session cannot register store alerts.
-    assert.equal((await POST(call(ownerCustomerSession, "POST", { organizationId: orgId, expoPushToken: `ExponentPushToken[x${runId}]`, platform: "ios" }))).status, 401);
+    // A signed-in user who is not a member of any store cannot register store alerts.
+    assert.equal((await POST(call(strangerSession, "POST", { expoPushToken: `ExponentPushToken[x${runId}]`, platform: "ios" }))).status, 403);
     assert.equal((await devices()).length, 3);
+  });
+
+  it("the ZhaoXi host registers its own token with the member's customer session, before the mini app is ever opened", async () => {
+    const { POST } = await import("@/app/api/partner-push/mobile/route");
+    const { partnerWebPushService } = await import("@/lib/services/partner-web-push-service");
+    // Owner's second phone: only ZhaoXi installed, signed in, mini app never opened there.
+    const secondPhone = `ExponentPushToken[second${runId}]`;
+    assert.equal((await POST(call(ownerCustomerSession, "POST", { expoPushToken: secondPhone, platform: "android", deviceId: `android2-${runId}` }))).status, 200);
+    const orderId = crypto.randomUUID();
+    await partnerWebPushService.sendNewOrder(orgId, { id: orderId, requestCode: "ZX-H1", customerName: "Khách", moduleCode: "food" });
+    assert.deepEqual(tokensFor(orderId), [hostToken, secondPhone, staffToken].sort());
+    // The host launching again on the first iPhone refreshes the row the mini app made and keeps its store.
+    const [other] = await sql`insert into organizations (code, type, name, status) values (${"ZX-PUSH0-" + runId}, 'restaurant', 'Gian hàng khác', 'active') returning id`;
+    await sql`insert into organization_members (organization_id, user_id, role, is_active) values (${other.id}, ${ownerId}, 'owner', true)`;
+    assert.equal((await POST(call(ownerCustomerSession, "POST", { expoPushToken: hostToken, platform: "ios", deviceId: idfv }))).status, 200);
+    const [row] = await sql`select organization_id, device_id from partner_mobile_push_devices where expo_push_token = ${hostToken}`;
+    assert.equal(row.organization_id, orgId);
+    assert.equal(row.device_id, idfv);
+    await sql`delete from organization_members where organization_id = ${other.id}`;
+    // Malformed token and anonymous calls are refused.
+    assert.equal((await POST(call(ownerCustomerSession, "POST", { expoPushToken: "nope", platform: "ios" }))).status, 422);
+    assert.equal((await POST(new Request("http://localhost/api/partner-push/mobile", { method: "POST", body: JSON.stringify({ expoPushToken: secondPhone, platform: "android" }) }))).status, 401);
+    // Leaves the following cases as they were: only the three original devices.
+    await sql`delete from partner_mobile_push_devices where expo_push_token = ${secondPhone}`;
   });
 
   it("new order: one alert per device (the app opened last), tagged with the mini app id, old fields kept", async () => {
@@ -121,6 +145,49 @@ describe("partner push to the ZhaoXi host app", { skip: isLocal ? false : "set T
     assert.equal(message.data.organizationName, "ZhaoXi Car Đà Nẵng");
     // Registration never moves the device: still one row, under the store it was registered with.
     assert.equal((await sql`select count(*)::int as n from partner_mobile_push_devices where expo_push_token = ${hostToken}`)[0].n, 1);
+  });
+
+  it("alerts are written in the language each device registered with; a registration without one keeps it", async () => {
+    const { POST } = await import("@/app/api/partner-push/mobile/route");
+    const { partnerWebPushService } = await import("@/lib/services/partner-web-push-service");
+    const languageOf = async (token: string) => (await sql`select language from partner_mobile_push_devices where expo_push_token = ${token}`)[0].language;
+    // Registered before the app sent a language: Vietnamese (the earlier cases already got Vietnamese titles).
+    assert.equal(await languageOf(hostToken), "vi");
+    assert.equal(await languageOf(staffToken), "vi");
+    // Owner reads Korean in the mini app; the staff phone runs a language the backend has no wording for.
+    assert.equal((await POST(call(ownerPartnerSession, "POST", { organizationId: orgId, expoPushToken: hostToken, platform: "ios", deviceId: idfv, language: "ko" }))).status, 200);
+    assert.equal((await POST(call(staffPartnerSession, "POST", { organizationId: orgId, expoPushToken: staffToken, platform: "android", deviceId: `android-${runId}`, language: "ja" }))).status, 200);
+    assert.equal(await languageOf(hostToken), "ko");
+    assert.equal(await languageOf(staffToken), "en");
+    assert.equal(await languageOf(partnerAppToken), "vi", "a device that did not register again is untouched");
+
+    const orderId = crypto.randomUUID();
+    await partnerWebPushService.sendNewOrder(orgId, { id: orderId, requestCode: "ZX-L1", customerName: "Khách", moduleCode: "food" });
+    assert.deepEqual(tokensFor(orderId), [hostToken, staffToken].sort());
+    const newOrder = (token: string) => sent.find((m) => m.data.orderId === orderId && m.to === token)!;
+    assert.equal(newOrder(hostToken).title, "🔔 Gian hàng push · 새 주문이 들어왔어요");
+    assert.equal(newOrder(staffToken).title, "🔔 Gian hàng push · New order");
+    // Same payload whatever the language.
+    const data = { orderId, kind: "new_order", moduleCode: "food", screen: "orders", miniappId: "zhaoxi.partner", organizationId: orgId, organizationName: "Gian hàng push" };
+    assert.deepEqual(newOrder(hostToken).data, data);
+    assert.deepEqual(newOrder(staffToken).data, data);
+
+    const paymentId = crypto.randomUUID();
+    await partnerWebPushService.sendPaymentReported(orgId, { id: paymentId, requestCode: "ZX-L2", customerName: "Khách", amount: "100000", currency: "VND" });
+    const payment = (token: string) => sent.find((m) => m.data.orderId === paymentId && m.to === token)!;
+    assert.equal(payment(hostToken).title, "💳 Gian hàng push · 고객이 계좌이체 완료를 알렸어요");
+    assert.equal(payment(staffToken).title, "💳 Gian hàng push · Customer reported a bank transfer");
+
+    // The ZhaoXi host refreshes its token at launch without a language: the mini app's Korean stays.
+    assert.equal((await POST(call(ownerCustomerSession, "POST", { expoPushToken: hostToken, platform: "ios", deviceId: idfv }))).status, 200);
+    assert.equal(await languageOf(hostToken), "ko");
+    // The staff switches the app to Chinese: the effect registers again, the next alert follows.
+    assert.equal((await POST(call(staffPartnerSession, "POST", { organizationId: orgId, expoPushToken: staffToken, platform: "android", deviceId: `android-${runId}`, language: "zh" }))).status, 200);
+    const nextId = crypto.randomUUID();
+    await partnerWebPushService.sendNewOrder(orgId, { id: nextId, requestCode: "ZX-L3", customerName: "Khách", moduleCode: "travel" });
+    const next = (token: string) => sent.find((m) => m.data.orderId === nextId && m.to === token)!;
+    assert.equal(next(staffToken).title, "🧭 Gian hàng push · 有新的旅游预订");
+    assert.equal(next(hostToken).title, "🧭 Gian hàng push · 새 투어 예약 요청이 들어왔어요");
   });
 
   it("owner reopens the standalone Partner app: that app gets the alert instead of ZhaoXi", async () => {

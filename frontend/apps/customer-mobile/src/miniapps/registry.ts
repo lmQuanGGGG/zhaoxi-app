@@ -54,12 +54,13 @@ const DEV_IDS = new Set(String(process.env.EXPO_PUBLIC_MINIAPP_DEV || "").split(
 export const fallbackMiniApps: readonly MiniAppEntry[] = [
   {
     id: "zhaoxi.example",
-    title: { "vi-VN": "Mini app mẫu", "en-US": "Sample mini app", "zh-CN": "示例小程序", "zh-TW": "範例小程式" },
+    title: { "vi-VN": "Mini app mẫu", "en-US": "Sample mini app", "zh-CN": "示例小程序", "zh-TW": "範例小程式", "ko-KR": "샘플 미니앱" },
     subtitle: {
       "vi-VN": "Template để dựng mini app mới cho ZhaoXi",
       "en-US": "Template for building new ZhaoXi mini apps",
       "zh-CN": "创建赵喜新小程序的模板",
       "zh-TW": "建立趙喜新小程式的範本",
+      "ko-KR": "새 ZhaoXi 미니앱 개발용 템플릿",
     },
     icon: "cube-outline",
     tint: "#0FAF7A",
@@ -68,12 +69,13 @@ export const fallbackMiniApps: readonly MiniAppEntry[] = [
   },
   {
     id: PARTNER_MINIAPP_ID,
-    title: { "vi-VN": "Quản lý gian hàng", "en-US": "Store manager", "zh-CN": "店铺管理", "zh-TW": "店鋪管理" },
+    title: { "vi-VN": "Quản lý gian hàng", "en-US": "Store manager", "zh-CN": "店铺管理", "zh-TW": "店鋪管理", "ko-KR": "매장 관리" },
     subtitle: {
       "vi-VN": "ZhaoXi Partner: nhận đơn, nhắn khách, xem doanh thu",
       "en-US": "ZhaoXi Partner: take orders, chat with customers, see revenue",
       "zh-CN": "赵喜商家版：接单、与顾客沟通、查看营业额",
       "zh-TW": "趙喜商家版：接單、與顧客溝通、查看營業額",
+      "ko-KR": "ZhaoXi Partner: 주문 접수, 고객 채팅, 매출 확인",
     },
     icon: "storefront-outline",
     tint: "#0B8F55",
@@ -89,13 +91,15 @@ export const fallbackMiniApps: readonly MiniAppEntry[] = [
  */
 export const miniAppRegistry: MiniAppEntry[] = [...fallbackMiniApps];
 
-const LOCALES: ZhaoXiLocale[] = ["vi-VN", "en-US", "zh-CN", "zh-TW"];
+const LOCALES: ZhaoXiLocale[] = ["vi-VN", "en-US", "zh-CN", "zh-TW", "ko-KR"];
 const TINT = /^#[0-9A-Fa-f]{6}$/;
 let appliedCatalog: readonly MiniAppCatalogItem[] | null = null;
 let catalogIds: ReadonlySet<string> = new Set();
 
 function localized(texts: MiniAppCatalogItem["title"], fallback: Record<ZhaoXiLocale, string> | undefined, last: string) {
-  return Object.fromEntries(LOCALES.map((locale) => [locale, texts[locale] || fallback?.[locale] || texts["vi-VN"] || texts["en-US"] || last])) as Record<ZhaoXiLocale, string>;
+  // The backend catalog has no Korean titles yet: Korean reads the bundled copy, then English.
+  const pickText = (locale: ZhaoXiLocale) => (locale === "ko-KR" ? fallback?.[locale] || texts["en-US"] : texts[locale] || fallback?.[locale]);
+  return Object.fromEntries(LOCALES.map((locale) => [locale, pickText(locale) || texts["vi-VN"] || texts["en-US"] || last])) as Record<ZhaoXiLocale, string>;
 }
 
 /**

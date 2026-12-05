@@ -7,6 +7,7 @@ import {
   type MiniAppCapsule,
   type MiniAppContext,
   type MiniAppHaptic,
+  type MiniAppLocale,
   type MiniAppManifest,
   type MiniAppPermission,
   type MiniAppSource,
@@ -41,6 +42,13 @@ export const miniAppTheme: MiniAppTheme = {
   radius: { sm: radius.sm, md: radius.md, lg: radius.xxl, pill: radius.pill },
 };
 
+/**
+ * The host hands its own locale to the mini app, Korean included. Bundles published before ko-KR
+ * joined the contract do not have it in their copy tables and fall back on their own (`?? "en"` in
+ * Partner). The annotation makes a locale added to the app but not to `MiniAppLocale` a compile error.
+ */
+const toMiniAppLocale = (locale: ZhaoXiLocale): MiniAppLocale => locale;
+
 const OPEN_URL_SCHEMES = /^(https?|tel|mailto|sms):/i;
 const HANDOFF_ROLES = new Set<MiniAppHandoffRole>(["partner"]);
 
@@ -50,7 +58,7 @@ export function buildMiniAppContext(input: { manifest: MiniAppManifest; source: 
   return {
     app: { id: manifest.id, name: manifest.name, version: manifest.version, source: input.source },
     host: { name: "ZhaoXi", appVersion: APP_VERSION, runtime: MINIAPP_RUNTIME_VERSION, platform: Platform.OS === "android" ? "android" : "ios", apiUrl: API_URL },
-    locale: input.locale,
+    locale: toMiniAppLocale(input.locale),
     user: canSeeUser && auth ? { id: auth.session.userId, displayName: auth.session.displayName, avatarUrl: auth.session.avatarUrl, isGuest: isGuest(auth) } : null,
     theme: miniAppTheme,
     capsule: input.capsule,

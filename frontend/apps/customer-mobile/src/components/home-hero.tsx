@@ -66,7 +66,7 @@ export function HomeBackdrop({ height }: { height: number }) {
   );
 }
 
-const searchCopy = { "vi-VN": "Tìm dịch vụ, món ăn, nhà…", "en-US": "Search services, food, homes…", "zh-CN": "搜索服务、美食、房源…", "zh-TW": "搜尋服務、美食、房源…" } as const;
+const searchCopy = { "vi-VN": "Tìm dịch vụ, món ăn, nhà…", "en-US": "Search services, food, homes…", "zh-CN": "搜索服务、美食、房源…", "zh-TW": "搜尋服務、美食、房源…", "ko-KR": "서비스, 음식, 집 검색…" } as const;
 
 /** Avatar · glowing search pill · cart · bell, all glass over the gradient. */
 export function HomeHeader() {

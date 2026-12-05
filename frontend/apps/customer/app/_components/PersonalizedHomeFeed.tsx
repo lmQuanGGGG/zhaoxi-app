@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback } from "react";
-import { useZhaoXiLocale, localizeOrganizationName, localizeServiceName, localizeServiceModuleName, type ZhaoXiLocale } from "@zhaoxi/i18n";
+import { apiLocale, useZhaoXiAppLocale, localizeOrganizationName, localizeServiceName, localizeServiceModuleName, type ZhaoXiAppLocale } from "@zhaoxi/i18n";
 import { useClientSWR } from "../_lib/client-cache";
 import FavoriteServiceButton from "./FavoriteServiceButton";
 import { CustomerServiceIcon } from "./CustomerServiceIcon";
@@ -11,15 +11,16 @@ const C={
  "zh-CN":{resume:"继续浏览",recent:"最近浏览",favorites:"我的收藏",partners:"最近查看的合作伙伴",forYou:"为你推荐",discover:"打开个性化发现",from:"起",privacy:"根据您在赵喜中的收藏与最近浏览生成。",shortcuts:"已保存的需求"},
  "zh-TW":{resume:"繼續瀏覽",recent:"最近瀏覽",favorites:"我的收藏",partners:"最近查看的合作夥伴",forYou:"為你推薦",discover:"開啟個人化發現",from:"起",privacy:"根據您在趙喜中的收藏與最近瀏覽生成。",shortcuts:"已儲存的需求"},
  "vi-VN":{resume:"Tiếp tục xem",recent:"Đã xem gần đây",favorites:"Yêu thích",partners:"Partner đã xem gần đây",forYou:"Gợi ý cho bạn",discover:"Mở Dành cho bạn",from:"từ",privacy:"Dựa trên nội dung bạn yêu thích và đã xem trong ZhaoXi.",shortcuts:"Nhu cầu đã lưu"},
- "en-US":{resume:"Continue viewing",recent:"Recently viewed",favorites:"Favorites",partners:"Recently viewed Partners",forYou:"For you",discover:"Open personalized discovery",from:"from",privacy:"Based on your ZhaoXi favorites and recent views.",shortcuts:"Saved intents"}
+ "en-US":{resume:"Continue viewing",recent:"Recently viewed",favorites:"Favorites",partners:"Recently viewed Partners",forYou:"For you",discover:"Open personalized discovery",from:"from",privacy:"Based on your ZhaoXi favorites and recent views.",shortcuts:"Saved intents"},
+ "ko-KR":{resume:"이어서 보기",recent:"최근 본 항목",favorites:"찜",partners:"최근 본 파트너",forYou:"맞춤 추천",discover:"맞춤 탐색 열기",from:"최저",privacy:"ZhaoXi에서 찜한 항목과 최근 본 항목을 바탕으로 추천해요.",shortcuts:"저장한 검색"}
 } as const;
 
 export default function PersonalizedHomeFeed(){
- const{locale}=useZhaoXiLocale();const t=C[locale];
+ const{locale}=useZhaoXiAppLocale();const t=C[locale];
  const cacheKey = `customer_home_feed_${locale}`;
  const fetchFeed = useCallback(async () => {
    try {
-     const r = await fetch(`/api/customer-home-feed?locale=${locale}`, { cache: "no-store" });
+     const r = await fetch(`/api/customer-home-feed?locale=${apiLocale(locale)}`, { cache: "no-store" });
      const j = await r.json();
      return j?.ok ? j.data : null;
    } catch {
@@ -40,7 +41,7 @@ export default function PersonalizedHomeFeed(){
  </section>;
 }
 
-function Feed({locale,title,items,favorite=false,layout="rail"}:{locale:ZhaoXiLocale;title:string;items:any[];favorite?:boolean;layout?:"rail"|"grid"}){
+function Feed({locale,title,items,favorite=false,layout="rail"}:{locale:ZhaoXiAppLocale;title:string;items:any[];favorite?:boolean;layout?:"rail"|"grid"}){
  if(!items.length)return null;
  const isGrid=layout==="grid";
  return <section style={box}><b style={sectionTitle}>{title}</b><div style={isGrid?grid:scroll}>{items.slice(0,isGrid?3:8).map(x=><div key={x.id} style={isGrid?gridItem:{position:"relative",flex:"0 0 auto",scrollSnapAlign:"start"}}><Link href={x.publicHref} style={isGrid?gridCard:card}><div style={thumb}>{x.imageUrl?<img src={x.imageUrl} alt="" style={cover}/>:<CustomerServiceIcon serviceId={x.moduleCode} size={38}/>}<span style={serviceBadge}><CustomerServiceIcon serviceId={x.moduleCode} size={20}/></span></div><b style={titleStyle}>{localizeServiceName(locale, x.name, x.code)}</b><small style={cardSecondary}>{localizeOrganizationName(locale, x.organizationCode, x.organizationName, x.metadata?.organizationMetadata)}</small>{x.priceFrom>0&&<small style={price}>{Math.round(x.priceFrom).toLocaleString("vi-VN")} {x.currency}</small>}</Link>{favorite&&<div style={{position:"absolute",right:4,top:4}}><FavoriteServiceButton serviceId={x.id} initial/></div>}</div>)}</div></section>;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { ZhaoXiLocale } from "@zhaoxi/i18n";
+import type { ZhaoXiAppLocale } from "@zhaoxi/i18n";
 
 type Point = { latitude: number; longitude: number };
 type AddressSuggestion = { coordinate: Point; label: string };
@@ -28,6 +28,7 @@ const copy = {
   "zh-TW": { title: "配送位置", current: "使用目前位置", locate: "正在定位…", search: "搜尋街道、門牌號或地點", searching: "正在搜尋地址…", find: "搜尋", hint: "選擇搜尋結果，或點擊地圖調整收貨位置", unavailable: "無法取得位置，請檢查瀏覽器定位權限。", notFound: "找不到該地址，請輸入更詳細的資訊。", mapError: "地圖暫時無法載入，請檢查網路後重試。" },
   "vi-VN": { title: "Vị trí giao hàng", current: "Dùng vị trí hiện tại", locate: "Đang định vị…", search: "Tìm đường, số nhà hoặc địa điểm", searching: "Đang tìm địa chỉ…", find: "Tìm", hint: "Chọn kết quả tìm kiếm hoặc chạm bản đồ để chỉnh điểm nhận hàng", unavailable: "Không lấy được vị trí. Hãy kiểm tra quyền định vị của trình duyệt.", notFound: "Không tìm thấy địa chỉ. Hãy nhập thêm số nhà, tên đường hoặc phường.", mapError: "Chưa tải được bản đồ. Hãy kiểm tra mạng rồi thử lại." },
   "en-US": { title: "Delivery location", current: "Use current location", locate: "Locating…", search: "Search street, house number or place", searching: "Searching addresses…", find: "Search", hint: "Choose a result or click the map to adjust the delivery point", unavailable: "Unable to get your location. Check browser location permission.", notFound: "Address not found. Add a house number, street, or ward.", mapError: "The map could not load. Check your connection and try again." },
+  "ko-KR": { title: "배달 위치", current: "현재 위치 사용", locate: "위치 확인 중…", search: "도로명, 번지 또는 장소 검색", searching: "주소 검색 중…", find: "검색", hint: "검색 결과를 선택하거나 지도를 눌러 배달 위치를 조정하세요", unavailable: "위치를 확인할 수 없어요. 브라우저의 위치 권한을 확인해 주세요.", notFound: "주소를 찾을 수 없어요. 번지, 도로명 또는 동 이름을 추가해 주세요.", mapError: "지도를 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요." },
 } as const;
 
 const DEFAULT_POINT: Point = { latitude: 16.047079, longitude: 108.20623 };
@@ -63,7 +64,7 @@ function loadMapLibre() {
 }
 
 export default function LocationPicker({ locale, address, point, onAddress, onPoint }: {
-  locale: ZhaoXiLocale;
+  locale: ZhaoXiAppLocale;
   address: string;
   point: Point | null;
   onAddress: (value: string) => void;

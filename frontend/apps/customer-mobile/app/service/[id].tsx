@@ -19,9 +19,10 @@ const copy = {
   "en-US": { verified: "✓ ZhaoXi verified partner", from: "From", info: "Service information", address: "Address", phone: "Phone", book: "Book service" },
   "zh-CN": { verified: "✓ 赵喜认证商家", from: "起", info: "服务信息", address: "地址", phone: "电话", book: "预订服务" },
   "zh-TW": { verified: "✓ 趙喜認證商家", from: "起", info: "服務資訊", address: "地址", phone: "電話", book: "預訂服務" },
+  "ko-KR": { verified: "✓ ZhaoXi 인증 파트너", from: "최저", info: "서비스 정보", address: "주소", phone: "전화번호", book: "서비스 예약" },
 } as const;
 
-const monthUnit = { "vi-VN": "tháng", "en-US": "month", "zh-CN": "月", "zh-TW": "月" } as const;
+const monthUnit = { "vi-VN": "tháng", "en-US": "month", "zh-CN": "月", "zh-TW": "月", "ko-KR": "월" } as const;
 
 export default function ServiceDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();

@@ -31,6 +31,7 @@ const copy = {
   "en-US": { title: "Service center", subtitle: "Choose a group and find the right service.", search: "Service center…" },
   "zh-CN": { title: "服务中心", subtitle: "选择分类，找到合适的服务。", search: "服务中心…" },
   "zh-TW": { title: "服務中心", subtitle: "選擇分類，找到合適的服務。", search: "服務中心…" },
+  "ko-KR": { title: "서비스 센터", subtitle: "카테고리를 고르고 알맞은 서비스를 찾아보세요.", search: "서비스 센터…" },
 } as const;
 
 export default function ServicesHub() {
@@ -49,7 +50,7 @@ export default function ServicesHub() {
   const needle = query.trim().toLowerCase();
   // Store owners: "Gian hàng" opens their store, so opening another one gets its own card (partner sign-up).
   const partnerEntry = findMiniApp(PARTNER_MINIAPP_ID);
-  const newStore = { "vi-VN": { title: "Đăng ký gian hàng mới", desc: "Mở thêm một gian hàng bằng tài khoản này" }, "en-US": { title: "Open another store", desc: "Add a new store to this account" }, "zh-CN": { title: "开通新店铺", desc: "用此账号再开一家店铺" }, "zh-TW": { title: "開通新店鋪", desc: "用此帳號再開一家店鋪" } }[locale];
+  const newStore = { "vi-VN": { title: "Đăng ký gian hàng mới", desc: "Mở thêm một gian hàng bằng tài khoản này" }, "en-US": { title: "Open another store", desc: "Add a new store to this account" }, "zh-CN": { title: "开通新店铺", desc: "用此账号再开一家店铺" }, "zh-TW": { title: "開通新店鋪", desc: "用此帳號再開一家店鋪" }, "ko-KR": { title: "매장 하나 더 열기", desc: "이 계정에 새 매장을 추가해요" } }[locale];
   const showNewStore = (group === "all" || group === "life") && Boolean(partnerEntry && canOpen(partnerEntry)) && (!needle || `${newStore.title} ${newStore.desc}`.toLowerCase().includes(needle));
   const miniApps = group === "all" || group === "life" ? miniAppRegistry.filter((entry) => entry.id !== PARTNER_MINIAPP_ID && canOpen(entry)).filter((entry) => !needle || `${entry.title[locale]} ${entry.subtitle[locale]}`.toLowerCase().includes(needle)) : [];
 

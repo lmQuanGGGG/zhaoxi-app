@@ -2,7 +2,7 @@
 import Link from"next/link";
 import{useMemo,useState}from"react";
 import{usePathname}from"next/navigation";
-import{useZhaoXiLocale}from"@zhaoxi/i18n";
+import{useZhaoXiAppLocale}from"@zhaoxi/i18n";
 import type{ZhaoXiRole}from"@zhaoxi/auth";
 
 type ActiveRole=Extract<ZhaoXiRole,"customer"|"partner"|"admin">;
@@ -11,18 +11,19 @@ type Item={key:string;href:string;icon:"home"|"command"|"grid"|"chart"|"pay"|"or
 const labels={
  "vi-VN":{more:"Thêm",close:"Đóng",menu:"Chức năng",customer:"Khách hàng",partner:"Đối tác",admin:"Quản trị"},
  "en-US":{more:"More",close:"Close",menu:"Functions",customer:"Customer",partner:"Partner",admin:"Admin"},
+ "ko-KR":{more:"더 보기",close:"닫기",menu:"기능",customer:"고객",partner:"파트너",admin:"관리자"},
  "zh-CN":{more:"更多",close:"关闭",menu:"功能",customer:"客户",partner:"合作伙伴",admin:"管理"},
  "zh-TW":{more:"更多",close:"關閉",menu:"功能",customer:"客戶",partner:"合作夥伴",admin:"管理"},
 } as const;
 
-const L=(vi:string,en:string,zh:string,tw=zh)=>({"vi-VN":vi,"en-US":en,"zh-CN":zh,"zh-TW":tw});
+const L=(vi:string,en:string,zh:string,tw=zh,ko=en)=>({"vi-VN":vi,"en-US":en,"zh-CN":zh,"zh-TW":tw,"ko-KR":ko});
 const primary:Record<ActiveRole,Item[]>={
  customer:[
-  {key:"home",href:"/",icon:"home",labels:L("Trang chủ","Home","首页","首頁")},
-  {key:"orders",href:"/orders",icon:"orders",labels:L("Đơn hàng","Orders","订单","訂單")},
-  {key:"services",href:"/services",icon:"grid",labels:L("Dịch vụ","Services","服务","服務")},
-  {key:"messages",href:"/messages",icon:"messages",labels:L("Tin nhắn","Messages","消息")},
-  {key:"profile",href:"/profile",icon:"profile",labels:L("Cá nhân","Profile","我的","我的")},
+  {key:"home",href:"/",icon:"home",labels:L("Trang chủ","Home","首页","首頁","홈")},
+  {key:"orders",href:"/orders",icon:"orders",labels:L("Đơn hàng","Orders","订单","訂單","주문")},
+  {key:"services",href:"/services",icon:"grid",labels:L("Dịch vụ","Services","服务","服務","서비스")},
+  {key:"messages",href:"/messages",icon:"messages",labels:L("Tin nhắn","Messages","消息","消息","메시지")},
+  {key:"profile",href:"/profile",icon:"profile",labels:L("Cá nhân","Profile","我的","我的","내 정보")},
  ],
  partner:[
   {key:"home",href:"/",icon:"home",labels:L("Tổng quan","Overview","总览","總覽")},
@@ -41,20 +42,20 @@ const primary:Record<ActiveRole,Item[]>={
 };
 const extra:Record<ActiveRole,Item[]>={
  customer:[
-  {key:"favorites",href:"/favorites",icon:"grid",labels:L("Yêu thích","Favorites","收藏")},
-  {key:"notifications",href:"/notifications",icon:"messages",labels:L("Thông báo","Notifications","通知")},
-  {key:"support",href:"/support",icon:"support",labels:L("Hỗ trợ","Support","支持","支援")},
+  {key:"favorites",href:"/favorites",icon:"grid",labels:L("Yêu thích","Favorites","收藏","收藏","찜")},
+  {key:"notifications",href:"/notifications",icon:"messages",labels:L("Thông báo","Notifications","通知","通知","알림")},
+  {key:"support",href:"/support",icon:"support",labels:L("Hỗ trợ","Support","支持","支援","고객센터")},
  ],
  partner:[
   {key:"store",href:"/doi-tac/cua-hang",icon:"store",labels:L("Cửa hàng","Store","店铺","店鋪")},
   {key:"housing",href:"/housing-inventory",icon:"grid",labels:L("Nhà ở","Housing","住房")},
   {key:"travel",href:"/travel-inventory",icon:"grid",labels:L("Du lịch","Travel","旅游","旅遊")},
-  {key:"support",href:"/support",icon:"support",labels:L("Hỗ trợ","Support","支持","支援")},
+  {key:"support",href:"/support",icon:"support",labels:L("Hỗ trợ","Support","支持","支援","고객센터")},
   {key:"tools",href:"/tools",icon:"grid",labels:L("Công cụ","Tools","工具","工具")},
  ],
  admin:[
   {key:"customerOps",href:"/?view=customerOps",icon:"orders",labels:L("Customer Ops","Customer Ops","客户运营","客戶營運")},
-  {key:"support",href:"/support",icon:"support",labels:L("Hỗ trợ","Support","支持","支援")},
+  {key:"support",href:"/support",icon:"support",labels:L("Hỗ trợ","Support","支持","支援","고객센터")},
   {key:"workflow",href:"/?view=workflow",icon:"command",labels:L("Workflow","Workflow","工作流","工作流程")},
   {key:"audit",href:"/audit-log",icon:"chart",labels:L("Nhật ký","Audit log","审计日志","稽核日誌")},
   {key:"features",href:"/feature-flags",icon:"grid",labels:L("Cấu hình","Configuration","配置","設定")},
@@ -82,7 +83,7 @@ function ServiceGemIcon(){return <span className="zx-customer-services-gem" aria
 function active(path:string,href:string){if(href.startsWith("/?view=")){if(typeof window==="undefined")return false;return path==="/"&&new URLSearchParams(window.location.search).get("view")===href.split("=")[1]}if(href==="/services"&&path.startsWith("/service/"))return true;if(href==="/orders"&&path.startsWith("/order/"))return true;return href==="/"?path==="/"&&(!(typeof window!=="undefined")||!new URLSearchParams(window.location.search).get("view")):path===href||path.startsWith(href+"/")}
 
 export function UnifiedRoleNavigation({role}:{role:ActiveRole}){
- const{locale}=useZhaoXiLocale();const copy=labels[locale];const pathname=usePathname();const[open,setOpen]=useState(false);const[pending,setPending]=useState<{href:string;from:string}|null>(null);
+ const{locale}=useZhaoXiAppLocale();const copy=labels[locale];const pathname=usePathname();const[open,setOpen]=useState(false);const[pending,setPending]=useState<{href:string;from:string}|null>(null);
  const items=useMemo(()=>primary[role],[role]),more=useMemo(()=>extra[role],[role]);
  const customerService=role==="customer"?items.find(item=>item.key==="services"):undefined;
  const visibleItems=role==="customer"?items.filter(item=>item.key!=="services"):items;

@@ -10,6 +10,8 @@ import type { Point } from "../src/api/types";
 import { useDebounced } from "../src/hooks";
 import { useI18n } from "../src/i18n";
 import { formatAddress, getLocationState, locate, searchAddress, setManualLocation } from "../src/location";
+import { WebMap, type WebMapHandle } from "../src/components/WebMap";
+import { WEB_MAP } from "../src/maps";
 import { colors, shadow } from "../src/theme";
 import { BackButton, Button, Glass, ZxIcon, haptic } from "../src/ui";
 
@@ -20,6 +22,7 @@ const copy = {
   "en-US": { search: "Search street, building, place…", current: "Use current location", confirm: "Confirm location", hint: "Drag the map to place the pin", resolving: "Finding address…", noResult: "No matching address", denied: "Location permission is off — search or drag the map", unnamed: "Pinned location" },
   "zh-CN": { search: "搜索街道、大楼或地点…", current: "使用当前位置", confirm: "确认位置", hint: "拖动地图，把图钉放到准确位置", resolving: "正在获取地址…", noResult: "没有找到匹配的地址", denied: "未开启定位权限——请搜索或拖动地图", unnamed: "地图上选定的位置" },
   "zh-TW": { search: "搜尋街道、大樓或地點…", current: "使用目前位置", confirm: "確認位置", hint: "拖動地圖，把圖釘放到準確位置", resolving: "正在取得地址…", noResult: "找不到符合的地址", denied: "未開啟定位權限——請搜尋或拖動地圖", unnamed: "地圖上選定的位置" },
+  "ko-KR": { search: "거리, 건물, 장소 검색…", current: "현재 위치 사용", confirm: "위치 확인", hint: "지도를 움직여 핀을 놓으세요", resolving: "주소 찾는 중…", noResult: "일치하는 주소가 없어요", denied: "위치 권한이 꺼져 있어요 — 검색하거나 지도를 움직여 주세요", unnamed: "선택한 위치" },
 } as const;
 
 /** Full-screen location picker: fixed centre pin over a draggable map, address search and GPS shortcut. */
@@ -28,6 +31,7 @@ export default function LocationScreen() {
   const { locale } = useI18n();
   const c = copy[locale];
   const map = useRef<MapView>(null);
+  const webMap = useRef<WebMapHandle>(null);
   const start = getLocationState().point || DA_NANG;
   const [point, setPoint] = useState<Point>(start);
   const [label, setLabel] = useState(getLocationState().label);
@@ -50,7 +54,7 @@ export default function LocationScreen() {
     return () => { alive = false; clearTimeout(timer); };
   }, [point.latitude, point.longitude]);
 
-  const moveTo = (next: Point) => map.current?.animateToRegion({ ...next, latitudeDelta: 0.008, longitudeDelta: 0.008 } satisfies Region, 450);
+  const moveTo = (next: Point) => (WEB_MAP ? webMap.current?.animateTo(next, 16.5) : map.current?.animateToRegion({ ...next, latitudeDelta: 0.008, longitudeDelta: 0.008 } satisfies Region, 450));
 
   const useCurrent = async () => {
     haptic.tap();
@@ -68,7 +72,7 @@ export default function LocationScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: "#E9EEF0" }}>
       <StatusBar style="dark" />
-      <MapView
+      {!WEB_MAP ? <MapView
         ref={map}
         style={StyleSheet.absoluteFill}
         initialRegion={{ ...start, latitudeDelta: 0.012, longitudeDelta: 0.012 }}
@@ -80,7 +84,20 @@ export default function LocationScreen() {
           lift.value = withSpring(0, { damping: 12 });
           setPoint({ latitude: region.latitude, longitude: region.longitude });
         }}
-      />
+      /> : (
+        // Android: same fixed-centre-pin behaviour on the MapLibre web map.
+        <WebMap
+          ref={webMap}
+          style={StyleSheet.absoluteFill}
+          center={start}
+          zoom={16}
+          onPanStart={() => { if (lift.value === 0) lift.value = withSpring(12, { damping: 14 }); }}
+          onRegionChange={(center) => {
+            lift.value = withSpring(0, { damping: 12 });
+            setPoint(center);
+          }}
+        />
+      )}
 
       {/* Fixed centre pin: the map moves underneath it */}
       <View pointerEvents="none" style={styles.pinWrap}>

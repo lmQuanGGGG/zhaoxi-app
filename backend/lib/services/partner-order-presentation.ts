@@ -113,11 +113,3 @@ export function describePartnerOrder(row: { moduleCode: string | null | undefine
   const orderKind = partnerOrderKind(row.moduleCode);
   return { orderKind, orderFacts: partnerOrderFacts(orderKind, details, row.description), partnerActions: partnerOrderActions(orderKind, row.status, details) };
 }
-
-/** Title of the "new order" push/alert the partner receives (partner apps default to Vietnamese). */
-export function newOrderAlertTitle(kind: PartnerOrderKind): string {
-  if (kind === "housing_inquiry") return "🏠 Có yêu cầu thuê nhà mới";
-  if (kind === "travel_booking") return "🧭 Có yêu cầu đặt tour mới";
-  if (kind === "service_booking") return "🔔 Có đơn dịch vụ mới";
-  return "🔔 Có đơn hàng mới";
-}

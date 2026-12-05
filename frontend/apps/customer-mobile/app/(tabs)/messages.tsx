@@ -20,6 +20,7 @@ const copy = {
   "en-US": { title: "Message Center", search: "Message Center…", empty: "No conversations yet", help: "Help center", create: "Start a support chat", notify: "Notification Center", payment: "Payment support", support: "ZhaoXi Support" },
   "zh-CN": { title: "消息中心", search: "消息中心…", empty: "暂无会话", help: "帮助中心", create: "创建客服会话", notify: "通知中心", payment: "支付支持", support: "赵喜客服" },
   "zh-TW": { title: "消息中心", search: "消息中心…", empty: "暫無對話", help: "幫助中心", create: "建立客服對話", notify: "通知中心", payment: "支付支援", support: "趙喜客服" },
+  "ko-KR": { title: "메시지 센터", search: "메시지 센터…", empty: "대화가 없어요", help: "도움말 센터", create: "상담 채팅 시작", notify: "알림 센터", payment: "결제 지원", support: "ZhaoXi 고객센터" },
 } as const;
 
 const tabs: Array<"all" | ThreadKind> = ["all", "order", "housing", "travel", "payment", "support"];

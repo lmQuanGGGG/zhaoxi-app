@@ -11,6 +11,7 @@ const locationCopy = {
   "en-US": { title: "Current location", hint: "ZhaoXi will prioritise services near you", choose: "Choose location" },
   "zh-CN": { title: "当前位置", hint: "赵喜将优先推荐您附近的服务", choose: "选择位置" },
   "zh-TW": { title: "目前位置", hint: "趙喜將優先推薦您附近的服務", choose: "選擇位置" },
+  "ko-KR": { title: "현재 위치", hint: "ZhaoXi가 가까운 서비스를 먼저 보여드려요", choose: "위치 선택" },
 } as const;
 
 /** PWA `CustomerLocationBar banner`. */

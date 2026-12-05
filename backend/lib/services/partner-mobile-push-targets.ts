@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { organizationMembers, organizations, partnerMobilePushDevices } from "@/db/schema";
+import { partnerPushLanguageOfDevice, type PartnerPushLanguage } from "@/lib/services/partner-push-copy";
 
 // Which Expo tokens of `partner_mobile_push_devices` a store's push goes to. Shared by the new-order /
 // payment alerts and the order-chat push, so both apply the same rules:
@@ -14,12 +15,14 @@ import { organizationMembers, organizations, partnerMobilePushDevices } from "@/
 //   app `zhaoxi.partner`) each have their own token, but register the same `deviceId` (iOS identifierForVendor,
 //   shared by apps of the same vendor). The registration refreshed last wins, i.e. the app the owner
 //   opened most recently. Android ids differ per signing key, so there both apps still ring.
+// Each target carries the language its app registered with, so the alerts the backend words itself
+// (new order, payment reported) read in the language that device shows.
 
 /** Mini app the host opens when a partner push is tapped. Old Partner apps ignore the extra field. */
 export const PARTNER_PUSH_MINIAPP_ID = "zhaoxi.partner";
 
-export type PartnerPushDeviceRow = { id: string; token: string; deviceId: string | null; updatedAt: Date };
-export type PartnerPushTarget = { id: string; token: string };
+export type PartnerPushDeviceRow = { id: string; token: string; deviceId: string | null; updatedAt: Date; language?: string | null };
+export type PartnerPushTarget = { id: string; token: string; language: PartnerPushLanguage };
 
 /** Fallback ids an app writes when the OS gave none (`partner-ios`): not unique, never used to merge devices. */
 const GENERIC_DEVICE_ID = /^(partner|ios|android)(-(ios|android))?$/i;
@@ -36,7 +39,7 @@ export function pickPartnerPushTargets(rows: readonly PartnerPushDeviceRow[]): P
     if (deviceKey && devices.has(deviceKey)) continue;
     tokens.add(row.token);
     if (deviceKey) devices.add(deviceKey);
-    picked.push({ id: row.id, token: row.token });
+    picked.push({ id: row.id, token: row.token, language: partnerPushLanguageOfDevice(row.language) });
   }
   return picked;
 }
@@ -48,6 +51,7 @@ export async function partnerMobilePushTargets(organizationId: string): Promise<
       token: partnerMobilePushDevices.expoPushToken,
       deviceId: partnerMobilePushDevices.deviceId,
       updatedAt: partnerMobilePushDevices.updatedAt,
+      language: partnerMobilePushDevices.language,
     })
     .from(partnerMobilePushDevices)
     .innerJoin(organizationMembers, and(

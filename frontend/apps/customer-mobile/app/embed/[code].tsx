@@ -16,6 +16,7 @@ const copy = {
   "en-US": { error: "Could not open the page", retry: "Retry" },
   "zh-CN": { error: "无法打开页面", retry: "重试" },
   "zh-TW": { error: "無法打開頁面", retry: "重試" },
+  "ko-KR": { error: "페이지를 열 수 없어요", retry: "다시 시도" },
 } as const;
 
 // Samples the colours along the page's top and bottom edges every half second (the site is a SPA

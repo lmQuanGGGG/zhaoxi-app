@@ -35,6 +35,7 @@ export const customerServicePresentation: Record<
     description: {
       "vi-VN": "Món ăn và cửa hàng gần bạn",
       "en-US": "Food and nearby restaurants",
+      "ko-KR": "음식 및 주변 음식점",
       "zh-CN": "餐饮与附近商家",
       "zh-TW": "餐飲與附近商家",
     },
@@ -48,6 +49,7 @@ export const customerServicePresentation: Record<
     description: {
       "vi-VN": "Nhà và phòng tại Đà Nẵng",
       "en-US": "Homes and rooms in Da Nang",
+      "ko-KR": "다낭의 집과 방",
       "zh-CN": "岘港住房与房源",
       "zh-TW": "峴港住房與房源",
     },
@@ -61,6 +63,7 @@ export const customerServicePresentation: Record<
     description: {
       "vi-VN": "Hộ chiếu, thị thực và giấy tờ",
       "en-US": "Passport, visa and documents",
+      "ko-KR": "여권, 비자, 서류",
       "zh-CN": "护照、签证与证件",
       "zh-TW": "護照、簽證與證件",
     },
@@ -74,6 +77,7 @@ export const customerServicePresentation: Record<
     description: {
       "vi-VN": "Thuê xe và di chuyển",
       "en-US": "Car rental and transport",
+      "ko-KR": "렌터카 및 이동",
       "zh-CN": "租车与出行",
       "zh-TW": "租車與出行",
     },
@@ -87,6 +91,7 @@ export const customerServicePresentation: Record<
     description: {
       "vi-VN": "Phiên dịch và hỗ trợ ngôn ngữ",
       "en-US": "Interpretation and language help",
+      "ko-KR": "통역 및 언어 지원",
       "zh-CN": "翻译与语言协助",
       "zh-TW": "翻譯與語言協助",
     },
@@ -100,6 +105,7 @@ export const customerServicePresentation: Record<
     description: {
       "vi-VN": "Trải nghiệm và lịch trình địa phương",
       "en-US": "Local experiences and itineraries",
+      "ko-KR": "현지 체험과 여행 일정",
       "zh-CN": "本地体验与行程",
       "zh-TW": "本地體驗與行程",
     },
@@ -113,6 +119,7 @@ export const customerServicePresentation: Record<
     description: {
       "vi-VN": "Thanh toán dịch vụ và hỗ trợ",
       "en-US": "Service payment and support",
+      "ko-KR": "서비스 결제 및 지원",
       "zh-CN": "服务支付与支持",
       "zh-TW": "服務支付與支援",
     },
@@ -126,6 +133,7 @@ export const customerServicePresentation: Record<
     description: {
       "vi-VN": "Kết nối cộng đồng Người Hoa",
       "en-US": "Connect with the Chinese community",
+      "ko-KR": "중국인 커뮤니티와 연결",
       "zh-CN": "华人社区连接",
       "zh-TW": "華人社區連結",
     },
@@ -139,6 +147,7 @@ export const customerServicePresentation: Record<
     description: {
       "vi-VN": "Hàng hóa và dịch vụ cộng đồng",
       "en-US": "Community goods and services",
+      "ko-KR": "커뮤니티 상품과 서비스",
       "zh-CN": "社区商品与服务",
       "zh-TW": "社區商品與服務",
     },
@@ -152,6 +161,7 @@ export const customerServicePresentation: Record<
     description: {
       "vi-VN": "Y tế, công an và cứu hộ",
       "en-US": "Medical, police and rescue",
+      "ko-KR": "의료, 경찰, 구조",
       "zh-CN": "医疗、公安与救援",
       "zh-TW": "醫療、公安與救援",
     },
@@ -186,6 +196,7 @@ export function getCustomerServicePresentation(code?: string) {
       description: {
         "vi-VN": "Dịch vụ đời sống ZhaoXi",
         "en-US": "ZhaoXi life service",
+        "ko-KR": "ZhaoXi 생활 서비스",
         "zh-CN": "赵喜生活服务",
         "zh-TW": "趙喜生活服務",
       },

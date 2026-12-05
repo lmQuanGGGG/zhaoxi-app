@@ -17,6 +17,7 @@ const copy = {
   "en-US": { title: "Beta feedback", sub: "Your feedback is tagged with the current release so ZhaoXi can investigate faster.", placeholder: "Describe the issue or suggestion...", send: "Send feedback", sent: "Feedback sent. Thank you!", rating: "Rating", category: "Topic", back: "Back", general: "General", bug: "Bug", suggestion: "Suggestion", payment: "Payment", delivery: "Delivery", partner: "Partner", account: "Account", failed: "Could not send feedback" },
   "zh-CN": { title: "Beta 反馈", sub: "反馈会自动关联当前版本，方便赵喜团队快速处理。", placeholder: "描述问题或建议…", send: "提交反馈", sent: "反馈已提交，谢谢！", rating: "评分", category: "类型", back: "返回", general: "一般", bug: "错误", suggestion: "建议", payment: "支付", delivery: "配送", partner: "商家", account: "账号", failed: "提交失败" },
   "zh-TW": { title: "Beta 回饋", sub: "回饋會自動關聯目前版本，方便趙喜團隊快速處理。", placeholder: "描述問題或建議…", send: "提交回饋", sent: "回饋已提交，謝謝！", rating: "評分", category: "類型", back: "返回", general: "一般", bug: "錯誤", suggestion: "建議", payment: "付款", delivery: "配送", partner: "商家", account: "帳號", failed: "提交失敗" },
+  "ko-KR": { title: "베타 의견 보내기", sub: "보내주신 의견에는 현재 버전 정보가 함께 기록되어 ZhaoXi가 더 빨리 확인할 수 있어요.", placeholder: "문제나 제안을 적어주세요...", send: "의견 보내기", sent: "의견을 보냈어요. 감사합니다!", rating: "평점", category: "주제", back: "뒤로", general: "일반", bug: "오류", suggestion: "제안", payment: "결제", delivery: "배달", partner: "파트너", account: "계정", failed: "의견을 보내지 못했어요" },
 } as const;
 
 const categories: FeedbackCategory[] = ["general", "bug", "suggestion", "payment", "delivery", "partner", "account"];

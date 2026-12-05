@@ -2,6 +2,7 @@ import webpush from "web-push";
 import { eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
 import { partnerMobilePushDevices, partnerPushSubscriptions } from "@/db/schema";
+import { sendExpoPush } from "@/lib/services/expo-push";
 import { partnerMobilePushTargets, partnerPushData, partnerPushStore, storeAlertTitle } from "@/lib/services/partner-mobile-push-targets";
 
 // Push for a new customer message in an order chat, to every device of the
@@ -14,7 +15,6 @@ const webEnabled = Boolean(publicKey && privateKey);
 if (webEnabled) webpush.setVapidDetails("mailto:admin@zhaoxi.vn", publicKey!, privateKey!);
 
 type OrderMessagePush = { requestId: string; title: string; body: string };
-type ExpoTicket = { status?: string; details?: { error?: string } };
 
 async function sendMobile(organizationId: string, message: OrderMessagePush) {
   const db = getDb();
@@ -22,22 +22,16 @@ async function sendMobile(organizationId: string, message: OrderMessagePush) {
   const [unique, store] = await Promise.all([partnerMobilePushTargets(organizationId), partnerPushStore(organizationId)]);
   if (!unique.length) return 0;
   const title = storeAlertTitle(store.name, message.title);
-  const response = await fetch("https://exp.host/--/api/v2/push/send", {
-    method: "POST",
-    headers: { "content-type": "application/json", accept: "application/json", "accept-encoding": "gzip, deflate" },
-    body: JSON.stringify(unique.map((device) => ({
-      to: device.token,
-      title,
-      body: message.body,
-      sound: "default",
-      priority: "high",
-      channelId: "messages",
-      data: partnerPushData(store, { orderId: message.requestId, kind: "order_message", screen: "messages" }),
-    }))),
-  });
-  if (!response.ok) return 0;
-  const payload = (await response.json().catch(() => null)) as { data?: ExpoTicket[] } | null;
-  const tickets = Array.isArray(payload?.data) ? payload.data : [];
+  // One request per Expo project: the Partner app and the ZhaoXi host have different ones (see expo-push.ts).
+  const tickets = await sendExpoPush(unique.map((device) => ({
+    to: device.token,
+    title,
+    body: message.body,
+    sound: "default",
+    priority: "high",
+    channelId: "messages",
+    data: partnerPushData(store, { orderId: message.requestId, kind: "order_message", screen: "messages" }),
+  })));
   const stale = tickets.flatMap((ticket, index) => (ticket?.details?.error === "DeviceNotRegistered" && unique[index] ? [unique[index].id] : []));
   if (stale.length) await db.update(partnerMobilePushDevices).set({ enabled: false, updatedAt: new Date() }).where(inArray(partnerMobilePushDevices.id, stale));
   return tickets.filter((ticket) => ticket.status === "ok").length;

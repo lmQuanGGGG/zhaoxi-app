@@ -1,3 +1,4 @@
+import { apiLocale } from "../i18n";
 import { json, request, requestRaw } from "./client";
 import type {
   AccountAccess, ApiModule, MiniAppCatalogItem, AvailableCoupon, ChatAttachment, ChatMessage, CouponEvaluation, CustomerProfile, DeliveryQuote, DeliveryTracking, DeviceSession, DiscoveryResult,
@@ -8,7 +9,7 @@ import type {
 
 const q = (params: Record<string, string | number | undefined | null>) => {
   const search = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) if (value !== undefined && value !== null && value !== "") search.set(key, String(value));
+  for (const [key, value] of Object.entries(params)) if (value !== undefined && value !== null && value !== "") search.set(key, key === "locale" ? apiLocale(String(value)) : String(value));
   return search.toString();
 };
 
@@ -64,15 +65,19 @@ export const getDeliveryQuote = (serviceId: string, point: Point) =>
   request<DeliveryQuote>("/api/delivery/quote", { method: "POST", body: json({ serviceId, ...point }) });
 export const getPaymentCapabilities = () => request<PaymentCapabilities>("/api/payments/capabilities");
 export type CreatedRequest = { id: string; requestCode: string };
+/** Request payloads carry the UI locale; the backend stores it against its `languages` table. */
+function withApiLocale(payload: Record<string, unknown>) {
+  return typeof payload.locale === "string" ? { ...payload, locale: apiLocale(payload.locale) } : payload;
+}
 export async function createServiceRequest(payload: Record<string, unknown>) {
   const body = await requestRaw<{ ok: boolean; data?: CreatedRequest; routing?: { organizationCode?: string; organizationName?: string }; error?: { message?: string; code?: string } }>(
-    "/api/service-requests", { method: "POST", body: json(payload) },
+    "/api/service-requests", { method: "POST", body: json(withApiLocale(payload)) },
   );
   if (!body?.ok || !body.data) throw new Error(body?.error?.message || body?.error?.code || "REQUEST_FAILED");
   return { ...body.data, routing: body.routing };
 }
-export const createHousingInquiry = (payload: Record<string, unknown>) => request<CreatedRequest>("/api/housing-inquiries", { method: "POST", body: json(payload) });
-export const createTravelInquiry = (payload: Record<string, unknown>) => request<CreatedRequest>("/api/travel-inquiries", { method: "POST", body: json(payload) });
+export const createHousingInquiry = (payload: Record<string, unknown>) => request<CreatedRequest>("/api/housing-inquiries", { method: "POST", body: json(withApiLocale(payload)) });
+export const createTravelInquiry = (payload: Record<string, unknown>) => request<CreatedRequest>("/api/travel-inquiries", { method: "POST", body: json(withApiLocale(payload)) });
 
 export const getTravelAvailability = (serviceId: string, from: string) =>
   request<{ slots?: TravelSlot[] }>(`/api/travel-availability?${q({ serviceId, from, days: 30 })}`);
@@ -150,5 +155,5 @@ export const revokeDevice = (sessionId: string) => request("/api/auth/session/de
 
 // Push ------------------------------------------------------------------------------------
 export const registerPushToken = (input: { expoPushToken: string; platform: string; deviceId: string; locale: string; promotionsEnabled: boolean }) =>
-  request("/api/customer-push/mobile", { method: "POST", body: json(input) });
+  request("/api/customer-push/mobile", { method: "POST", body: json({ ...input, locale: apiLocale(input.locale) }) });
 export const unregisterPushToken = (expoPushToken: string) => request("/api/customer-push/mobile", { method: "DELETE", body: json({ expoPushToken }) });

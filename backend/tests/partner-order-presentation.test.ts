@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   describePartnerOrder,
-  newOrderAlertTitle,
   partnerOrderActions,
   partnerOrderKind,
   sanitizeOrderDetailsForModule,
@@ -95,14 +94,5 @@ describe("partnerOrderActions", () => {
     assert.deepEqual(partnerOrderActions("travel_booking", "accepted", { travelBookingStage: "confirmed" }), ["complete", "cancel"]);
     assert.deepEqual(partnerOrderActions("travel_booking", "completed", { travelBookingStage: "completed" }), []);
     assert.deepEqual(partnerOrderActions("travel_booking", "cancelled", { travelBookingStage: "cancelled" }), []);
-  });
-});
-
-describe("newOrderAlertTitle", () => {
-  it("names the kind of order in the push title", () => {
-    assert.match(newOrderAlertTitle("food_delivery"), /đơn hàng mới/);
-    assert.match(newOrderAlertTitle("housing_inquiry"), /thuê nhà/);
-    assert.match(newOrderAlertTitle("travel_booking"), /tour/);
-    assert.match(newOrderAlertTitle("service_booking"), /dịch vụ/);
   });
 });

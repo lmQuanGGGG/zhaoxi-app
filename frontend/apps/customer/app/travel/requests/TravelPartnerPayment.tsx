@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useZhaoXiLocale } from "@zhaoxi/i18n";
+import { useZhaoXiAppLocale } from "@zhaoxi/i18n";
 const C = {
   "zh-CN": {
     title: "向合作伙伴付款",
@@ -56,6 +56,20 @@ const C = {
     qr: "Partner QR payload",
     copy: "Copy",
   },
+  "ko-KR": {
+    title: "파트너에게 결제",
+    direct:
+      "결제 금액은 파트너 가맹점으로 바로 전달되며, ZhaoXi는 이 결제 금액을 보관하지 않아요.",
+    start: "결제 시작",
+    refresh: "상태 새로고침",
+    paid: "결제 완료",
+    pending: "결제 대기",
+    failed: "결제 실패",
+    cancelled: "결제 취소됨",
+    open: "파트너 결제 페이지 열기",
+    qr: "파트너 QR 결제 정보",
+    copy: "복사",
+  },
 } as const;
 export default function TravelPartnerPayment({
   id,
@@ -68,7 +82,7 @@ export default function TravelPartnerPayment({
   details: Record<string, unknown>;
   onChanged: () => void;
 }) {
-  const { locale } = useZhaoXiLocale(),
+  const { locale } = useZhaoXiAppLocale(),
     t = C[locale];
   const [state, setState] = useState<any>({
       status: String(details.travelPaymentStatus || "not_started"),

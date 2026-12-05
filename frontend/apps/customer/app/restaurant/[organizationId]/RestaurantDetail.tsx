@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type MouseEvent } from "react";
-import { useZhaoXiLocale, localizeOrganizationName, localizeServiceName } from "@zhaoxi/i18n";
+import { apiLocale, useZhaoXiAppLocale, localizeOrganizationName, localizeServiceName } from "@zhaoxi/i18n";
 import { useZhaoXiCart } from "@zhaoxi/cart";
 import { getCached, isCachedFresh, setCached } from "../../_lib/client-cache";
 import { useVisiblePolling } from "@zhaoxi/hooks";
@@ -33,6 +33,7 @@ const ui = {
   "zh-TW": { back: "返回", loading: "正在載入…", empty: "暫無商品", subtotal: "小計", add: "加入購物車", soldOut: "已售罄", cart: "購物車", menu: "完整菜單", open: "營業中", promo:"優惠", scheduledOff:"暫未開售", paused:"暫停接單", closed:"已打烊", busy:"訂單已滿", hours:"營業時間", platformPaused:"平台暫時停止接單" },
   "vi-VN": { back: "Quay lại", loading: "Đang tải…", empty: "Chưa có món", subtotal: "Thành tiền", add: "Thêm vào giỏ", soldOut: "Hết món", cart: "Giỏ hàng", menu: "Toàn bộ thực đơn", open: "Đang mở", promo:"Ưu đãi", scheduledOff:"Chưa đến giờ bán", paused:"Tạm ngưng nhận đơn", closed:"Đã đóng cửa", busy:"Bếp đang quá tải", hours:"Giờ hoạt động", platformPaused:"Platform đang tạm dừng nhận đơn" },
   "en-US": { back: "Back", loading: "Loading…", empty: "No items", subtotal: "Subtotal", add: "Add to cart", soldOut: "Sold out", cart: "Cart", menu: "Full menu", open: "Open", promo:"Promotion", scheduledOff:"Not on sale now", paused:"Orders paused", closed:"Closed", busy:"Kitchen at capacity", hours:"Business hours", platformPaused:"Platform has temporarily paused orders" },
+  "ko-KR": { back: "뒤로", loading: "불러오는 중…", empty: "메뉴가 없어요", subtotal: "소계", add: "장바구니 담기", soldOut: "품절", cart: "장바구니", menu: "전체 메뉴", open: "영업 중", promo:"할인", scheduledOff:"판매 시간이 아니에요", paused:"주문 일시 중단", closed:"영업 종료", busy:"주방이 바빠요", hours:"영업시간", platformPaused:"플랫폼이 주문 접수를 일시 중단했어요" },
 } as const;
 
 function money(value: number, currency = "VND") {
@@ -40,7 +41,7 @@ function money(value: number, currency = "VND") {
 }
 
 export default function RestaurantDetail({ organizationId }: { organizationId: string }) {
-  const { locale } = useZhaoXiLocale();
+  const { locale } = useZhaoXiAppLocale();
   const t = ui[locale];
   const { add, count } = useZhaoXiCart();
   const cacheKey = `restaurant_detail_${organizationId}_${locale}`;
@@ -55,7 +56,7 @@ export default function RestaurantDetail({ organizationId }: { organizationId: s
   useEffect(() => {
     let cancelled = false;
     const load = () =>
-      fetch(`/api/platform-services?module=food&organizationId=${encodeURIComponent(organizationId)}&locale=${locale}`, { cache: "no-store" })
+      fetch(`/api/platform-services?module=food&organizationId=${encodeURIComponent(organizationId)}&locale=${apiLocale(locale)}`, { cache: "no-store" })
         .then((response) => response.json().catch(() => null))
         .then((payload) => {
           if (!cancelled) {

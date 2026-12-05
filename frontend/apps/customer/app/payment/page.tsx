@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useZhaoXiLocale } from "@zhaoxi/i18n";
+import { apiLocale, useZhaoXiAppLocale } from "@zhaoxi/i18n";
 import {
   CustomerPageHeader,
   CustomerShell,
@@ -41,6 +41,22 @@ const C = {
     empty: "No payments found for this device",
     from: "Request",
   },
+  "ko-KR": {
+    title: "결제 센터",
+    subtitle:
+      "현지 결제 서비스, 요청 상태, 지원을 한곳에서.",
+    overview: "ZHAOXI PAYMENT",
+    safe: "서비스 결제",
+    safeHint:
+      "ZhaoXi는 실제 요청 및 결제 게이트웨이 상태만 보여주며, 지갑 잔액을 임의로 표시하지 않아요.",
+    services: "결제 서비스",
+    servicesHint: "제공업체가 현재 지원하는 결제 수단 보기",
+    support: "결제 지원",
+    supportHint: "거래 또는 결제 요청 관련 문의",
+    requests: "최근 결제",
+    empty: "이 기기의 결제 내역이 없어요",
+    from: "요청",
+  },
   "zh-CN": {
     title: "支付中心",
     subtitle: "本地支付服务、请求状态与支持集中管理。",
@@ -71,7 +87,7 @@ const C = {
   },
 } as const;
 export default function PaymentCenter() {
-  const { locale } = useZhaoXiLocale();
+  const { locale } = useZhaoXiAppLocale();
   const t = C[locale];
   const [payments, setPayments] = useState<any[]>([]);
   useEffect(() => {
@@ -83,7 +99,7 @@ export default function PaymentCenter() {
         ) as string[];
         if (!codes.length) return;
         const q = new URLSearchParams({
-          locale,
+          locale:apiLocale(locale),
           mine: "1",
           codes: codes.join(","),
         });

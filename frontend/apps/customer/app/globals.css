@@ -1209,3 +1209,6 @@ input:-webkit-autofill:active {
   border: 0 !important;
   transition: background-color 5000s ease-in-out 0s;
 }
+
+/* Korean (ko-KR): Hangul fonts ahead of the Chinese fallbacks, and wrap between words instead of between syllables. */
+html:lang(ko) body,html:lang(ko) [data-customer-architecture="18.4.0"]{font-family:Inter,"SF Pro Display","SF Pro Text",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR",sans-serif;word-break:keep-all;overflow-wrap:break-word}

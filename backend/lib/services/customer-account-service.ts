@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { promisify } from "node:util";
 import { eq, or } from "drizzle-orm";
 import { getDb } from "@/db";
+import { withLocaleFallback } from "@/lib/locale";
 import { users } from "@/db/schema";
 import { sessionService } from "@/lib/services/session-service";
 
@@ -120,7 +121,7 @@ export class CustomerAccountService {
         username,
         passwordHash: await hashPassword(password),
         nickname: "Người dùng ZhaoXi",
-        preferredLocale: ["zh-CN", "zh-TW", "vi-VN", "en-US"].includes(locale) ? locale : "vi-VN",
+        preferredLocale: ["zh-CN", "zh-TW", "vi-VN", "en-US"].includes(withLocaleFallback(locale)) ? withLocaleFallback(locale) : "vi-VN",
         isGuest: false,
         status: "active",
       })
