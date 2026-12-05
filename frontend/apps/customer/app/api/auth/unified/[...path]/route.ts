@@ -283,7 +283,12 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
 
   const response = NextResponse.json(payload, { status, headers: { "cache-control": "no-store" } });
   if (preRefreshed) setAuthCookies(response, preRefreshed);
-  if (path === "session/logout" || path === "session/logout-all") clearAuthCookies(response);
+  if (path === "session/logout" || path === "session/logout-all") {
+    clearAuthCookies(response);
+    // The trusted-device token outlives the guest it was made for: once that guest signs in it
+    // resolves to the account, so keeping it would sign the next guest bootstrap straight back in.
+    response.cookies.set(TRUSTED_COOKIE, "", cookieOptions(0));
+  }
   return response;
 }
 
