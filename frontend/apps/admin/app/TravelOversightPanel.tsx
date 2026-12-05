@@ -186,7 +186,7 @@ export default function TravelOversightPanel() {
   const fees = useTravelFees();
 
   const data = useClientSWR<Data>(`admin-travel:${days}:${locale}`, useCallback(() => getJson<Data>(`/api/admin-travel?days=${days}&locale=${encodeURIComponent(locale)}`), [days, locale]), { ttlMs: 30000, keepPreviousData: true });
-  const exps = data.data?.experiences ?? [];
+  const exps = useMemo(() => data.data?.experiences ?? [], [data.data]);
   const counts = useMemo(() => ({ unreviewed: exps.filter((x) => x.moderationStatus === "unreviewed").length, low: exps.filter((x) => x.qualityScore < 80).length }), [exps]);
   const feeDue = (fees.rows ?? []).reduce((sum, x) => sum + (x.ledger.summary.platformFeeDue || 0), 0);
   const switchTab = (next: Tab) => { setTab(next); setQuery(""); };

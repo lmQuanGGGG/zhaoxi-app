@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useClientSWR } from "./_lib/client-cache";
 import { useZhaoXiLocale, type ZhaoXiLocale } from "@zhaoxi/i18n";
 import { formatMoney } from "./_lib/admin-copy";
 import { Badge, Button, Drawer, DrawerSection, Field, FormGrid, InlineStatus } from "./_components/panel-kit";
@@ -39,11 +40,16 @@ const C: Record<ZhaoXiLocale, Copy> = {
   "en-US": { title: "Platform fee", sub: "ZhaoXi's share of each restaurant's food revenue. Applies to settlements created after saving.", current: "In effect", none: "No fee set yet.", global: "All restaurants", set: "Set a fee", scope: "Applies to", mode: "Charging mode", percentage: "% of food revenue", fixed_per_order: "Fixed per order", hybrid: "% + fixed per order", rate: "Rate (%)", perOrder: "Fee per order (₫)", perOrderUnit: "{v}/order", enabled: "Charge the fee", on: "Charging", off: "Off", note: "Note (optional)", save: "Save fee", saved: "Saved", failed: "Could not save, try again later." },
 };
 
+async function loadPolicies(): Promise<Policy[]> {
+  const r = await fetch("/api/admin-commission-policies", { cache: "no-store" });
+  const j = await r.json().catch(() => null);
+  return j?.ok ? (j.data as Policy[]) : [];
+}
+
 /** Fee rules for restaurant settlements, edited in a side panel opened from the settlement screen. */
 export default function CommissionPolicyPanel({ open, onClose, organizations = [] }: { open: boolean; onClose: () => void; organizations?: Array<{ id: string; name: string }> }) {
   const { locale } = useZhaoXiLocale();
   const t = C[locale] ?? vi;
-  const [rows, setRows] = useState<Policy[] | null>(null);
   const [org, setOrg] = useState("");
   const [mode, setMode] = useState<Mode>("percentage");
   const [pct, setPct] = useState("0");
@@ -53,14 +59,9 @@ export default function CommissionPolicyPanel({ open, onClose, organizations = [
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<boolean | null>(null);
 
-  async function load() {
-    const r = await fetch("/api/admin-commission-policies", { cache: "no-store" });
-    const j = await r.json().catch(() => null);
-    setRows(j?.ok ? (j.data as Policy[]) : []);
-  }
-  useEffect(() => {
-    if (open) void load();
-  }, [open]);
+  const policies = useClientSWR<Policy[]>(open ? "admin-commission-policies" : null, loadPolicies, { ttlMs: 10000 });
+  const rows = policies.data;
+  const load = () => policies.revalidate();
 
   /** Picking a scope pre-fills the form with the rule already in force there. */
   function pickScope(id: string) {

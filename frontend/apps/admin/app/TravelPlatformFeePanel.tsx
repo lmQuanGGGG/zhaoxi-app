@@ -1,5 +1,6 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { useClientSWR } from "./_lib/client-cache";
 import { useZhaoXiLocale, type ZhaoXiLocale } from "@zhaoxi/i18n";
 import { formatMoney } from "./_lib/admin-copy";
 import { Badge, Button, DataTable, Drawer, DrawerSection, Field, FormGrid, InlineStatus, Notice, type Column } from "./_components/panel-kit";
@@ -59,17 +60,14 @@ const C: Record<ZhaoXiLocale, Copy> = {
 };
 
 /** Loads the travel fee overview; shared by the screen's KPI and the drawer below. */
+async function loadFees(): Promise<TravelFeeRow[]> {
+  const r = await fetch("/api/admin-travel-fees", { cache: "no-store" });
+  const j = await r.json().catch(() => null);
+  return j?.ok ? (j.data as TravelFeeRow[]) : [];
+}
 export function useTravelFees() {
-  const [rows, setRows] = useState<TravelFeeRow[] | null>(null);
-  const load = useCallback(async () => {
-    const r = await fetch("/api/admin-travel-fees", { cache: "no-store" });
-    const j = await r.json().catch(() => null);
-    setRows(j?.ok ? (j.data as TravelFeeRow[]) : []);
-  }, []);
-  useEffect(() => {
-    void load();
-  }, [load]);
-  return { rows, reload: load };
+  const fees = useClientSWR<TravelFeeRow[]>("admin-travel-fees", loadFees, { ttlMs: 30000 });
+  return { rows: fees.data, reload: async () => { await fees.revalidate(); } };
 }
 
 /** Per-partner platform fee rules and the fees still to collect, in a side panel opened from the travel screen. */

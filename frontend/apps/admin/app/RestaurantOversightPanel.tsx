@@ -282,7 +282,7 @@ export default function RestaurantOversightPanel() {
   const [selected, setSelected] = useState<string | null>(null);
 
   const list = useClientSWR<ListData>(`admin-restaurants:${days}`, useCallback(() => getJson<ListData>(`/api/admin-restaurants?days=${days}`), [days]), { ttlMs: 20000, keepPreviousData: true });
-  const all = list.data?.restaurants ?? [];
+  const all = useMemo(() => list.data?.restaurants ?? [], [list.data]);
   const rows = useMemo(
     () => all.filter((r) => (filter === "all" || stateOf(r) === filter) && matchesQuery(query, r.name, r.code, r.phone, r.addressText)),
     [all, filter, query],

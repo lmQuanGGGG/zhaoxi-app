@@ -152,7 +152,7 @@ export default function PaymentSupportScreen() {
 
   const mismatches = useMemo(() => (data.data?.recon.reconciliation ?? []).filter((r) => !r.matched && matchesQuery(query, orgName(r.organizationId))), [data.data, query, orgName]);
   const exceptions = useMemo(() => (data.data?.exceptions ?? []).filter((r) => matchesQuery(query, orgName(r.organizationId))), [data.data, query, orgName]);
-  const allTickets = data.data?.tickets ?? [];
+  const allTickets = useMemo(() => data.data?.tickets ?? [], [data.data]);
   const tickets = useMemo(() => allTickets.filter((r) => (showClosed || !CLOSED.has(r.ticket.stage)) && matchesQuery(query, orgName(r.organizationId), r.ticket.message)), [allTickets, showClosed, query, orgName]);
   const overdue = allTickets.filter((r) => r.overdue).length;
 

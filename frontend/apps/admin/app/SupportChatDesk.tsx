@@ -240,7 +240,7 @@ export default function SupportChatDesk() {
     try {
       await call(`/${encodeURIComponent(selected)}`, jsonInit("POST", { message: body, attachmentIds, clientMessageId: pending.clientMessageId }));
       await Promise.all([loadThread(selected), loadInbox()]);
-    } catch (error) {
+    } catch {
       setOutbox((items) => items.map((m) => (m.id === pending.id ? { ...m, failed: true } : m)));
       setNotice(t.actionFailed);
     }
@@ -255,7 +255,7 @@ export default function SupportChatDesk() {
     try {
       const data = await call<{ id: string }>("/attachments", { method: "POST", body: form });
       setPhotos((items) => [...items, { id: data.id, preview: URL.createObjectURL(file) }]);
-    } catch (error) {
+    } catch {
       setNotice(t.actionFailed);
     } finally {
       setBusy("");
@@ -269,7 +269,7 @@ export default function SupportChatDesk() {
     try {
       await call(`/${encodeURIComponent(selected)}`, jsonInit("PATCH", body));
       await Promise.all([loadThread(selected, true), loadInbox()]);
-    } catch (error) {
+    } catch {
       setNotice(t.actionFailed);
     } finally {
       setBusy("");
@@ -516,6 +516,5 @@ const avatar = (urgent: boolean): CSSProperties => ({ width: 40, height: 40, bor
 const who = (th: Thread) => (th.customer?.phone && /guest/i.test(th.customer.name || "") ? th.customer.phone : th.customer?.name || "—");
 const initialOf = (name: string) => (/^[\d+]/.test(name) ? "#" : name.trim().charAt(0).toUpperCase() || "?");
 const ellipsis: CSSProperties = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 };
-const check: CSSProperties = { display: "flex", alignItems: "center", gap: 9, fontWeight: 700 };
 const pill = (bg: string): CSSProperties => ({ minWidth: 20, height: 20, padding: "0 6px", borderRadius: 99, background: bg, color: "#fff", fontSize: 12, fontWeight: 800, display: "inline-grid", placeItems: "center", boxSizing: "border-box" });
 const tag = (bg: string, fg: string): CSSProperties => ({ display: "inline-flex", alignItems: "center", padding: "2px 8px", borderRadius: 8, background: bg, color: fg, fontSize: 13, fontWeight: 700 });
