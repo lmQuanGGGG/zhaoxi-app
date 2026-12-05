@@ -1,6 +1,8 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useZhaoXiLocale } from "@zhaoxi/i18n";
+import { Art3D } from "@zhaoxi/ui";
+import { Mark, PanelHead, Segmented, SectionTitle } from "./_components/panel-kit";
 
 // Staff side of the "Hỗ trợ ZhaoXi" chat: inbox, conversation, reply with photos, assign, close/reopen,
 // the Zalo fallback settings, and alerts (sound + tab title + browser notifications).
@@ -296,31 +298,30 @@ export default function SupportChatDesk() {
 
   return (
     <section style={{ display: "grid", gap: 14 }}>
-      <header style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
-        <div>
-          <h1 style={{ margin: "0 0 6px", display: "flex", alignItems: "center", gap: 10 }}>💬 {t.title}{unread > 0 && <span style={pill("#ef4444")}>{unread}</span>}</h1>
-          <p style={{ margin: 0, color: "#64748b", maxWidth: 720 }}>{t.hint}</p>
-        </div>
-        <button onClick={enablePush} disabled={push === "on" || push === "denied"} style={ghost}>
-          {push === "on" ? `🔔 ${t.pushReady}` : push === "denied" ? `🔕 ${t.pushDenied}` : push === "local" ? `🔔 ${t.pushLocal}` : `🔔 ${t.pushOn}`}
-        </button>
-      </header>
+      <PanelHead
+        icon="feedback"
+        title={<span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>{t.title}{unread > 0 && <span style={pill("#ef4444")}>{unread}</span>}</span>}
+        sub={t.hint}
+        actions={
+          <button type="button" className="zx-admin-action zx-admin-action--quiet" onClick={enablePush} disabled={push === "on" || push === "denied"}>
+            <Art3D kind={push === "denied" ? "cancel" : "notifications"} size={18} />
+            {push === "on" ? t.pushReady : push === "denied" ? t.pushDenied : push === "local" ? t.pushLocal : t.pushOn}
+          </button>
+        }
+      />
 
       {inbox && <SettingsCard initial={inbox.settings} t={t} onSaved={loadInbox} />}
 
       <div style={{ display: "grid", gridTemplateColumns: "minmax(260px, 360px) 1fr", gap: 14, minHeight: 560 }}>
         <aside style={{ ...card, display: "grid", gridTemplateRows: "auto auto 1fr", gap: 10, padding: 12, minHeight: 0 }}>
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.search} style={input} />
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-            {filters.map((key) => {
-              const count = key === "all" || key === "resolved" ? null : inbox?.summary[key];
-              return (
-                <button key={key} onClick={() => setFilter(key)} style={{ ...chip, ...(filter === key ? { background: "#07c160", color: "#fff" } : {}) }}>
-                  {t.filters[key]}{count ? ` · ${count}` : ""}
-                </button>
-              );
-            })}
-          </div>
+          <Segmented
+            variant="underline"
+            label={t.title}
+            value={filter}
+            onChange={setFilter}
+            options={filters.map((key) => ({ value: key, label: t.filters[key], count: key === "all" || key === "resolved" ? undefined : inbox?.summary[key] || undefined }))}
+          />
           <div style={{ overflowY: "auto", display: "grid", alignContent: "start", gap: 6, maxHeight: 640 }}>
             {inboxError && <small style={{ color: "#b45309" }}>{t.error}</small>}
             {inbox && !inbox.threads.length && <p style={{ color: "#94a3b8", textAlign: "center" }}>{t.empty}</p>}
@@ -337,10 +338,10 @@ export default function SupportChatDesk() {
                 </span>
                 <span style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
                   {th.status === "resolved" && <span style={tag("#e2e8f0", "#475569")}>{t.closed}</span>}
-                  {th.awaitingReplySince && th.status !== "resolved" && <span style={tag("#fef3c7", "#92400e")}>⏳ {t.waitingFor(ago(th.awaitingReplySince, now))}</span>}
-                  {th.zaloFallbackSentAt && <span style={tag("#dbeafe", "#1d4ed8")}>Zalo ✓</span>}
+                  {th.awaitingReplySince && th.status !== "resolved" && <span style={tag("#fef3c7", "#92400e")}><Mark kind="hourglass" size={12} />{t.waitingFor(ago(th.awaitingReplySince, now))}</span>}
+                  {th.zaloFallbackSentAt && <span style={tag("#dbeafe", "#1d4ed8")}>Zalo <Mark kind="check" size={12} /></span>}
                   {th.request && <span style={tag("#f1f5f9", "#334155")}>#{th.request.requestCode}</span>}
-                  {th.assignedAgent && <span style={tag("#f1f5f9", "#334155")}>👤 {th.assignedAgent.name}</span>}
+                  {th.assignedAgent && <span style={tag("#f1f5f9", "#334155")}><Mark kind="people" size={12} />{th.assignedAgent.name}</span>}
                 </span>
               </button>
             ))}
@@ -367,12 +368,12 @@ export default function SupportChatDesk() {
                     {me && thread.assignedAgent?.id !== me && <button onClick={() => act({ action: "assign", agentUserId: me })} disabled={!!busy} style={ghost}>{t.me}</button>}
                     {thread.status === "resolved"
                       ? <button onClick={() => act({ action: "reopen" })} disabled={!!busy} style={ghost}>↺ {t.reopen}</button>
-                      : <button onClick={() => act({ action: "close" })} disabled={!!busy} style={ghost}>✓ {t.close}</button>}
+                      : <button onClick={() => act({ action: "close" })} disabled={!!busy} style={ghost}><Mark kind="check" />{t.close}</button>}
                   </div>
                 </div>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                   {thread.request && <span style={tag("#f1f5f9", "#334155")}>{t.order} #{thread.request.requestCode} · {thread.request.status}</span>}
-                  {thread.awaitingReplySince && thread.status !== "resolved" && <span style={tag("#fef3c7", "#92400e")}>⏳ {t.waitingFor(ago(thread.awaitingReplySince, now))}</span>}
+                  {thread.awaitingReplySince && thread.status !== "resolved" && <span style={tag("#fef3c7", "#92400e")}><Mark kind="hourglass" size={12} />{t.waitingFor(ago(thread.awaitingReplySince, now))}</span>}
                   {thread.zaloFallbackSentAt ? <span style={tag("#dbeafe", "#1d4ed8")}>{t.zaloSent} · {clock(thread.zaloFallbackSentAt)}</span>
                     : thread.zaloFallbackDueAt && <span style={tag("#fff7ed", "#9a3412")}>{t.zaloAt(clock(thread.zaloFallbackDueAt))}</span>}
                   {!!detail?.recentOrders.length && !thread.request && <span style={tag("#f8fafc", "#64748b")}>{t.orders}: {detail.recentOrders.slice(0, 3).map((o) => `#${o.requestCode}`).join(", ")}</span>}
@@ -398,7 +399,7 @@ export default function SupportChatDesk() {
                 )}
                 <div style={{ display: "grid", gridTemplateColumns: "auto 1fr auto", gap: 8, alignItems: "end" }}>
                   <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => addPhoto(e.target.files?.[0])} />
-                  <button onClick={() => fileRef.current?.click()} disabled={busy === "photo" || photos.length >= 4} style={ghost} title={t.photo}>📷</button>
+                  <button onClick={() => fileRef.current?.click()} disabled={busy === "photo" || photos.length >= 4} style={ghost} title={t.photo} aria-label={t.photo}><Art3D kind="camera" size={22} /></button>
                   <textarea
                     value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={t.reply} rows={2} maxLength={4000}
                     onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }}
@@ -470,7 +471,7 @@ function SettingsCard({ initial, t, onSaved }: { initial: Settings; t: Copy; onS
   return (
     <details open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)} style={{ ...card, padding: "10px 14px" }}>
       <summary style={{ cursor: "pointer", fontWeight: 800, display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-        ⚙️ {t.settings}
+        <SectionTitle icon="gear">{t.settings}</SectionTitle>
         <span style={tag(initial.chatEnabled ? "#dcfce7" : "#fee2e2", initial.chatEnabled ? "#166534" : "#991b1b")}>{initial.chatEnabled ? "Chat ON" : "Chat OFF"}</span>
         <span style={tag(initial.zaloFallbackEnabled ? "#dbeafe" : "#f1f5f9", initial.zaloFallbackEnabled ? "#1d4ed8" : "#64748b")}>
           Zalo {initial.zaloFallbackPhone} · {initial.zaloFallbackMinutes}′{initial.zaloFallbackEnabled ? "" : " (OFF)"}
@@ -494,9 +495,8 @@ const card: CSSProperties = { background: "#fff", borderRadius: 20, boxShadow: "
 const input: CSSProperties = { width: "100%", boxSizing: "border-box", padding: "10px 12px", borderRadius: 12, border: "1px solid #dbe4df", background: "#fff", fontSize: 14 };
 const primary: CSSProperties = { border: 0, borderRadius: 12, padding: "11px 16px", background: "#07c160", color: "#fff", fontWeight: 800, cursor: "pointer" };
 const ghost: CSSProperties = { border: "1px solid #dbe4df", borderRadius: 12, padding: "8px 12px", background: "#fff", color: "#0f172a", fontWeight: 700, cursor: "pointer" };
-const chip: CSSProperties = { border: 0, borderRadius: 99, padding: "6px 11px", background: "#f1f5f4", color: "#334155", fontWeight: 700, fontSize: 12, cursor: "pointer" };
 const row: CSSProperties = { display: "grid", gap: 4, textAlign: "left", border: 0, borderRadius: 14, padding: "10px 12px", background: "transparent", cursor: "pointer", color: "inherit", font: "inherit" };
 const ellipsis: CSSProperties = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 };
 const check: CSSProperties = { display: "flex", alignItems: "center", gap: 9, fontWeight: 700 };
 const pill = (bg: string): CSSProperties => ({ minWidth: 20, height: 20, padding: "0 6px", borderRadius: 99, background: bg, color: "#fff", fontSize: 12, fontWeight: 800, display: "inline-grid", placeItems: "center", boxSizing: "border-box" });
-const tag = (bg: string, fg: string): CSSProperties => ({ padding: "2px 8px", borderRadius: 99, background: bg, color: fg, fontSize: 11, fontWeight: 700 });
+const tag = (bg: string, fg: string): CSSProperties => ({ display: "inline-flex", alignItems: "center", padding: "2px 8px", borderRadius: 8, background: bg, color: fg, fontSize: 11, fontWeight: 700 });

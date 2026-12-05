@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createZhaoXiSdk, type ServiceRequestRow } from "@zhaoxi/sdk";
 import { localizeOrganizationName, statusLabels, useZhaoXiLocale } from "@zhaoxi/i18n";
-import { ActionButton, EmptyState, MetricCard, StatusBadge, Surface } from "@zhaoxi/ui";
+import { ActionButton, EmptyState, StatusBadge, Surface } from "@zhaoxi/ui";
 import { paymentMethodLabel, paymentStatusLabel } from "@zhaoxi/payment";
 import { LiveDeliveryPanel } from "@zhaoxi/driver";
 import { getCached, setCached } from "./_lib/client-cache";
+import { Mark, PanelHead, Stat, StatGrid } from "./_components/panel-kit";
 
 const sdk = createZhaoXiSdk();
 const copy = {
@@ -113,13 +114,11 @@ export default function OperationsBoard() {
 
   return (
     <section>
-      <header style={{ display: "flex", justifyContent: "space-between", gap: 16, alignItems: "end", flexWrap: "wrap", marginBottom: 18 }}>
-        <div><h1 style={{ margin: "0 0 6px" }}>{t.title}</h1><p style={{ margin: 0, color: "#64748b" }}>{t.subtitle}</p></div>
-      </header>
+      <div style={{ marginBottom: 18 }}><PanelHead icon="orders" title={t.title} sub={t.subtitle} /></div>
 
-      {alerts.length > 0 && <Surface style={{ background: "#fff7ed", borderColor: "#fed7aa", marginBottom: 16 }}><b style={{ color: "#c2410c" }}>⚠ {alerts.length} {t.slow}</b><p style={{ color: "#9a3412" }}>{t.slowHint}</p><div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{alerts.slice(0, 8).map((alert) => <button key={alert.id} onClick={() => setQuery(alert.requestCode)} style={{ border: "1px solid #fdba74", background: "#fff", padding: "7px 10px", borderRadius: 999 }}>{alert.requestCode}</button>)}</div></Surface>}
+      {alerts.length > 0 && <Surface style={{ background: "#fff7ed", borderColor: "#fed7aa", marginBottom: 16 }}><b style={{ color: "#c2410c", display: "inline-flex", alignItems: "center", gap: 4 }}><Mark kind="attention" size={18} />{alerts.length} {t.slow}</b><p style={{ color: "#9a3412" }}>{t.slowHint}</p><div className="zx-admin-tags">{alerts.slice(0, 8).map((alert) => <button key={alert.id} type="button" onClick={() => setQuery(alert.requestCode)} className={`zx-admin-tag${query === alert.requestCode ? " is-on" : ""}`}>{alert.requestCode}</button>)}</div></Surface>}
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(5,minmax(0,1fr))", gap: 12, marginBottom: 18 }}><MetricCard label={t.total} value={metrics.total} /><MetricCard label={t.waiting} value={metrics.waiting} /><MetricCard label={t.active} value={metrics.active} /><MetricCard label={t.done} value={metrics.done} /><MetricCard label={t.exceptions} value={metrics.exceptions} /></div>
+      <div style={{ marginBottom: 18 }}><StatGrid min={160}><Stat icon="orders" label={t.total} value={metrics.total} /><Stat icon="hourglass" label={t.waiting} value={metrics.waiting} /><Stat icon="delivery" label={t.active} value={metrics.active} /><Stat icon="check" label={t.done} value={metrics.done} /><Stat icon="attention" label={t.exceptions} value={metrics.exceptions} /></StatGrid></div>
 
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
         <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.search} style={{ flex: "1 1 300px", padding: 12, borderRadius: 12, border: "1px solid #dbe3df" }} />
@@ -145,7 +144,7 @@ export default function OperationsBoard() {
                 <span style={{ color: "#087a42", fontWeight: 800 }}>{isOpen ? `− ${t.collapse}` : `＋ ${t.expand}`}</span>
               </button>
               {isOpen && <div style={{ display: "grid", gap: 10, padding: 12, background: "#f8faf9" }}>
-                {groupRows.map((row) => <Surface key={row.id}><div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}><b>{row.requestCode}</b><StatusBadge tone={["rejected", "cancelled"].includes(row.status) ? "orange" : "green"}>{statusLabels[locale][row.status] || row.status}</StatusBadge></div><h3>{row.serviceName || row.title}</h3><p>{row.customerName} · {row.customerPhone}</p><p style={{ color: "#64748b" }}>{row.addressText || t.noAddress}</p><p><b>{localizeOrganizationName(locale, row.organizationCode, row.organizationName) || t.noPartner}</b></p>{row.details && <p style={{ display: "flex", gap: 16, flexWrap: "wrap", color: "#475569" }}><span>{t.quantity}: <b>{String(row.details.quantity || 1)}</b></span>{row.details.deliveryFee != null && <span>{t.delivery}: <b>{Number(row.details.deliveryFee).toLocaleString("vi-VN")} VND</b></span>}{row.details.totalAmount != null && <span>{t.totalAmount}: <b style={{ color: "#07a856" }}>{Number(row.details.totalAmount).toLocaleString("vi-VN")} VND</b></span>}{Boolean(row.details.paymentStatus) && <span>💳 <b>{paymentMethodLabel(String(row.details.paymentMethod || "cash_on_delivery"), locale)}</b> · {paymentStatusLabel(String(row.details.paymentStatus), locale)}</span>}</p>}{Boolean(row.details?.deliveryJobId)&&<LiveDeliveryPanel requestId={row.id} locale={locale} compact/>}{!["completed", "cancelled", "rejected"].includes(row.status) && <ActionButton tone="danger" disabled={busy === row.id} onClick={() => cancel(row.id)}>{t.cancel}</ActionButton>}</Surface>)}
+                {groupRows.map((row) => <Surface key={row.id}><div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}><b>{row.requestCode}</b><StatusBadge tone={["rejected", "cancelled"].includes(row.status) ? "orange" : "green"}>{statusLabels[locale][row.status] || row.status}</StatusBadge></div><h3>{row.serviceName || row.title}</h3><p>{row.customerName} · {row.customerPhone}</p><p style={{ color: "#64748b" }}>{row.addressText || t.noAddress}</p><p><b>{localizeOrganizationName(locale, row.organizationCode, row.organizationName) || t.noPartner}</b></p>{row.details && <p style={{ display: "flex", gap: 16, flexWrap: "wrap", color: "#475569" }}><span>{t.quantity}: <b>{String(row.details.quantity || 1)}</b></span>{row.details.deliveryFee != null && <span>{t.delivery}: <b>{Number(row.details.deliveryFee).toLocaleString("vi-VN")} VND</b></span>}{row.details.totalAmount != null && <span>{t.totalAmount}: <b style={{ color: "#07a856" }}>{Number(row.details.totalAmount).toLocaleString("vi-VN")} VND</b></span>}{Boolean(row.details.paymentStatus) && <span><Mark kind="card" /><b>{paymentMethodLabel(String(row.details.paymentMethod || "cash_on_delivery"), locale)}</b> · {paymentStatusLabel(String(row.details.paymentStatus), locale)}</span>}</p>}{Boolean(row.details?.deliveryJobId)&&<LiveDeliveryPanel requestId={row.id} locale={locale} compact/>}{!["completed", "cancelled", "rejected"].includes(row.status) && <ActionButton tone="danger" disabled={busy === row.id} onClick={() => cancel(row.id)}>{t.cancel}</ActionButton>}</Surface>)}
               </div>}
             </section>
           );
