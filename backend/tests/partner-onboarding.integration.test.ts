@@ -24,6 +24,7 @@ describe("partner onboarding: one account, several stores", { skip: isLocal ? fa
   let ownerToken = "";
   let otherToken = "";
   let adminToken = "";
+  let guestToken = "";
   let ownerId = "";
 
   const call = (token: string, method: string, url: string, body?: Json) =>
@@ -62,6 +63,8 @@ describe("partner onboarding: one account, several stores", { skip: isLocal ? fa
     ownerToken = (await sessionService.issue({ userId: owner.id, role: "customer" })).accessToken;
     otherToken = (await sessionService.issue({ userId: other.id, role: "customer" })).accessToken;
     adminToken = (await sessionService.issue({ userId: admin.id, role: "admin" })).accessToken;
+    const [guest] = await sql`insert into users (nickname, is_guest) values ('Khách vãng lai', true) returning id`;
+    guestToken = (await sessionService.issue({ userId: guest.id, role: "customer" })).accessToken;
   });
 
   afterAll(async () => {
@@ -155,5 +158,41 @@ describe("partner onboarding: one account, several stores", { skip: isLocal ? fa
     const empty = await submit(otherToken, { role: "partner", businessName: "  " });
     assert.equal(empty.status, 422);
     assert.match(String(empty.body.error?.message), /PARTNER_BUSINESS_NAME_REQUIRED/);
+  });
+
+  it("the Partner app's partner session sees the same applications and can apply for one more store", async () => {
+    // Owners open sign-up inside the Partner mini app, signed in as a store (role partner).
+    const { sessionService } = await import("@/lib/services/session-service");
+    const partnerToken = (await sessionService.issue({ userId: ownerId, role: "partner" })).accessToken;
+    const mine = await status(partnerToken);
+    assert.deepEqual(mine.applications.map((a) => a.id).sort(), (await status()).applications.map((a) => a.id).sort());
+    assert.equal(mine.partnerOrganizations.length, 2);
+  });
+
+  it("the store is created with the service it applied for", async () => {
+    const { sessionService } = await import("@/lib/services/session-service");
+    const [renter] = await sql`insert into users (nickname) values ('Chủ xe') returning id`;
+    const token = (await sessionService.issue({ userId: renter.id, role: "customer" })).accessToken;
+    const sent = await submit(token, store(`Xe Hỷ ${runId}`, { businessType: "car-rental", notes: "Loại xe: Xe máy\nSố xe đang có: 12\nHình thức thuê: Cả hai" }));
+    assert.equal(sent.status, 201);
+    await review(sent.body.data.id, "approved");
+    const [org] = (await status(token)).partnerOrganizations;
+    assert.equal(org.type, "car-rental");
+    assert.equal(org.applicationId, sent.body.data.id);
+  });
+
+  it("a store application needs a known service", async () => {
+    for (const businessType of [undefined, "", "Tech", "admin"]) {
+      const sent = await submit(otherToken, store(`Không rõ ${runId}`, { businessType, newApplication: true }));
+      assert.equal(sent.status, 422, String(businessType));
+      assert.match(String(sent.body.error?.message), /ONBOARDING_INVALID_SERVICE/);
+    }
+  });
+
+  it("a guest session cannot apply for a store", async () => {
+    const sent = await submit(guestToken, store(`Khách ${runId}`));
+    assert.equal(sent.status, 403);
+    assert.equal((sent.body.error as { code?: string } | undefined)?.code, "ONBOARDING_GUEST");
+    assert.equal((await status(guestToken)).applications.length, 0);
   });
 });

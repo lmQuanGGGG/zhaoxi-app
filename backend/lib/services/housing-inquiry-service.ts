@@ -1,3 +1,4 @@
+import{platformFeeService}from"@/lib/services/platform-fee-service";
 import {and,eq} from "drizzle-orm";
 import {getDb} from "@/db";
 import {normalizeLocale} from "@/lib/locale";
@@ -67,6 +68,7 @@ export class HousingInquiryService{
    notes:clean(input.notes,2000)||null,
    source:"housing_listing_detail_16.38",
   };
+  await platformFeeService.assertAcceptingOrders(row.organizationId);
   const[created]=await db.insert(serviceRequests).values({
    requestCode,moduleId:row.moduleId,serviceId:row.serviceId,assignedOrganizationId:row.organizationId,status:"assigned",
    customerId:input.customerId,customerName:name,customerPhone:phone,title:`Housing inquiry · ${row.serviceCode}`,

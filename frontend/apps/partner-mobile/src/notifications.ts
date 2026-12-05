@@ -23,7 +23,7 @@ export function isPartnerPush(data: unknown) {
   const record = data && typeof data === "object" ? data as Record<string, unknown> : null;
   if (!record || record.url) return false;
   if (record.miniappId !== undefined && record.miniappId !== PARTNER_MINIAPP_ID) return false;
-  return record.screen === "orders" || record.screen === "messages";
+  return record.screen === "orders" || record.screen === "messages" || record.screen === "platform-fee";
 }
 
 /** Lý do không có token từ `bridge.getPushToken` của host → câu hiển thị ở tab Cài đặt (cùng giọng `getPushToken`). */

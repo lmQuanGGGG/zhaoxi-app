@@ -2,6 +2,7 @@
 // so the webhook can dispatch to them. A new purpose (e.g. the store platform fee) registers its
 // handler with registerPayosPurpose in its own module and is imported below.
 import "@/lib/payments/payos/purposes/order";
+import "@/lib/payments/payos/purposes/store-platform-fee";
 
 export { payosConfig, payosConfigured, backendPublicOrigin, payosOrderExpiryMinutes } from "@/lib/payments/payos/config";
 export { PayosClient, PayosApiError, PayosNetworkError } from "@/lib/payments/payos/client";
@@ -16,3 +17,5 @@ export {
 } from "@/lib/payments/payos/links";
 export type { OpenPayosLinkInput, PayosCheckoutView, PayosWebhookResult } from "@/lib/payments/payos/links";
 export { startOrderPayosCheckout, orderPayosState, cancelOrderPayos, sweepUnpaidPayosOrders, PAYOS_ORDER_METHOD } from "@/lib/payments/payos/purposes/order";
+export { platformFeePayosState, startPlatformFeePayos } from "@/lib/payments/payos/purposes/store-platform-fee";
+export type { PlatformFeePayosState } from "@/lib/payments/payos/purposes/store-platform-fee";

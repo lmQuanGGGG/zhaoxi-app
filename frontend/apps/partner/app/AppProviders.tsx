@@ -10,6 +10,7 @@ import HousingNotificationAlerts from "./HousingNotificationAlerts";
 import TravelNotificationAlerts from "./TravelNotificationAlerts";
 import PaymentSupportNotificationAlerts from "./PaymentSupportNotificationAlerts";
 import PartnerWorkspaceNav from "./PartnerWorkspaceNav";
+import PartnerPlatformFeeBanner from "./PartnerPlatformFeeBanner";
 import PartnerSessionKeepAlive from "./PartnerSessionKeepAlive";
 import OnboardingShell from "./onboarding/OnboardingShell";
 
@@ -24,5 +25,5 @@ export default function AppProviders({ children }: { children: ReactNode }) {
   const path = usePathname() || "/";
   if (path.startsWith("/auth/handoff")) return <ZhaoXiI18nProvider><ZhaoXiThemeProvider>{children}</ZhaoXiThemeProvider></ZhaoXiI18nProvider>;
   if (path === "/onboarding" || path.startsWith("/onboarding/")) return <OnboardingShell>{children}</OnboardingShell>;
-  return <ZhaoXiFoundationApp role="partner" alerts={<><PartnerOrderAlerts/><HousingNotificationAlerts/><TravelNotificationAlerts/><PaymentSupportNotificationAlerts/></>}><PartnerSessionKeepAlive/><div className="zx-partner-web-frame"><header className="zx-partner-web-header"><PartnerWorkspaceNav placement="frame"/></header><PartnerOrderSystemNotifications/>{children}</div></ZhaoXiFoundationApp>;
+  return <ZhaoXiFoundationApp role="partner" alerts={<><PartnerOrderAlerts/><HousingNotificationAlerts/><TravelNotificationAlerts/><PaymentSupportNotificationAlerts/></>}><PartnerSessionKeepAlive/><div className="zx-partner-web-frame"><header className="zx-partner-web-header"><PartnerWorkspaceNav placement="frame"/></header><PartnerOrderSystemNotifications/><PartnerPlatformFeeBanner/>{children}</div></ZhaoXiFoundationApp>;
 }

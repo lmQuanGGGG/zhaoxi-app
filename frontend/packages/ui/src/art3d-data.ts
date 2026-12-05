@@ -65,6 +65,7 @@ export const MENU_GLOW = {
   "promotions": "#F58A3C",
   "help": "#EF6F6F",
   "feedback": "#22B98A",
+  "store": "#14A38B",
 } as const;
 /** Halo colour behind each order-status illustration. */
 export const STATUS_GLOW = {

@@ -3,6 +3,7 @@ import { completeExpiredOrders } from "@/lib/order-timers";
 import { housingAppointmentReminderService } from "@/lib/services/housing-appointment-reminder-service";
 import { travelReminderService } from "@/lib/services/travel-reminder-service";
 import { paymentNotificationAutomationService } from "@/lib/services/payment-notification-automation-service";
+import { platformFeeService } from "@/lib/services/platform-fee-service";
 import { sweepPayosLinks, sweepUnpaidPayosOrders } from "@/lib/payments/payos";
 import { supportChatService } from "@/lib/services/support-chat-service";
 
@@ -29,6 +30,7 @@ const sweeps: Array<[name: string, run: () => Promise<unknown>]> = [
   ["housing appointment reminder", () => housingAppointmentReminderService.evaluate()],
   ["travel reminder", () => travelReminderService.evaluate()],
   ["payment notification automation", () => paymentNotificationAutomationService.evaluate()],
+  ["platform fee", () => platformFeeService.evaluate()],
   ["payos expiry", () => runPayosSweep()],
   ["support zalo fallback", () => supportChatService.sweepZaloFallback()],
 ];

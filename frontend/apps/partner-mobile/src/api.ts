@@ -1,6 +1,7 @@
 import * as SecureStore from "expo-secure-store";
 import { I18N, type Language } from "./i18n";
 import type { AnalyticsData, AuthState, Order, OrderChatAttachment, OrderChatMessage, OrderChatSummary, OrderChatThread, OrderFact, PartnerOrderAction, PartnerOrderKind, PartnerOrganization, QueueData, Session } from "./types";
+import type { PlatformFeePayment, PlatformFeeState } from "@zhaoxi/store-signup/platform-fee";
 
 const AUTH_KEY = "zhaoxi.partner.auth.v1";
 const configuredUrl = process.env.EXPO_PUBLIC_API_URL || "https://api.zhaoxi.trieuhymedia.net";
@@ -85,7 +86,8 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
   const body = await response.json().catch(() => null);
   if (!response.ok || !body?.ok) {
     const code = String(body?.error?.code || "");
-    throw new Error(copy().errors[code] || body?.error?.message || code || `API ${response.status}`);
+    // `code` travels with the error for screens that react to one backend code (e.g. the platform fee checkout).
+    throw Object.assign(new Error(copy().errors[code] || body?.error?.message || code || `API ${response.status}`), { code });
   }
   return body.data as T;
 }
@@ -149,6 +151,17 @@ export async function logout(expoPushToken?: string) {
   await saveAuth(null);
 }
 
+/** Platform fee of a store (free trial, reminder, overdue), see backend platform-fee-service. */
+export const getPlatformFee = (organizationId: string) => request<PlatformFeeState>(`/api/partner-platform-fee?organizationId=${encodeURIComponent(organizationId)}`);
+/**
+ * The platform fee's PayOS VietQR: opens one (or returns the open one) for a store that still owes the fee.
+ * Throws code PLATFORM_FEE_PAYMENT_NOT_READY when PayOS is not configured on the backend.
+ */
+export const startPlatformFeeCheckout = (organizationId: string) =>
+  request<PlatformFeePayment>("/api/partner-platform-fee/checkout", { method: "POST", body: JSON.stringify({ organizationId }) });
+/** The fee and its QR, for polling while the QR is shown (the backend asks PayOS about an open QR). */
+export const getPlatformFeeCheckout = (organizationId: string) =>
+  request<PlatformFeePayment>(`/api/partner-platform-fee/checkout?organizationId=${encodeURIComponent(organizationId)}`);
 export const getPartnerOrganizations = () => request<{ organizations: PartnerOrganization[] }>("/api/account/me");
 export async function switchPartnerOrganization(organizationId: string) {
   const session = await request<Session>("/api/auth/session/organization", { method: "POST", body: JSON.stringify({ organizationId }) });

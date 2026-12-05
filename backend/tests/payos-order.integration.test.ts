@@ -288,11 +288,11 @@ describe("PayOS QR orders", { skip: isLocal ? false : "set TEST_DATABASE_URL to 
   it("dispatches another purpose registered with registerPayosPurpose through the same webhook", async () => {
     const { registerPayosPurpose, openPayosLink } = await import("@/lib/payments/payos");
     const seen: string[] = [];
-    registerPayosPurpose("store_platform_fee", {
+    registerPayosPurpose("test_other_purpose", {
       async onPaid({ link }) { seen.push(`paid:${link.referenceId}`); return () => { seen.push("after-commit"); }; },
     });
     const link = await openPayosLink({
-      purpose: "store_platform_fee", referenceId: `fee-${runId}`, amount: 1_000_000, description: "ZXFEE1",
+      purpose: "test_other_purpose", referenceId: `fee-${runId}`, amount: 1_000_000, description: "ZXFEE1",
       expiresAt: new Date(Date.now() + 3_600_000), returnUrl: "https://x/r", cancelUrl: "https://x/c",
     });
     const body = webhookBody(link.orderCode, 1_000_000, `FT${runId}F`);

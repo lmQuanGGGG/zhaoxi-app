@@ -13,14 +13,14 @@ import { STORE_FEATURES } from "./_lib/store-modules";
 import { useStoreModule } from "./_lib/use-store-module";
 import { partnerFeatures } from "./_lib/feature-switches";
 
-type Key = "orders" | "store" | "messages" | "analytics" | "settlements" | "onboarding" | "housing" | "travel" | "tools" | "support" | "account";
+type Key = "orders" | "store" | "messages" | "analytics" | "settlements" | "platformFee" | "onboarding" | "housing" | "travel" | "tools" | "support" | "account";
 type IconName = Key;
 
 const copy: Record<ZhaoXiLocale, Record<Key, string> & { nav: string; more: string; close: string; moreTitle: string; partner: string; others: string }> = {
-  "zh-CN": { orders: "订单", store: "店铺管理", messages: "消息", analytics: "经营分析", settlements: "财务对账", onboarding: "资料与审核", housing: "房源库存", travel: "旅游产品", tools: "工具", support: "客服支持", account: "账号", nav: "合作伙伴工作台", more: "更多", close: "关闭", moreTitle: "更多功能", partner: "合作伙伴", others: "其他功能" },
-  "zh-TW": { orders: "訂單", store: "店鋪管理", messages: "訊息", analytics: "營運分析", settlements: "財務對帳", onboarding: "資料與審核", housing: "房源庫存", travel: "旅遊產品", tools: "工具", support: "客服支援", account: "帳號", nav: "合作夥伴工作台", more: "更多", close: "關閉", moreTitle: "更多功能", partner: "合作夥伴", others: "其他功能" },
-  "vi-VN": { orders: "Đơn hàng", store: "Gian hàng", messages: "Tin nhắn", analytics: "Phân tích", settlements: "Đối soát", onboarding: "Hồ sơ đối tác", housing: "Kho nhà/phòng", travel: "Kho tour", tools: "Công cụ", support: "Hỗ trợ", account: "Tài khoản", nav: "Khu làm việc đối tác", more: "Thêm", close: "Đóng", moreTitle: "Chức năng khác", partner: "Đối tác", others: "Chức năng khác" },
-  "en-US": { orders: "Orders", store: "Store", messages: "Messages", analytics: "Analytics", settlements: "Settlement", onboarding: "Profile & approval", housing: "Housing", travel: "Tours", tools: "Tools", support: "Support", account: "Account", nav: "Partner workspace", more: "More", close: "Close", moreTitle: "More", partner: "Partner", others: "More" },
+  "zh-CN": { orders: "订单", platformFee: "平台费", store: "店铺管理", messages: "消息", analytics: "经营分析", settlements: "财务对账", onboarding: "资料与审核", housing: "房源库存", travel: "旅游产品", tools: "工具", support: "客服支持", account: "账号", nav: "合作伙伴工作台", more: "更多", close: "关闭", moreTitle: "更多功能", partner: "合作伙伴", others: "其他功能" },
+  "zh-TW": { orders: "訂單", platformFee: "平台費", store: "店鋪管理", messages: "訊息", analytics: "營運分析", settlements: "財務對帳", onboarding: "資料與審核", housing: "房源庫存", travel: "旅遊產品", tools: "工具", support: "客服支援", account: "帳號", nav: "合作夥伴工作台", more: "更多", close: "關閉", moreTitle: "更多功能", partner: "合作夥伴", others: "其他功能" },
+  "vi-VN": { orders: "Đơn hàng", platformFee: "Phí sàn", store: "Gian hàng", messages: "Tin nhắn", analytics: "Phân tích", settlements: "Đối soát", onboarding: "Hồ sơ đối tác", housing: "Kho nhà/phòng", travel: "Kho tour", tools: "Công cụ", support: "Hỗ trợ", account: "Tài khoản", nav: "Khu làm việc đối tác", more: "Thêm", close: "Đóng", moreTitle: "Chức năng khác", partner: "Đối tác", others: "Chức năng khác" },
+  "en-US": { orders: "Orders", platformFee: "Platform fee", store: "Store", messages: "Messages", analytics: "Analytics", settlements: "Settlement", onboarding: "Profile & approval", housing: "Housing", travel: "Tours", tools: "Tools", support: "Support", account: "Account", nav: "Partner workspace", more: "More", close: "Close", moreTitle: "More", partner: "Partner", others: "More" },
 };
 
 const routes: Record<Key, string> = {
@@ -29,6 +29,7 @@ const routes: Record<Key, string> = {
   messages: "/messages",
   analytics: "/analytics",
   settlements: "/settlements",
+  platformFee: "/phi-san",
   onboarding: "/onboarding",
   housing: "/housing-inventory",
   travel: "/travel-inventory",
@@ -38,10 +39,10 @@ const routes: Record<Key, string> = {
 };
 
 /** Desktop / tablet tab strip, in workflow order. */
-const tabOrder: Key[] = ["orders", "store", "messages", "analytics", "settlements", "housing", "travel", "onboarding"];
+const tabOrder: Key[] = ["orders", "store", "messages", "analytics", "settlements", "platformFee", "housing", "travel", "onboarding"];
 /** Phone dock: the four daily screens; everything else lives under "More". */
 const dockOrder: Key[] = ["orders", "store", "messages", "analytics"];
-const moreOrder: Key[] = ["settlements", "housing", "travel", "onboarding", ...(partnerFeatures.tools ? (["tools"] as const) : []), "support", "account"];
+const moreOrder: Key[] = ["settlements", "platformFee", "housing", "travel", "onboarding", ...(partnerFeatures.tools ? (["tools"] as const) : []), "support", "account"];
 /** Wide-screen sidebar: the tab strip's screens, then the rest pinned to the bottom. */
 const sidebarExtra: Key[] = [...(partnerFeatures.tools ? (["tools"] as const) : []), "support", "account"];
 
@@ -51,6 +52,7 @@ const appIcon: Partial<Record<Key, ZxIconName>> = {
   store: "market",
   messages: "messages",
   settlements: "payment",
+  platformFee: "ticket",
   onboarding: "shield",
   housing: "housing",
   travel: "travel",
@@ -75,6 +77,7 @@ const paths: Record<IconName, string> = {
   messages: "M4 5h16v12H8l-4 3z",
   analytics: "M4.5 19.5h15M7 16v-4M11 16V8M15 16v-6M19 16V5",
   settlements: "M3 6h18v13H3Zm0 4h18M7 15h4",
+  platformFee: "M4 7h16v10H4zM4 11h16M8 15h3M16 4v3M8 4v3",
   onboarding: "M12 3.5l7 3v5c0 4.4-3 7.7-7 9-4-1.3-7-4.6-7-9v-5zM9 12l2 2 4-4",
   housing: "M4 21V8l8-5 8 5v13M8 11h3v3H8zm5 0h3v3h-3m-5 3h3v4H8m5-4h3v4h-3",
   travel: "M4 18h16M7 18l2-12h6l2 12M9 9h6M8 13h8",
@@ -86,6 +89,7 @@ const paths: Record<IconName, string> = {
 /** Clay icons for the "More" sheet (same set as the app's profile menu). */
 const moreArt: Partial<Record<Key, React.ReactNode>> = {
   settlements: <Art3D kind="wallet" size={26} />,
+  platformFee: <Art3D kind="card" size={26} />,
   housing: <ServiceArt3D code="housing" size={26} />,
   travel: <ServiceArt3D code="travel" size={26} />,
   onboarding: <Art3D kind="clipboard" size={26} />,

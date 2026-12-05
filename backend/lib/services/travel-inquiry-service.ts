@@ -1,3 +1,4 @@
+import{platformFeeService}from"@/lib/services/platform-fee-service";
 import {and,eq} from "drizzle-orm";
 import {getDb} from "@/db";
 import {normalizeLocale} from "@/lib/locale";
@@ -46,6 +47,7 @@ export class TravelInquiryService{
    wechat:clean(input.wechat,128)||null,whatsapp:clean(input.whatsapp,40)||null,notes:clean(input.notes,2000)||null,
    listedPrice:Number(row.priceFrom||0),currency:row.currency||"VND",source:"travel_marketplace_16.44"
   };
+  await platformFeeService.assertAcceptingOrders(row.organizationId);
   const[created]=await db.insert(serviceRequests).values({
    requestCode,moduleId:row.moduleId,serviceId:row.serviceId,assignedOrganizationId:row.organizationId,status:"assigned",
    customerId:input.customerId,customerName,customerPhone,title:`Travel inquiry · ${row.serviceCode}`,description:clean(input.notes,2000)||undefined,locale:normalizeLocale(clean(input.locale,10)),
