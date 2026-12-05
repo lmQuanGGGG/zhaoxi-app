@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test:locale": "tsx --test tests/locale.test.ts tests/catalog-korean.integration.test.ts",
     "test:partner-revenue": "tsx --test tests/partner-revenue.test.ts",
+    "test:service-translations": "tsx --test tests/service-translation-sync.test.ts tests/service-rename.integration.test.ts",
     "test:partner-orders": "tsx --test tests/partner-order-presentation.test.ts tests/partner-order-notify.integration.test.ts",
     "test:support": "tsx --test tests/support-thread.integration.test.ts",
     "test:miniapps": "tsx --test tests/miniapp-registry.integration.test.ts",

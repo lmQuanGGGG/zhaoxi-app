@@ -7,17 +7,30 @@ const configuredUrl = process.env.EXPO_PUBLIC_API_URL || "https://zhaoxi-app-puc
 let API_URL = configuredUrl.replace(/\/$/, "");
 let deviceName = "ZhaoXi Partner Mobile";
 let language: Language = "vi";
+/** Ngôn ngữ nội dung host đang hiển thị (mini app); null: suy ra từ `language`. */
+let contentLocale: string | null = null;
 
 /**
  * Mini app: dùng backend của host (`context.host.apiUrl`), để một bundle chạy đúng mọi môi trường.
  * `language`: ngôn ngữ đang hiển thị, để lỗi ném ra từ file này đúng thứ tiếng người dùng đang đọc,
  * và `registerPush` báo cho backend biết máy này đọc thứ tiếng nào.
+ * `contentLocale`: locale đầy đủ của host (phân biệt zh-CN / zh-TW mà `language` gộp làm một), dùng để xin tên
+ * dịch vụ và tên nhóm dịch vụ đúng thứ tiếng.
  */
-export function configureApi(options: { apiUrl?: string; deviceName?: string; language?: Language }) {
+export function configureApi(options: { apiUrl?: string; deviceName?: string; language?: Language; contentLocale?: string }) {
   if (options.apiUrl) API_URL = options.apiUrl.replace(/\/+$/, "");
   if (options.deviceName) deviceName = options.deviceName;
   if (options.language) language = options.language;
+  if (options.contentLocale) contentLocale = options.contentLocale;
 }
+
+const LOCALE_OF_LANGUAGE: Record<Language, string> = { vi: "vi-VN", en: "en-US", zh: "zh-CN", ko: "ko-KR" };
+
+/**
+ * Locale gửi kèm các request trả về nội dung có bản dịch (tên dịch vụ, tên nhóm dịch vụ trong đơn).
+ * Backend chưa có nội dung tiếng Hàn thì tự trả tiếng Anh cho `ko-KR`.
+ */
+const apiLocale = () => contentLocale ?? LOCALE_OF_LANGUAGE[language];
 
 const copy = () => I18N[language].api;
 
@@ -190,13 +203,13 @@ function mapServiceRequest(row: Record<string, unknown>, organizationId: string)
 }
 
 export async function getQueue(organizationId: string) {
-  const rows = await request<Array<Record<string, unknown>>>(`/api/service-requests?scope=operations&organizationId=${encodeURIComponent(organizationId)}&locale=vi-VN`);
+  const rows = await request<Array<Record<string, unknown>>>(`/api/service-requests?scope=operations&organizationId=${encodeURIComponent(organizationId)}&locale=${encodeURIComponent(apiLocale())}`);
   const items = rows.filter(row => isPartnerOrder(row) && ACTIVE_STATUSES.includes(String(row.status))).map(row => mapServiceRequest(row, organizationId));
   return { generatedAt: new Date().toISOString(), counts: { waiting: items.filter(x => x.stage === "assigned").length, preparing: items.filter(x => x.stage === "preparing").length, ready: items.filter(x => x.stage === "ready_for_pickup").length, courier: items.filter(x => ["courier_booked", "handed_off"].includes(x.stage)).length, late: items.filter(x => x.late).length }, items } satisfies QueueData;
 }
 
 export async function getOrderHistory(organizationId: string) {
-  const rows = await request<Array<Record<string, unknown>>>(`/api/service-requests?scope=operations&organizationId=${encodeURIComponent(organizationId)}&locale=vi-VN`);
+  const rows = await request<Array<Record<string, unknown>>>(`/api/service-requests?scope=operations&organizationId=${encodeURIComponent(organizationId)}&locale=${encodeURIComponent(apiLocale())}`);
   return rows.filter(row => isPartnerOrder(row) && FINAL_STATUSES.includes(String(row.status))).map(row => mapServiceRequest(row, organizationId));
 }
 /** Runs a non-food partner action on the endpoint that owns that order's state machine. */
