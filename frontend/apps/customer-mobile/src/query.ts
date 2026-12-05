@@ -54,6 +54,7 @@ export const keys = {
   search: (query: string, locale: string, module?: string) => ["search", query, locale, module] as const,
   help: (locale: string, query: string) => ["help", locale, query] as const,
   payments: (userId?: string) => ["payments", userId] as const,
+  payos: (paymentId: string) => ["payos", paymentId] as const,
   coupons: (orgId: string, subtotal: number) => ["coupons", orgId, subtotal] as const,
   housingInquiries: (userId?: string) => ["housing-inquiries", userId] as const,
   travelBookings: (userId?: string) => ["travel-bookings", userId] as const,

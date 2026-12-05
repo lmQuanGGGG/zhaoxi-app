@@ -135,7 +135,7 @@ function openFromNotification(response: Notifications.NotificationResponse | nul
 }
 
 function refreshLiveData() {
-  for (const key of ["orders", "order", "notifications", "unread", "threads", "thread", "tracking"]) {
+  for (const key of ["orders", "order", "notifications", "unread", "threads", "thread", "tracking", "payments", "payos"]) {
     void queryClient.invalidateQueries({ queryKey: [key] });
   }
 }

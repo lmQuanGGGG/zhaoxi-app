@@ -67,7 +67,7 @@ export default function PaymentsScreen() {
                     <Text style={styles.recordFrom}>{c.from} {item.requestCode || item.requestId} · {shortDate(item.createdAt, locale)}</Text>
                     <Text style={styles.recordMethod}>{paymentMethodLabels[locale][str(item.method)] || str(item.method) || "Payment"}</Text>
                   </View>
-                  <StatusPill tone={item.status === "paid" ? "brand" : item.status === "failed" ? "danger" : "warning"} label={paymentStatusLabels[locale][item.status] || item.status} />
+                  <StatusPill tone={item.status === "paid" ? "brand" : item.status === "failed" ? "danger" : "warning"} label={item.method === "payos_qr" && item.status === "awaiting_payment" ? paymentStatusLabels[locale].pending : paymentStatusLabels[locale][item.status] || item.status} />
                 </View>
                 {Number(item.amount || 0) > 0 ? <Text style={styles.amount}>{money(item.amount, item.currency)}</Text> : null}
               </PressableScale>

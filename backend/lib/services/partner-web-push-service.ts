@@ -6,7 +6,7 @@ import { partnerMobilePushDevices, partnerPushSubscriptions } from "@/db/schema"
 import { sendExpoPush } from "@/lib/services/expo-push";
 import { partnerMobilePushTargets, partnerPushData, partnerPushStore, storeAlertTitle } from "@/lib/services/partner-mobile-push-targets";
 import { partnerOrderKind } from "@/lib/services/partner-order-presentation";
-import { DEFAULT_PARTNER_PUSH_LANGUAGE, newOrderPushTitle, paymentReportedPushTitle, titlesByLanguage, type PartnerPushLanguage } from "@/lib/services/partner-push-copy";
+import { DEFAULT_PARTNER_PUSH_LANGUAGE, newOrderPushTitle, paidOrderPushTitle, paymentReportedPushTitle, titlesByLanguage, type PartnerPushLanguage } from "@/lib/services/partner-push-copy";
 
 export type PartnerNewOrder = { id: string; requestCode: string; customerName: string; moduleCode?: string | null };
 
@@ -52,6 +52,20 @@ export const partnerWebPushService={
   /** Alerts the store owner about a new order of any module, after the HTTP response when inside a request. */
   notifyNewOrderAfterResponse(organizationId:string,order:PartnerNewOrder){
     const run=()=>this.sendNewOrder(organizationId,order).catch(error=>console.error("partner new-order push failed",error));
+    try{after(run)}catch{void run()}
+  },
+  /** A PayOS QR order whose payment just arrived: for the store this is the new order. */
+  async sendPaidOrder(organizationId:string,order:{id:string;requestCode:string;customerName:string;amount:string;currency:string;moduleCode?:string|null}){
+    const body=`${order.customerName} · ${Number(order.amount).toLocaleString("vi-VN")} ${order.currency} · ${order.requestCode}`;
+    const mobile=sendMobilePush(organizationId,{title:paidOrderPushTitle,body,orderId:order.id,kind:"new_order",moduleCode:order.moduleCode});
+    if(!enabled)return mobile;
+    const subscriptions=await getDb().select().from(partnerPushSubscriptions).where(eq(partnerPushSubscriptions.organizationId,organizationId));
+    let sent=0;
+    await Promise.all(subscriptions.map(async subscription=>{try{await webpush.sendNotification({endpoint:subscription.endpoint,keys:{p256dh:subscription.p256dh,auth:subscription.auth}},JSON.stringify({title:paidOrderPushTitle(DEFAULT_PARTNER_PUSH_LANGUAGE),body,url:"/orders",tag:`zhaoxi-order-${order.id}`,requireInteraction:true,renotify:true}));sent++;}catch(error){const code=Number((error as {statusCode?:number})?.statusCode||0);if(code===404||code===410)await getDb().delete(partnerPushSubscriptions).where(eq(partnerPushSubscriptions.id,subscription.id));}}));
+    const native=await mobile;return {sent:sent+native.sent,enabled:true};
+  },
+  notifyPaidOrderAfterResponse(organizationId:string,order:{id:string;requestCode:string;customerName:string;amount:string;currency:string;moduleCode?:string|null}){
+    const run=()=>this.sendPaidOrder(organizationId,order).catch(error=>console.error("partner paid-order push failed",error));
     try{after(run)}catch{void run()}
   },
   async sendPaymentReported(organizationId:string,order:{id:string;requestCode:string;customerName:string;amount:string;currency:string}){
