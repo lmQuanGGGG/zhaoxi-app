@@ -5,7 +5,7 @@ import { ActivityIndicator, AppState, Image, KeyboardAvoidingView, Platform, Pre
 import { newClientId, type Message, type SupportApi, type ThreadView } from "./api";
 import { clockLabel, dayKey, dayLabel, type SupportCopy } from "./copy";
 import { photoModules, pickPhoto, type PickedPhoto } from "./photos";
-import { Art3D, Card, Glass, PrimaryButton } from "./ui";
+import { Art3D, Card, Glass, PrimaryButton, shadow } from "./ui";
 
 // Near real time: the chat polls every 4 s while open and on foreground; a push refreshes it at once.
 const POLL_MS = 4_000;
@@ -191,23 +191,21 @@ export function ChatScreen({ id, api, bridge, context, t, topInset, pulse }: Pro
           const spacing = { marginTop: first ? 12 : 3 };
           if (item.local) {
             const local = item.local;
+            const failed = local.state === "failed";
             return (
-              <Pressable
-                key={row.key}
-                disabled={local.state !== "failed"}
-                onPress={() => void deliver(local)}
-                style={[styles.bubble, styles.mine, last ? styles.mineTail : null, spacing, { backgroundColor: colors.brand, opacity: local.state === "failed" ? 0.7 : 0.85 }]}
-              >
-                {local.photos.map((photo) => <Image key={photo.key} source={{ uri: photo.uri }} style={styles.photo} />)}
-                {local.body ? <Text style={styles.mineText}>{local.body}</Text> : null}
-                <Text style={styles.mineMeta}>{local.state === "failed" ? t.failed : `${t.pending}…`}</Text>
+              <Pressable key={row.key} disabled={!failed} onPress={() => void deliver(local)} style={[styles.mineWrap, spacing]}>
+                <View style={[styles.bubble, styles.mine, last ? styles.mineTail : null, { backgroundColor: colors.brand, opacity: failed ? 0.7 : 0.6 }]}>
+                  {local.photos.map((photo) => <Image key={photo.key} source={{ uri: photo.uri }} style={styles.photo} />)}
+                  {local.body ? <Text style={styles.mineText}>{local.body}</Text> : null}
+                </View>
+                <Text style={[styles.caption, { color: failed ? "#B91C1C" : colors.textMuted }]}>{failed ? t.failed : `${t.you} ${t.pending}…`}</Text>
               </Pressable>
             );
           }
           const message = item.message!;
           return (
             <View key={row.key} style={spacing}>
-              <Bubble message={message} first={first} last={last} t={t} context={context} token={token} showStatus={message.id === lastCustomer?.id} onZalo={openZalo} />
+              <Bubble message={message} last={last} t={t} context={context} token={token} showStatus={message.id === lastCustomer?.id} onZalo={openZalo} />
             </View>
           );
         })}
@@ -226,33 +224,39 @@ export function ChatScreen({ id, api, bridge, context, t, topInset, pulse }: Pro
         ) : null}
       </ScrollView>
 
-      {settings.chatEnabled ? (
-        <Glass style={styles.composer}>
-          {canPickPhotos ? (
-            <Pressable onPress={attach} hitSlop={8} accessibilityLabel={t.addPhoto} style={styles.iconButton}>
-              <Ionicons name="image-outline" size={24} color={colors.brandDeep} />
+      {/* Same composer as the host's native chat: one white pill, soft shadow, tools left, round send button inside on the right. */}
+      <View style={styles.composerWrap}>
+        {settings.chatEnabled ? (
+          <View style={[styles.composerPill, shadow]}>
+            {canPickPhotos ? (
+              <Pressable onPress={attach} hitSlop={6} accessibilityLabel={t.addPhoto} style={styles.tool}>
+                <Ionicons name="image-outline" size={22} color={colors.brandDeep} />
+              </Pressable>
+            ) : null}
+            <TextInput value={draft} onChangeText={setDraft} placeholder={t.message} placeholderTextColor={colors.textMuted} multiline maxLength={2000} style={[styles.input, { color: colors.ink }]} />
+            <Pressable
+              onPress={() => send()}
+              disabled={!draft.trim()}
+              accessibilityLabel={t.send}
+              style={({ pressed }) => [styles.sendButton, { backgroundColor: colors.brand, opacity: !draft.trim() ? 0.4 : pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.94 : 1 }] }]}
+            >
+              <Ionicons name="send" size={20} color="#fff" />
             </Pressable>
-          ) : null}
-          <TextInput value={draft} onChangeText={setDraft} placeholder={t.message} placeholderTextColor={colors.textMuted} multiline maxLength={2000} style={[styles.input, { color: colors.ink }]} />
-          <Pressable onPress={() => send()} disabled={!draft.trim()} accessibilityLabel={t.send} style={[styles.sendButton, { backgroundColor: draft.trim() ? colors.brand : "#CBD5E1" }]}>
-            <Ionicons name="arrow-up" size={20} color="#fff" />
-          </Pressable>
-        </Glass>
-      ) : (
-        <Glass style={styles.composer}>
-          <Text style={[styles.meta, { flex: 1, color: colors.textSecondary }]}>{t.disabled}</Text>
-          <Pressable onPress={() => openZalo(settings.zalo.url)} style={styles.zaloButton}><Text style={styles.zaloButtonText}>{t.openZalo}</Text></Pressable>
-        </Glass>
-      )}
+          </View>
+        ) : (
+          <View style={[styles.composerPill, styles.composerClosed, shadow]}>
+            <Text style={[styles.meta, { flex: 1, color: colors.textSecondary }]}>{t.disabled}</Text>
+            <Pressable onPress={() => openZalo(settings.zalo.url)} style={styles.zaloButton}><Text style={styles.zaloButtonText}>{t.openZalo}</Text></Pressable>
+          </View>
+        )}
+      </View>
     </KeyboardAvoidingView>
   );
 }
 
 type BubbleProps = {
   message: Message;
-  /** First bubble of a run from the same sender: shows the sender's name. */
-  first: boolean;
-  /** Last bubble of the run: shows the avatar, the tail and the time. */
+  /** Last bubble of a run from the same sender: shows the tail and the "name time" caption under it. */
   last: boolean;
   t: SupportCopy;
   context: MiniAppContext;
@@ -261,7 +265,7 @@ type BubbleProps = {
   onZalo: (url: string) => void;
 };
 
-function Bubble({ message, first, last, t, context, token, showStatus, onZalo }: BubbleProps) {
+function Bubble({ message, last, t, context, token, showStatus, onZalo }: BubbleProps) {
   const { colors } = context.theme;
   const time = clockLabel(message.createdAt);
   const photos = message.attachments.map((photo) => (
@@ -293,16 +297,19 @@ function Bubble({ message, first, last, t, context, token, showStatus, onZalo }:
     );
   }
 
+  // Plain bubbles like the host's native chat; sender + time sit in a small caption under the last bubble of a run.
   if (message.senderRole === "customer") {
     return (
-      <View style={[styles.bubble, styles.mine, last ? styles.mineTail : null, { backgroundColor: colors.brand }]}>
-        {photos}
-        {message.body ? <Text style={styles.mineText}>{message.body}</Text> : null}
+      <View style={styles.mineWrap}>
+        <View style={[styles.bubble, styles.mine, last ? styles.mineTail : null, { backgroundColor: colors.brand }]}>
+          {photos}
+          {message.body ? <Text style={styles.mineText}>{message.body}</Text> : null}
+        </View>
         {last || showStatus ? (
-          <Text style={styles.mineMeta}>
-            {time}
-            {showStatus ? ` · ${message.status === "seen" ? t.seen : t.sent}` : ""}
-            {showStatus ? <Ionicons name={message.status === "seen" ? "checkmark-done" : "checkmark"} size={12} color="rgba(255,255,255,0.9)" /> : null}
+          <Text style={[styles.caption, { color: colors.textMuted }]}>
+            {t.you} {time}
+            {showStatus ? ` · ${message.status === "seen" ? t.seen : t.sent} ` : ""}
+            {showStatus ? <Ionicons name={message.status === "seen" ? "checkmark-done" : "checkmark"} size={12} color={colors.textMuted} /> : null}
           </Text>
         ) : null}
       </View>
@@ -310,14 +317,16 @@ function Bubble({ message, first, last, t, context, token, showStatus, onZalo }:
   }
 
   return (
-    <View style={styles.theirsRow}>
-      {last ? <View style={[styles.avatar, { backgroundColor: colors.brandSoft }]}><Art3D kind="chat" size={24} /></View> : <View style={styles.avatarSpacer} />}
+    <View style={styles.theirsWrap}>
       <View style={[styles.bubble, styles.theirs, last ? styles.theirsTail : null]}>
-        {first ? <Text style={[styles.sender, { color: colors.brandDeep }]}>{message.senderName || (message.senderRole === "system" ? t.system : t.staff)}</Text> : null}
         {photos}
         {message.body ? <Text style={[styles.body, { color: colors.ink }]}>{message.body}</Text> : null}
-        {last ? <Text style={[styles.meta, { color: colors.textMuted }]}>{time}</Text> : null}
       </View>
+      {last ? (
+        <Text style={[styles.caption, { color: colors.textMuted }]}>
+          {message.senderName || (message.senderRole === "system" ? t.system : t.staff)} {time}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -332,15 +341,13 @@ const styles = StyleSheet.create({
   mine: { alignSelf: "flex-end" },
   mineTail: { borderBottomRightRadius: 6 },
   mineText: { color: "#FFFFFF", fontSize: 15, lineHeight: 21 },
-  mineMeta: { color: "rgba(255,255,255,0.85)", fontSize: 11, alignSelf: "flex-end" },
-  theirsRow: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
+  mineWrap: { alignItems: "flex-end" },
+  theirsWrap: { alignItems: "flex-start" },
+  caption: { fontSize: 11, marginTop: 3, marginHorizontal: 4 },
   theirs: { backgroundColor: "#FFFFFF", shadowColor: "#0F172A", shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   theirsTail: { borderBottomLeftRadius: 6 },
-  avatar: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
-  avatarSpacer: { width: 30 },
   dayRow: { alignItems: "center", marginTop: 16, marginBottom: 2 },
   dayText: { fontSize: 12, fontWeight: "700", backgroundColor: "rgba(15,23,42,0.05)", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, overflow: "hidden" },
-  sender: { fontSize: 12, fontWeight: "800" },
   photo: { width: 200, height: 200, borderRadius: 14, backgroundColor: "rgba(15,23,42,0.06)" },
   zaloCard: { gap: 10 },
   zaloHead: { flexDirection: "row", alignItems: "center", gap: 10 },
@@ -348,10 +355,13 @@ const styles = StyleSheet.create({
   zaloCtaText: { color: "#FFFFFF", fontWeight: "800", fontSize: 15 },
   notice: { flexDirection: "row", gap: 8, alignItems: "flex-start", borderRadius: 18, padding: 12, marginTop: 14 },
   noticeText: { flex: 1, color: "#92400E", fontSize: 13, lineHeight: 18 },
-  composer: { flexDirection: "row", alignItems: "flex-end", gap: 8, paddingHorizontal: 12, paddingTop: 10, paddingBottom: Platform.OS === "ios" ? 28 : 12 },
-  iconButton: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
-  input: { flex: 1, minHeight: 40, maxHeight: 120, backgroundColor: "rgba(255,255,255,0.9)", borderRadius: 20, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 10, fontSize: 15 },
-  sendButton: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  // Sizes follow the native chat composer (customer-mobile app/chat/[threadId].tsx): pill 72 pt, send 52 pt.
+  composerWrap: { paddingHorizontal: 12, paddingTop: 8, paddingBottom: Platform.OS === "ios" ? 24 : 10 },
+  composerPill: { minHeight: 72, borderRadius: 36, backgroundColor: "#FFFFFF", paddingHorizontal: 10, paddingVertical: 10, flexDirection: "row", alignItems: "flex-end", gap: 4 },
+  composerClosed: { alignItems: "center", paddingLeft: 18 },
+  tool: { width: 40, height: 52, alignItems: "center", justifyContent: "center" },
+  input: { flex: 1, minHeight: 52, maxHeight: 140, paddingHorizontal: 10, paddingTop: 16, paddingBottom: 16, fontSize: 16 },
+  sendButton: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
   zaloButton: { backgroundColor: "#0068FF", borderRadius: 999, paddingHorizontal: 14, paddingVertical: 9 },
   zaloButtonText: { color: "#FFFFFF", fontWeight: "800" },
 });
