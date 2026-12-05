@@ -345,3 +345,84 @@ html[data-theme="dark"] .locationBarBanner .locationPin{background:rgba(255,255,
 .locationModal{width:min(640px,100%);max-height:min(760px,calc(100dvh - 36px));overflow:auto;padding:18px;border-radius:24px;background:#fff;box-shadow:0 28px 70px rgba(15,23,42,.3)}
 .locationModalActions{display:grid;grid-template-columns:1fr 1.3fr;gap:10px;margin-top:14px}.locationModalActions button{min-height:46px;border:0;border-radius:13px;background:#eef2f7;color:#334155;font-weight:800}.locationModalActions button:last-child{background:#079b68;color:#fff}.locationModalActions button:disabled{opacity:.45}
 @media(max-width:560px){.locationModalBackdrop{padding:12px}.locationModal{max-height:calc(100dvh - 24px);padding:14px;border-radius:20px}.locationModal :global([style*="height: 320px"]){height:240px!important}}
+
+/* ── App parity: the customer-mobile Home (src/components/home-hero.tsx, app/(tabs)/index.tsx) ──
+   Petrol header that melts into the white page, gradient-ring search pill, landmark hero card with
+   a glass location pill + pager, borderless 3D service tiles on soft halos, quick actions, explore. */
+.appHome{position:relative;isolation:isolate;background:#FFFFFF}
+.appHomeBackdrop{position:absolute;left:0;right:0;top:0;height:520px;z-index:0;pointer-events:none;background:radial-gradient(ellipse 55% 22% at 85% 12%,rgba(95,167,166,.35),rgba(95,167,166,0) 70%),linear-gradient(180deg,#00323A 0%,#033F47 30%,#3F8285 52%,#8EBDBC 66%,#D5E8E6 80%,#F4F9F8 92%,#FFFFFF 100%)}
+.appHome .customerContent{position:relative;z-index:1;max-width:1120px!important;margin-inline:auto!important;padding-top:6px}
+.appHomeHeader{display:flex;align-items:center;gap:10px;padding:4px 2px 14px}
+.appRoundGlass{flex:0 0 48px;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#FFFFFF;font-size:17px;font-weight:800;letter-spacing:.5px;text-decoration:none;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.32);box-shadow:inset 0 1px 1px rgba(255,255,255,.45),0 8px 22px rgba(0,30,36,.18);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);transition:transform .16s ease}
+.appRoundGlass:active,.appSearchRing:active,.appQuickItem:active,.appServiceItem:active{transform:scale(.95)}
+.appSearchRing{flex:1;min-width:0;padding:1.6px;border-radius:999px;background:linear-gradient(90deg,#B9A4FF,#7FD3FF,#FFD38A);text-decoration:none;box-shadow:0 10px 24px rgba(0,30,36,.16);transition:transform .16s ease}
+.appSearchPill{height:46px;border-radius:999px;display:flex;align-items:center;gap:9px;padding:0 16px;background:rgba(255,255,255,.94);color:#7C8B86;font-size:14.5px;font-weight:600}
+.appSearchPill>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appSpark{flex:0 0 20px;width:20px;height:20px}
+.appHero{position:relative;height:190px;margin:4px 2px 34px}
+.appHeroBack{position:absolute;left:-16px;right:-16px;top:14px;bottom:-8px;z-index:0;border-radius:28px;background-size:cover;background-position:center;transform:perspective(700px) rotateX(-9deg);transform-origin:50% 100%;opacity:.92;filter:saturate(.85)}
+.appHeroBack:after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,.18));box-shadow:inset 0 1px 1px rgba(255,255,255,.7)}
+.appHeroCard{position:relative;z-index:1;height:100%;border-radius:28px;overflow:hidden;background:#0A4A52;box-shadow:0 14px 28px rgba(24,63,53,.2)}
+.appHeroCard .welcomeSlides{position:absolute;inset:0}
+.appHeroCard .welcomeSlide{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transform:scale(1.04);transition:opacity .7s ease,transform 3.2s ease}
+.appHeroCard .welcomeSlideActive{opacity:1;transform:scale(1)}
+.appHeroCard:after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(20,12,8,.4) 0%,rgba(20,12,8,0) 45%,rgba(20,12,8,.5) 100%)}
+.heroLocation{position:absolute;z-index:3;left:14px;top:14px;max-width:62%;height:30px;display:inline-flex;align-items:center;gap:6px;padding:0 11px;border:1px solid rgba(255,255,255,.38);border-radius:15px;background:rgba(255,255,255,.2);color:#FFFFFF;font:700 12px/1 var(--zx-font,inherit);cursor:pointer;box-shadow:inset 0 1px 1px rgba(255,255,255,.4);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%)}
+.heroLocation svg{flex:0 0 15px;width:15px;height:15px}
+.heroLocation span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appHeroPager{position:absolute;z-index:3;right:14px;top:18px;display:flex;gap:5px;padding:7px 9px;border-radius:12px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.3);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.appHeroPager button{width:6px;height:6px;padding:0;border:0;border-radius:3px;background:rgba(255,255,255,.5);cursor:pointer;transition:width .25s ease,background .25s ease}
+.appHeroPager .appHeroDotActive{width:16px;background:#F4E7C4}
+.appHeroCopy{position:absolute;z-index:2;left:18px;right:18px;bottom:18px;color:#FFFFFF;text-decoration:none}
+.appHeroCopy small{display:block;font-size:10.5px;font-weight:800;letter-spacing:2px;color:rgba(255,255,255,.9)}
+.appHeroCopy h1{margin:4px 0 0;font-size:22px;line-height:27px;font-weight:800;letter-spacing:-.4px;color:#FFFFFF;text-shadow:0 0 8px rgba(0,0,0,.25)}
+.appHeroCopy strong{display:block;margin-top:3px;font-size:15px;font-weight:800;color:#F6D892}
+.appServiceGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 4px;padding:2px 0 4px}
+.appServiceItem{min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:#17221F;transition:transform .16s ease}
+.appServiceItem b{width:100%;max-width:92px;font-size:13px;line-height:1.25;font-weight:700;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.appMoreLink{width:max-content;margin:10px auto 0;display:flex;align-items:center;gap:4px;padding:6px 4px;color:#D9472B;font-size:17px;font-weight:800;text-decoration:none}
+.appMoreLink svg,.appSeeAll svg{width:18px;height:18px;stroke-width:2.4}
+.appQuickActions{margin-top:18px;padding:18px 6px;display:flex;overflow-x:auto;scrollbar-width:none;border-radius:26px;background:linear-gradient(135deg,#F8F1E1 0%,rgba(255,255,255,0) 60%),#FFFFFF;box-shadow:0 10px 34px rgba(15,23,42,.075)}
+.appQuickActions::-webkit-scrollbar{display:none}
+.appQuickItem{flex:0 0 92px;display:flex;flex-direction:column;align-items:center;gap:10px;text-decoration:none;color:#1F2A27;transition:transform .16s ease}
+.appQuickItem span{width:44px;height:44px;display:grid;place-items:center;color:var(--quick-accent,#183F35)}
+.appQuickItem svg{width:28px;height:28px}
+.appQuickItem b{font-size:13.5px;font-weight:600;white-space:nowrap}
+.appExplore{margin-top:28px;padding:20px 0 22px;border-radius:30px;background:#FFFFFF;box-shadow:0 14px 40px rgba(24,33,30,.09)}
+.appExploreHead{padding:0 18px 12px}
+.appExploreHead h2{margin:0;font-size:22px;line-height:1.2;font-weight:800;letter-spacing:-.3px;color:#17221F}
+.appExploreHead em{font-style:normal;color:#D9472B}
+.appExplore .recommendCarousel{padding:4px 18px 14px;gap:12px}
+.appExplore .recommendCarousel .recommendCard{flex:0 0 42%;min-width:140px;padding:0 0 10px;border:0;border-radius:22px;overflow:hidden;background:#FFFFFF;box-shadow:0 10px 26px rgba(15,23,42,.08)}
+.appExplore .recommendCarousel .recommendImage{height:112px;border-radius:0;display:grid;place-items:center;background-color:#F4F6F5}
+.appExplore .recommendCard b{padding:0 11px;font-size:13px;font-weight:700;color:#17221F}
+.appExplore .recommendCard>span{padding:0 11px;font-size:11px;color:#68716C}
+.appExplore .recommendCard strong{padding:0 11px;font-size:11px;font-weight:800;color:#DC2626}
+.appSeeAll{width:max-content;margin:8px auto 0;display:flex;align-items:center;gap:6px;height:50px;padding:0 32px;border-radius:999px;background:#E2533A;color:#FFFFFF;font-size:16px;font-weight:800;text-decoration:none;box-shadow:0 12px 24px rgba(217,71,43,.28),inset 0 1px 1px rgba(255,255,255,.35)}
+.appSkeletonCard{display:grid;gap:8px;padding:0 0 12px!important}
+.appSkeleton{display:block;height:12px;margin:0 11px;border-radius:8px;background:linear-gradient(90deg,#EEF2F1 0%,#F7F9F8 50%,#EEF2F1 100%);background-size:200% 100%;animation:appShimmer 1.2s ease-in-out infinite}
+.appSkeleton:first-child{height:112px;margin:0;border-radius:0}
+.appSkeleton:last-child{width:55%}
+@keyframes appShimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
+.appHome .emergencyStrip{margin-top:18px;padding:9px 10px;border:0;border-radius:18px;background:#FBE8E1;box-shadow:0 10px 24px rgba(166,71,43,.12)}
+.appHome .emergencyStrip>span{width:42px;height:42px;border-radius:12px;background:#F4CFC1}
+.appHome .emergencyStrip b{color:#A6472B;font-weight:700}
+.appHome .emergencyStrip small{color:#7C665E}
+.appHome .emergencyStrip>svg{width:18px;height:18px;color:#A6472B;stroke:#A6472B}
+.appHome .customerFooter{color:#898F8B;padding-top:18px;text-align:center}
+@media(prefers-reduced-motion:reduce){.appSkeleton{animation:none}.appHeroCard .welcomeSlide{transition:none}}
+@media(min-width:760px){
+  .appHomeBackdrop{height:640px}
+  .appHomeHeader{max-width:720px;margin:0 auto;padding-top:10px}
+  .appHero{height:300px;margin:8px 18px 40px}
+  .appHeroBack{left:-14px;right:-14px;transform:perspective(1800px) rotateX(-5deg)}
+  .appHeroCopy h1{font-size:30px;line-height:36px}
+  .appHeroCopy{left:28px;bottom:26px}
+  .appServiceGrid{grid-template-columns:repeat(8,minmax(0,1fr));gap:20px 8px}
+  .appQuickActions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:20px 12px}
+  .appQuickItem{flex:none}
+  .appExplore .recommendCarousel .recommendCard{flex:0 0 calc((100% - 5 * 12px) / 6);min-width:150px}
+}
+html[data-theme="dark"] .appHome{background:var(--zx-bg)}
+html[data-theme="dark"] .appQuickActions,html[data-theme="dark"] .appExplore,html[data-theme="dark"] .appExplore .recommendCarousel .recommendCard{background:var(--zx-surface)}
+html[data-theme="dark"] .appServiceItem,html[data-theme="dark"] .appQuickItem,html[data-theme="dark"] .appExploreHead h2,html[data-theme="dark"] .appExplore .recommendCard b{color:var(--zx-text)}

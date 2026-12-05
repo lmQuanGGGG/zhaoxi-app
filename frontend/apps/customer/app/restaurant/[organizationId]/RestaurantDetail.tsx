@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState, type MouseEvent } from "reac
 import { apiLocale, useZhaoXiAppLocale, localizeOrganizationName, localizeServiceName } from "@zhaoxi/i18n";
 import { useZhaoXiCart } from "@zhaoxi/cart";
 import { getCached, isCachedFresh, setCached } from "../../_lib/client-cache";
+import { thumbnailSrc } from "../../_lib/image";
 import { useVisiblePolling } from "@zhaoxi/hooks";
 import MiniTabBar from "../../_components/MiniTabBar";
 import {CustomerServiceIcon} from "../../_components/CustomerServiceIcon";
@@ -125,7 +126,7 @@ export default function RestaurantDetail({ organizationId }: { organizationId: s
 
   const fallbackBanner = String(organization.organizationMetadata?.draftLogoUrl || organization.organizationMetadata?.logoUrl || "");
   const displayBanners = banners.length ? banners : fallbackBanner ? [fallbackBanner] : [];
-  const logo = String(organization.organizationMetadata?.draftLogoUrl || organization.organizationMetadata?.logoUrl || "");
+  const logo = thumbnailSrc(String(organization.organizationMetadata?.draftLogoUrl || organization.organizationMetadata?.logoUrl || ""), 80);
   const restaurantOpen=restaurantStatus?.open!==false;
   const statusLabel=!restaurantStatus||restaurantStatus.code==="open"?t.open:restaurantStatus.code==="platform_paused"?t.platformPaused:restaurantStatus.code==="manual_paused"?t.paused:restaurantStatus.code==="closed_hours"?t.closed:t.busy;
 
@@ -167,7 +168,7 @@ export default function RestaurantDetail({ organizationId }: { organizationId: s
             return (
               <article className={styles.menuItem} key={item.id} style={{ opacity: available ? 1 : 0.58 }}>
                 <div className={styles.menuMain}>
-                  {image ? <img src={image} alt={localizeServiceName(locale, item.name || item.code)} className={styles.menuImage} /> : <div className={styles.menuImage}><CustomerServiceIcon serviceId="food" size={40}/></div>}
+                  {image ? <img src={thumbnailSrc(image, 96)} alt={localizeServiceName(locale, item.name || item.code)} className={styles.menuImage} /> : <div className={styles.menuImage}><CustomerServiceIcon serviceId="food" size={40}/></div>}
                   <div><h3>{localizeServiceName(locale, item.name || item.code)}</h3><p>{item.summary}</p><strong>{money(unit, item.currency)}</strong>{priceInfo?.promoActive&&<><small style={{marginLeft:6,textDecoration:"line-through",color:"#94a3b8"}}>{money(baseUnit,item.currency)}</small><em style={{display:"block",marginTop:4,color:"#c2410c",fontSize:8,fontStyle:"normal",fontWeight:850}}>{priceInfo.promotionLabel||t.promo}</em></>}{!available && <small className={styles.soldOutText}>{priceInfo?.scheduledAvailable===false?t.scheduledOff:t.soldOut}</small>}</div>
                 </div>
                 <div className={styles.menuBottom}>

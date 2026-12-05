@@ -5,6 +5,11 @@
   "type": "module",
   "main": "./src/index.tsx",
   "types": "./src/index.tsx",
-  "exports": { ".": "./src/index.tsx" },
+  "exports": {
+    ".": "./src/index.tsx",
+    "./art3d": "./src/art3d.tsx",
+    "./service-art": "./src/service-art.tsx",
+    "./zx-icon": "./src/zx-icon.tsx"
+  },
   "peerDependencies": { "react": ">=19", "react-dom": ">=19" }
 }

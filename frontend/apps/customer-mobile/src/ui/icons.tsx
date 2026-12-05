@@ -2,7 +2,8 @@ import Svg, { Circle, Path } from "react-native-svg";
 
 // Stroke icons copied from the PWA (CustomerIcon.tsx, the shared top bar and
 // the role bottom navigation) so both channels use the exact same glyphs.
-const paths = {
+/** Glyph paths, also rendered for the customer web by frontend/packages/ui/scripts/gen-art3d.mjs. */
+export const zxIconPaths = {
   assistant: ["M12 4a5 5 0 0 0-5 5v2.5A3.5 3.5 0 0 0 10.5 15h3a3.5 3.5 0 0 0 3.5-3.5V9a5 5 0 0 0-5-5Z", "M9 20c.7-2.3 1.7-3.5 3-3.5s2.3 1.2 3 3.5M7 9H5v3h2m10-3h2v3h-2"],
   bell: ["M6.5 9a5.5 5.5 0 0 1 11 0c0 5 2 5.2 2 7H4.5c0-1.8 2-2 2-7M10 19h4"],
   car: ["m5 11 2-5h10l2 5m-15 0h16v7H4zm3 3h.01M17 14h.01M6 18v2m12-2v2"],
@@ -50,12 +51,12 @@ const paths = {
   refresh: ["M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"],
 } as const;
 
-export type ZxIconName = keyof typeof paths;
+export type ZxIconName = keyof typeof zxIconPaths;
 
 export function ZxIcon({ name, size = 22, color = "#374151", strokeWidth = 1.85 }: { name: ZxIconName; size?: number; color?: string; strokeWidth?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
-      {paths[name].map((d) => <Path key={d} d={d} />)}
+      {zxIconPaths[name].map((d) => <Path key={d} d={d} />)}
     </Svg>
   );
 }

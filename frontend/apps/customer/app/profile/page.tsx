@@ -6,6 +6,7 @@ import {updateSession,useZhaoXiSession} from "@zhaoxi/auth";
 import {apiLocale,useZhaoXiAppLocale,type ZhaoXiAppLocale} from "@zhaoxi/i18n";
 import {CustomerShell} from "../_components/CustomerShell";
 import LocationPicker from "../_components/LocationPicker";
+import {Art3D,MenuArt3D} from "@zhaoxi/ui/art3d";
 import styles from "../hub.module.css";
 
 type Address={id:string;label:string;recipientName?:string|null;recipientPhone?:string|null;addressText:string;latitude?:number|null;longitude?:number|null;isDefault:boolean};
@@ -145,8 +146,8 @@ export default function Profile(){
  const hasDefaultName = !currentName || currentName === "ZhaoXi Guest" || currentName === "Người dùng ZhaoXi" || currentName.includes("Guest");
 
  const menu=[
-  ["📦",t.orders,"/orders"],["☆",t.favorites,"/favorites"],["◷",t.history,"/history"],["🎟️",t.coupons,"/coupons"],
-  ["◌",t.notifications,"/messages"],["文",t.language,"/language"],["🛡️",t.security,"/profile/security"],["🆘",t.emergency,"/khan-cap"],["🏪",t.openStore,"/mo-gian-hang"]
+  ["orders",t.orders,"/orders"],["favorites",t.favorites,"/favorites"],["history",t.history,"/history"],["coupons",t.coupons,"/coupons"],
+  ["notifications",t.notifications,"/messages"],["language",t.language,"/language"],["security",t.security,"/profile/security"],["emergency",t.emergency,"/khan-cap"],["store",t.openStore,"/mo-gian-hang"]
  ] as const;
 
  async function save(){
@@ -165,17 +166,17 @@ export default function Profile(){
  async function removeAddress(id:string){await fetch(`/api/customer-addresses/${id}`,{method:"DELETE"});await load()}
 
  return <><CustomerShell className={styles.customerShell} bare>
-  <section style={{margin:"12px 14px 0",padding:"20px 18px",borderRadius:24,background:"linear-gradient(135deg,#08a855,#07c160 58%,#43d28a)",color:"#fff",boxShadow:"0 15px 38px rgba(7,193,96,.18)"}}>
+  <section style={{margin:"12px 14px 0",padding:"20px 18px",borderRadius:24,background:"linear-gradient(135deg,#0E5A63 0%,#0A4A52 55%,#167A80 100%)",color:"#fff",border:"1px solid rgba(255,255,255,.12)",boxShadow:"0 14px 36px rgba(0,50,58,.28)"}}>
    <div style={{display:"grid",gridTemplateColumns:"62px 1fr auto",gap:12,alignItems:"center"}}>
-    <div style={{width:62,height:62,borderRadius:20,background:"rgba(255,255,255,.95)",color:"#078343",display:"grid",placeItems:"center",fontSize:26,fontWeight:950,overflow:"hidden",boxShadow:"0 4px 12px rgba(0,0,0,0.1)"}}>{data.user.avatarUrl?<img src={data.user.avatarUrl} alt="" style={{width:"100%",height:"100%",objectFit:"cover"}}/>:displayName.slice(0,1).toUpperCase()}</div>
+    <div style={{width:62,height:62,borderRadius:20,background:"rgba(255,255,255,.95)",color:"#0A4A52",display:"grid",placeItems:"center",fontSize:26,fontWeight:950,overflow:"hidden",boxShadow:"0 4px 12px rgba(0,0,0,0.1)"}}>{data.user.avatarUrl?<img src={data.user.avatarUrl} alt="" style={{width:"100%",height:"100%",objectFit:"cover"}}/>:displayName.slice(0,1).toUpperCase()}</div>
     <div style={{minWidth:0}}>
      <small style={{opacity:.88,display:"block"}}>{data.identity.isGuest?t.guest:t.persistent}</small>
      <h1 style={{fontSize:21,margin:"2px 0 4px",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",fontWeight:800}}>{displayName}</h1>
      <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
       <span style={{fontSize:11,opacity:.92}}>{t.identity}: {data.identity.zhaoxiId||"—"}</span>
       {hasDefaultName && (
-       <button type="button" onClick={()=>setEditing(true)} style={{border:0,borderRadius:999,padding:"3px 10px",background:"#FFF",color:"#078343",fontWeight:800,fontSize:11,cursor:"pointer",boxShadow:"none"}}>
-        ✏️ {locale==="ko-KR"?"지금 이름 설정":locale==="vi-VN"?"Đặt tên ngay":locale.startsWith("zh")?"设置姓名":"Set name"}
+       <button type="button" onClick={()=>setEditing(true)} style={{border:0,borderRadius:999,padding:"3px 10px",background:"#FFF",color:"#0A4A52",fontWeight:800,fontSize:11,cursor:"pointer",boxShadow:"none",display:"inline-flex",alignItems:"center",gap:4}}>
+        <Art3D kind="pencil" size={14}/>{locale==="ko-KR"?"지금 이름 설정":locale==="vi-VN"?"Đặt tên ngay":locale.startsWith("zh")?"设置姓名":"Set name"}
        </button>
       )}
      </div>
@@ -187,9 +188,9 @@ export default function Profile(){
 
   <div style={{maxWidth:720,margin:"12px auto 0",padding:"0 14px calc(140px + env(safe-area-inset-bottom))",display:"grid",gap:12}}>
    {hasDefaultName && !editing && (
-    <section style={{padding:"14px 16px",borderRadius:18,background:"linear-gradient(135deg,#FFFBEB,#FEF3C7)",border:"1px solid #FDE68A",color:"#92400E",display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,boxShadow:"none"}}>
+    <section style={{padding:"14px 16px",borderRadius:18,background:"linear-gradient(135deg,#FFFBEB,#FEF3C7)",border:0,color:"#92400E",display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,boxShadow:"none"}}>
      <div>
-      <b style={{fontSize:13.5,display:"block",color:"#78350F"}}>👋 {locale==="ko-KR"?"아직 표시 이름을 설정하지 않았어요":locale==="vi-VN"?"Bạn chưa đặt tên hiển thị":locale.startsWith("zh")?"您尚未设置姓名":"Set your name"}</b>
+      <b style={{fontSize:13.5,display:"flex",alignItems:"center",gap:6,color:"#78350F"}}><Art3D kind="pencil" size={18}/>{locale==="ko-KR"?"아직 표시 이름을 설정하지 않았어요":locale==="vi-VN"?"Bạn chưa đặt tên hiển thị":locale.startsWith("zh")?"您尚未设置姓名":"Set your name"}</b>
       <small style={{fontSize:11,color:"#92400E",marginTop:2,display:"block"}}>{locale==="ko-KR"?"기사님과 파트너가 부를 수 있도록 이름을 설정해 주세요.":locale==="vi-VN"?"Đặt tên ngay để tài xế và đối tác tiện xưng hô khi phục vụ bạn.":locale.startsWith("zh")?"请设置姓名以便商家与配送员称呼您。":"Set your name so partners and drivers can address you."}</small>
      </div>
      <button type="button" onClick={()=>setEditing(true)} style={{border:0,borderRadius:999,padding:"8px 14px",background:"#D97706",color:"#FFFFFF",fontWeight:800,fontSize:11.5,cursor:"pointer",whiteSpace:"nowrap",boxShadow:"none"}}>
@@ -198,11 +199,11 @@ export default function Profile(){
     </section>
    )}
 
-   <section style={{padding:"13px 15px",borderRadius:18,background:data.identity.isGuest?"#fff7ed":"#ecfdf5",color:data.identity.isGuest?"#9a5b13":"#067647",fontSize:11.5,lineHeight:1.55,border:data.identity.isGuest?"1px solid #fed7aa":"1px solid #d1fae5",boxShadow:"none"}}>
+   <section style={{padding:"13px 15px",borderRadius:18,background:data.identity.isGuest?"#fff7ed":"#ecfdf5",color:data.identity.isGuest?"#9a5b13":"#067647",fontSize:11.5,lineHeight:1.55,border:0,boxShadow:"0 10px 34px rgba(15,23,42,.075)"}}>
     <div>{data.identity.isGuest?t.guestHint:t.accountHint}</div>
    </section>
 
-   <section className={styles.listing} style={{display:"grid",gap:12,borderRadius:20,border:"1px solid #EEF2F6",background:"#FFFFFF",boxShadow:"none"}}>
+   <section className={styles.listing} style={{display:"grid",gap:12,borderRadius:20,border:0,background:"#FFFFFF",boxShadow:"0 10px 34px rgba(15,23,42,.075)"}}>
     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}><b>{t.profile}</b>{msg&&<small style={{color:"#078343",fontWeight:750}}>{msg}</small>}</div>
     {editing?<div style={{display:"grid",gap:9}}>
       <Field label={t.name}><input value={form.displayName} placeholder={locale==="ko-KR"?"이름을 입력하세요":locale==="vi-VN"?"Nhập họ và tên của bạn":""} onChange={e=>setForm({...form,displayName:e.target.value})}/></Field>
@@ -218,7 +219,7 @@ export default function Profile(){
     </div>}
    </section>
 
-   <section className={styles.listing} style={{display:"grid",gap:10,borderRadius:20,border:"1px solid #EEF2F6",background:"#FFFFFF",boxShadow:"none"}}>
+   <section className={styles.listing} style={{display:"grid",gap:10,borderRadius:20,border:0,background:"#FFFFFF",boxShadow:"0 10px 34px rgba(15,23,42,.075)"}}>
     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}><b>{t.addressBook}</b><button onClick={()=>setShowAddress(v=>!v)} style={{border:0,borderRadius:999,padding:"7px 13px",background:"#ecfdf5",color:"#078343",fontWeight:800,fontSize:11,cursor:"pointer",boxShadow:"none"}}>{t.addAddress}</button></div>
     {showAddress&&<div style={{display:"grid",gap:8,padding:"10px",borderRadius:14,background:"#f8faf9"}}>
       <Field label={t.label}><input value={addressForm.label} placeholder={t.home} onChange={e=>setAddressForm({...addressForm,label:e.target.value})}/></Field>
@@ -238,8 +239,8 @@ export default function Profile(){
     <h2 style={{fontSize:16,fontWeight:750,margin:"4px 2px",color:"#1E293B"}}>{t.personal}</h2>
     <div style={{display:"grid",gap:8}}>
       {menu.map(([icon,title,href])=>(
-        <Link key={href} href={href} style={{display:"grid",gridTemplateColumns:"34px 1fr 18px",alignItems:"center",textDecoration:"none",color:"#1E293B",background:"#FFFFFF",border:"1px solid #EEF2F6",borderRadius:18,padding:"14px 16px",boxShadow:"none",transition:"transform .12s ease"}}>
-          <span style={{fontSize:18}}>{icon}</span>
+        <Link key={href} href={href} style={{display:"grid",gridTemplateColumns:"44px 1fr 18px",gap:6,alignItems:"center",textDecoration:"none",color:"#1E293B",background:"#FFFFFF",border:0,borderRadius:18,padding:"10px 16px 10px 10px",boxShadow:"0 10px 34px rgba(15,23,42,.075)",transition:"transform .12s ease"}}>
+          <MenuArt3D kind={icon} size={40}/>
           <b style={{fontSize:14,fontWeight:650}}>{title}</b>
           <span style={{color:"#94A3B8",fontSize:18}}>›</span>
         </Link>

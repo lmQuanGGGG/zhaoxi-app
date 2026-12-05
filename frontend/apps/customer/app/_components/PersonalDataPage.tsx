@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import {MenuArt3D} from "@zhaoxi/ui/art3d";
 import {apiLocale,useZhaoXiAppLocale} from "@zhaoxi/i18n";
 import {CustomerPageHeader,CustomerShell} from "./CustomerShell";
 import {CustomerServiceIcon} from "./CustomerServiceIcon";
@@ -15,7 +16,7 @@ const copy={
  "ko-KR":{favorites:"찜",history:"최근 본 항목",coupons:"쿠폰",emptyFav:"찜한 항목이 없어요",emptyHistory:"최근 본 항목이 없어요",emptyCoupons:"사용 가능한 쿠폰이 없어요",explore:"서비스 둘러보기",remove:"삭제",claim:"받기",claimed:"받기 완료"},
 } as const;
 const endpoint:Record<Kind,string>={favorites:"/api/customer-favorites",history:"/api/customer-history",coupons:"/api/customer-coupons"};
-const icons:Record<Kind,string>={favorites:"☆",history:"◷",coupons:"🎟️"};
+const icons:Record<Kind,ReactNode>={favorites:<MenuArt3D kind="favorites" size={56}/>,history:<MenuArt3D kind="history" size={56}/>,coupons:<MenuArt3D kind="coupons" size={36}/>};
 
 import { useClientSWR, invalidateCache } from "../_lib/client-cache";
 
