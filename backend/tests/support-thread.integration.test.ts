@@ -198,4 +198,17 @@ describe("ZhaoXi support conversation", { skip: isLocal ? false : "set TEST_DATA
     const { GET: adminPhotoGet } = await routes.adminPhoto();
     assert.equal((await adminPhotoGet(call(adminToken, "GET", staffView.url), params({ attachmentId: photo.id }))).status, 200);
   });
+
+  it("the app chat gets the Zalo fallback with its kind and number, to show the tappable Zalo card", async () => {
+    // The customer's photo is still unanswered; run the sweep past the 15-minute window.
+    const { supportChatService } = await import("@/lib/services/support-chat-service");
+    await supportChatService.sweepZaloFallback(new Date(Date.now() + 16 * 60_000));
+    const { GET } = await routes.thread();
+    type Message = { kind: string; senderRole: string; zalo: { phone: string; display: string; url: string; minutes: number } | null };
+    const chat = await read<{ messages: Message[] }>(await GET(call(customerToken, "GET", `/api/customer-messages/${threadId}`), params({ threadId })));
+    const fallback = chat.messages.find((m) => m.kind === "zalo_fallback");
+    assert.ok(fallback, "the fallback message reaches the native chat");
+    assert.equal(fallback.senderRole, "system");
+    assert.deepEqual(fallback.zalo, { phone: "0961499943", display: "0961 499 943", url: "https://zalo.me/0961499943", minutes: 15 });
+  });
 });

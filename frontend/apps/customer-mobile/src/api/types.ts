@@ -254,7 +254,10 @@ export type ThreadKind = "support" | "housing" | "travel" | "payment" | "order";
 export type MessageThreadSummary = { id: string; kind: ThreadKind; title: string; subtitle?: string; lastMessage: string; lastMessageAt: string; unreadCount: number; status?: string; requestId?: string; moduleCode?: string };
 /** A chat photo; `url` is a backend path that needs the bearer token. */
 export type ChatAttachment = { id: string; url: string; mimeType: string; width: number | null; height: number | null };
-export type ChatMessage = { id: string; body: string; createdAt: string; senderRole?: string; sender?: string; customerReadAt?: string | null; clientMessageId?: string | null; attachments?: ChatAttachment[]; pending?: boolean };
+export type ChatMessage = { id: string; body: string; createdAt: string; senderRole?: string; sender?: string; customerReadAt?: string | null; clientMessageId?: string | null; attachments?: ChatAttachment[]; pending?: boolean;
+  /** Support chats: `zalo_fallback` is the system message posted when staff have not answered in time. */
+  kind?: string; zalo?: ZaloFallback | null };
+export type ZaloFallback = { phone: string; display: string; url: string; minutes: number };
 /** Order threads also carry the order reference and the store's read cursor. */
 export type MessageThread = { thread: { id: string; kind: ThreadKind; title: string; status?: string; subtitle?: string; requestId?: string; requestCode?: string; moduleCode?: string; canSend?: boolean; counterpartReadAt?: string | null }; messages: ChatMessage[] };
 
