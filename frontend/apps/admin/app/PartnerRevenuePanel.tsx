@@ -35,7 +35,7 @@ const COPY = {
     title: "Doanh thu Partner theo tháng", sub: "Doanh thu đơn hoàn thành của từng gian hàng, tiền đang ở đâu, hoa hồng và số tiền phải trả. Tính từ đơn và giao dịch thanh toán thật.",
     month: "Tháng", csv: "Xuất CSV", revenue: "Tổng khách trả", heldAdmin: "Tiền ở admin", heldPartner: "Tiền ở Partner", commission: "Hoa hồng",
     owePartner: "Admin còn phải trả", partnerOwes: "Partner còn phải nộp", store: "Gian hàng", orders: "Đơn", payos: "PayOS QR", wechat_pay: "WeChat Pay",
-    cash: "Tiền mặt", store_qr: "QR cửa hàng", selfCollected: "Tiền mặt / QR riêng", net: "Ròng", status: "Trạng thái", paid: "Đã trả", unpaid: "Chưa trả",
+    cash: "Tiền mặt", store_qr: "QR cửa hàng", selfCollected: "Tiền mặt / QR riêng", net: "Ròng", status: "Trạng thái", paid: "Đã trả", unpaid: "Chưa trả", noOrders: "Chưa có đơn",
     changed: "Số liệu đổi sau khi trả", payPartner: "Admin trả Partner", partnerPays: "Partner nộp admin", settled: "Không phát sinh", empty: "Không có đơn hoàn thành trong tháng này.",
     loadError: "Không tải được số liệu.", retry: "Thử lại", close: "Đóng", storeRevenue: "Doanh thu gian hàng", delivery: "Phí ship về cửa hàng", share: "Phần của Partner",
     code: "Mã đơn", completed: "Hoàn thành", method: "Thanh toán", customerPaid: "Khách trả", excluded: "Đơn không tính", notReceived: "PayOS chưa nhận tiền", refunded: "Đã hoàn tiền",
@@ -53,7 +53,7 @@ const COPY = {
     title: "Partner revenue by month", sub: "Completed-order revenue of each store, where the money is, commission and the amount to settle. Computed from real orders and payments.",
     month: "Month", csv: "Export CSV", revenue: "Customer paid", heldAdmin: "Held by admin", heldPartner: "Held by partner", commission: "Commission",
     owePartner: "Admin still owes", partnerOwes: "Partners still owe", store: "Store", orders: "Orders", payos: "PayOS QR", wechat_pay: "WeChat Pay",
-    cash: "Cash", store_qr: "Store QR", selfCollected: "Cash / own QR", net: "Net", status: "Status", paid: "Paid", unpaid: "Unpaid",
+    cash: "Cash", store_qr: "Store QR", selfCollected: "Cash / own QR", net: "Net", status: "Status", paid: "Paid", unpaid: "Unpaid", noOrders: "No orders",
     changed: "Changed after payout", payPartner: "Admin pays partner", partnerPays: "Partner pays admin", settled: "Nothing due", empty: "No completed orders this month.",
     loadError: "Could not load figures.", retry: "Retry", close: "Close", storeRevenue: "Store revenue", delivery: "Delivery to store", share: "Partner share",
     code: "Order", completed: "Completed", method: "Payment", customerPaid: "Customer paid", excluded: "Not counted", notReceived: "PayOS not received", refunded: "Refunded",
@@ -71,7 +71,7 @@ const COPY = {
     title: "商家月度营收", sub: "各商家已完成订单营收、资金所在、佣金及应结算金额，基于真实订单与支付数据。",
     month: "月份", csv: "导出 CSV", revenue: "顾客实付", heldAdmin: "平台账户", heldPartner: "商家自收", commission: "佣金",
     owePartner: "平台待付", partnerOwes: "商家待缴", store: "商家", orders: "订单", payos: "PayOS 扫码", wechat_pay: "微信支付",
-    cash: "现金", store_qr: "商家收款码", selfCollected: "现金/自有收款码", net: "净额", status: "状态", paid: "已结清", unpaid: "未结清",
+    cash: "现金", store_qr: "商家收款码", selfCollected: "现金/自有收款码", net: "净额", status: "状态", paid: "已结清", unpaid: "未结清", noOrders: "本月无订单",
     changed: "结清后数据有变", payPartner: "平台付商家", partnerPays: "商家付平台", settled: "无应付", empty: "本月无已完成订单。",
     loadError: "无法加载数据。", retry: "重试", close: "关闭", storeRevenue: "商家营收", delivery: "归商家的配送费", share: "商家所得",
     code: "订单号", completed: "完成时间", method: "支付方式", customerPaid: "顾客实付", excluded: "未计入订单", notReceived: "PayOS 未到账", refunded: "已退款",
@@ -89,7 +89,7 @@ const COPY = {
     title: "商家月度營收", sub: "各商家已完成訂單營收、資金所在、佣金及應結算金額，基於真實訂單與支付資料。",
     month: "月份", csv: "匯出 CSV", revenue: "顧客實付", heldAdmin: "平台帳戶", heldPartner: "商家自收", commission: "佣金",
     owePartner: "平台待付", partnerOwes: "商家待繳", store: "商家", orders: "訂單", payos: "PayOS 掃碼", wechat_pay: "微信支付",
-    cash: "現金", store_qr: "商家收款碼", selfCollected: "現金/自有收款碼", net: "淨額", status: "狀態", paid: "已結清", unpaid: "未結清",
+    cash: "現金", store_qr: "商家收款碼", selfCollected: "現金/自有收款碼", net: "淨額", status: "狀態", paid: "已結清", unpaid: "未結清", noOrders: "本月無訂單",
     changed: "結清後資料有變", payPartner: "平台付商家", partnerPays: "商家付平台", settled: "無應付", empty: "本月無已完成訂單。",
     loadError: "無法載入資料。", retry: "重試", close: "關閉", storeRevenue: "商家營收", delivery: "歸商家的配送費", share: "商家所得",
     code: "訂單號", completed: "完成時間", method: "支付方式", customerPaid: "顧客實付", excluded: "未計入訂單", notReceived: "PayOS 未到帳", refunded: "已退款",
@@ -131,7 +131,8 @@ function Direction({ totals, t }: { totals: Totals; t: Copy }) {
   );
 }
 
-function PayoutStatus({ payout, t }: { payout: Payout; t: Copy }) {
+function PayoutStatus({ payout, t, idle = false }: { payout: Payout; t: Copy; idle?: boolean }) {
+  if (idle && payout.status !== "paid") return <span className="zx-admin-status">{t.noOrders}</span>;
   if (payout.status !== "paid") return <span className="zx-admin-status zx-admin-status--new">{t.unpaid}</span>;
   return (
     <span className={styles.statusCell}>
@@ -286,7 +287,7 @@ export default function PartnerRevenuePanel() {
               </thead>
               <tbody>
                 {data.rows.map((r) => (
-                  <tr key={r.organization.id} onClick={() => setOpenId(r.organization.id)} tabIndex={0} onKeyDown={(e) => e.key === "Enter" && setOpenId(r.organization.id)}>
+                  <tr key={r.organization.id} style={r.totals.orderCount || r.payout.status === "paid" ? undefined : { opacity: 0.55 }} onClick={() => setOpenId(r.organization.id)} tabIndex={0} onKeyDown={(e) => e.key === "Enter" && setOpenId(r.organization.id)}>
                     <td><b>{r.organization.name}</b><small>{r.organization.code}</small></td>
                     <td>{r.totals.orderCount}</td>
                     <td>{vnd(r.totals.customerPaid)}</td>
@@ -295,7 +296,7 @@ export default function PartnerRevenuePanel() {
                     <td>{policyText(r.commissionPolicy, t)}<small>{sourceText(r.commissionPolicy, t)}</small></td>
                     <td>{vnd(r.totals.commission)}</td>
                     <td><Direction totals={r.totals} t={t} /></td>
-                    <td><PayoutStatus payout={r.payout} t={t} /></td>
+                    <td><PayoutStatus payout={r.payout} t={t} idle={!r.totals.orderCount && !r.totals.excludedCount} /></td>
                   </tr>
                 ))}
               </tbody>

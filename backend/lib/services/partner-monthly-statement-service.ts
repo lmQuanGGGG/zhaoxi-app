@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, isNotNull, lt } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNotNull, lt, or } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
   operationsAuditLogs,
@@ -186,18 +186,23 @@ export class PartnerMonthlyStatementService {
   async adminMonth(monthInput?: string | null) {
     const month = resolveStatementMonth(monthInput);
     const [orders, policyFor, payouts] = await Promise.all([this.loadOrders(month), this.policyResolver(), this.payouts(month.month)]);
+    // Every active store is listed, even with no orders this month, so the admin sees the whole
+    // partner base; stores that were deactivated still appear if they have orders or a payout.
     const orgIds = [...new Set([...orders.keys(), ...payouts.keys()])];
-    const orgs = orgIds.length
-      ? await getDb().select({ id: organizations.id, code: organizations.code, name: organizations.name, type: organizations.type, status: organizations.status }).from(organizations).where(inArray(organizations.id, orgIds))
-      : [];
+    const orgFields = { id: organizations.id, code: organizations.code, name: organizations.name, type: organizations.type, status: organizations.status };
+    const orgs = await getDb().select(orgFields).from(organizations)
+      .where(orgIds.length ? or(eq(organizations.status, "active"), inArray(organizations.id, orgIds)) : eq(organizations.status, "active"));
     const rows: StatementSummaryRow[] = orgs.map((organization) => {
       const policyAt = policyFor(organization.id);
       const { totals } = buildPartnerStatement({ orders: orders.get(organization.id) || [], month, policyAt });
       return { organization, totals, payout: payoutView(payouts.get(organization.id), totals), commissionPolicy: policyAt(policyMoment(month)) };
-    }).filter((r) => r.totals.orderCount > 0 || r.totals.excludedCount > 0 || r.payout.status === "paid");
-    rows.sort((a, b) => b.totals.amountDue - a.totals.amountDue || a.organization.name.localeCompare(b.organization.name));
-    const add = (pick: (t: StatementTotals) => number) => rows.reduce((s, r) => s + pick(r.totals), 0);
-    const open = rows.filter((r) => r.payout.status !== "paid");
+    });
+    const hasActivity = (r: StatementSummaryRow) => r.totals.orderCount > 0 || r.totals.excludedCount > 0 || r.payout.status === "paid";
+    // Stores with activity first (largest amount due first), then the quiet ones by name.
+    rows.sort((a, b) => Number(hasActivity(b)) - Number(hasActivity(a)) || b.totals.amountDue - a.totals.amountDue || a.organization.name.localeCompare(b.organization.name));
+    const active = rows.filter(hasActivity);
+    const add = (pick: (t: StatementTotals) => number) => active.reduce((s, r) => s + pick(r.totals), 0);
+    const open = active.filter((r) => r.payout.status !== "paid");
     return {
       ...monthView(month),
       currency: "VND",
@@ -207,7 +212,9 @@ export class PartnerMonthlyStatementService {
       currentPlatformPolicy: policyFor("")(new Date()),
       rows,
       totals: {
-        stores: rows.length,
+        /** Stores with orders (or a payout) this month; `allStores` counts every listed store. */
+        stores: active.length,
+        allStores: rows.length,
         orderCount: add((t) => t.orderCount),
         customerPaid: add((t) => t.customerPaid),
         storeRevenue: add((t) => t.storeRevenue),
@@ -217,7 +224,7 @@ export class PartnerMonthlyStatementService {
         /** Still to transfer to stores / still to collect from stores (unpaid rows only). */
         platformOwesOpen: open.reduce((s, r) => s + Math.max(0, r.totals.netToPartner), 0),
         partnersOweOpen: open.reduce((s, r) => s + Math.max(0, -r.totals.netToPartner), 0),
-        paidStores: rows.length - open.length,
+        paidStores: active.length - open.length,
       },
     };
   }
