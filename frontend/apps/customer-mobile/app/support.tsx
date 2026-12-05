@@ -30,15 +30,15 @@ export default function SupportScreen() {
       </Screen>
     );
   }
-  return <NativeSupportForm subject={subject} />;
+  return <NativeSupportForm subject={subject} topic={params.topic} requestId={params.order} />;
 }
 
-function NativeSupportForm({ subject }: { subject: string }) {
+function NativeSupportForm({ subject, topic, requestId }: { subject: string; topic?: string; requestId?: string }) {
   const { t } = useI18n();
   const client = useQueryClient();
   const [message, setMessage] = useState("");
   const create = useMutation({
-    mutationFn: () => createSupportThread(message.trim(), subject),
+    mutationFn: () => createSupportThread(message.trim(), subject, { topic, requestId }),
     onSuccess: (thread) => {
       haptic.success();
       void client.invalidateQueries({ queryKey: ["threads"] });

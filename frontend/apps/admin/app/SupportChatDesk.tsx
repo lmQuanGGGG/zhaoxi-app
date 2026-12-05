@@ -27,7 +27,7 @@ type Detail = { thread: Thread; messages: Message[]; recentOrders: { id: string;
 
 const copy = {
   "vi-VN": {
-    title: "Chat hỗ trợ khách hàng", hint: "Tin nhắn từ mini app Hỗ trợ ZhaoXi. Khách chờ quá thời gian cấu hình sẽ tự nhận số Zalo để liên hệ trực tiếp.",
+    emergency: "Khẩn cấp", title: "Chat hỗ trợ khách hàng", hint: "Tin nhắn từ mini app Hỗ trợ ZhaoXi. Khách chờ quá thời gian cấu hình sẽ tự nhận số Zalo để liên hệ trực tiếp.",
     filters: { active: "Đang mở", waiting: "Chờ trả lời", mine: "Của tôi", unassigned: "Chưa nhận", resolved: "Đã đóng", all: "Tất cả" },
     search: "Tìm khách, SĐT, chủ đề…", empty: "Chưa có cuộc trò chuyện", pick: "Chọn một cuộc trò chuyện để trả lời",
     reply: "Nhập câu trả lời…", send: "Gửi", photo: "Ảnh", assign: "Người phụ trách", nobody: "— Chưa ai nhận —", me: "Nhận về tôi",
@@ -39,7 +39,7 @@ const copy = {
     newMessage: "Tin nhắn hỗ trợ mới", photoOnly: "[Ảnh]", tooBig: "Ảnh tối đa 2 MB", error: "Không tải được, đang thử lại…",
   },
   "en-US": {
-    title: "Customer support chat", hint: "Messages from the ZhaoXi Support mini app. Customers waiting longer than the set time automatically get the Zalo number.",
+    emergency: "Emergency", title: "Customer support chat", hint: "Messages from the ZhaoXi Support mini app. Customers waiting longer than the set time automatically get the Zalo number.",
     filters: { active: "Open", waiting: "Waiting", mine: "Mine", unassigned: "Unassigned", resolved: "Closed", all: "All" },
     search: "Search customer, phone, subject…", empty: "No conversations", pick: "Pick a conversation to reply",
     reply: "Type a reply…", send: "Send", photo: "Photo", assign: "Assignee", nobody: "— Unassigned —", me: "Assign to me",
@@ -51,7 +51,7 @@ const copy = {
     newMessage: "New support message", photoOnly: "[Photo]", tooBig: "Photos up to 2 MB", error: "Could not load, retrying…",
   },
   "zh-CN": {
-    title: "客户支持聊天", hint: "来自赵喜支持小程序的消息。客户等待超过设定时间会自动收到 Zalo 号码。",
+    emergency: "紧急", title: "客户支持聊天", hint: "来自赵喜支持小程序的消息。客户等待超过设定时间会自动收到 Zalo 号码。",
     filters: { active: "进行中", waiting: "待回复", mine: "我的", unassigned: "未分配", resolved: "已关闭", all: "全部" },
     search: "搜索客户、电话、主题…", empty: "暂无会话", pick: "选择一个会话进行回复",
     reply: "输入回复…", send: "发送", photo: "图片", assign: "负责人", nobody: "— 未分配 —", me: "分配给我",
@@ -63,7 +63,7 @@ const copy = {
     newMessage: "新的支持消息", photoOnly: "[图片]", tooBig: "图片最大 2 MB", error: "加载失败，正在重试…",
   },
   "zh-TW": {
-    title: "客戶支援聊天", hint: "來自趙喜支援小程式的訊息。客戶等待超過設定時間會自動收到 Zalo 號碼。",
+    emergency: "緊急", title: "客戶支援聊天", hint: "來自趙喜支援小程式的訊息。客戶等待超過設定時間會自動收到 Zalo 號碼。",
     filters: { active: "進行中", waiting: "待回覆", mine: "我的", unassigned: "未指派", resolved: "已關閉", all: "全部" },
     search: "搜尋客戶、電話、主題…", empty: "暫無對話", pick: "選擇一個對話進行回覆",
     reply: "輸入回覆…", send: "傳送", photo: "圖片", assign: "負責人", nobody: "— 未指派 —", me: "指派給我",
@@ -330,7 +330,7 @@ export default function SupportChatDesk() {
                   <b style={ellipsis}>{th.customer?.name || "—"}</b>
                   <small style={{ color: "#94a3b8", flexShrink: 0 }}>{ago(th.lastMessageAt, now)}</small>
                 </span>
-                <span style={{ ...ellipsis, fontSize: 13, color: "#334155" }}>{th.subject}</span>
+                <span style={{ ...ellipsis, fontSize: 13, color: "#334155" }}>{th.topic === "emergency" && <span style={{ ...pill("#dc2626"), marginRight: 6 }}>{t.emergency}</span>}{th.subject}</span>
                 <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
                   <small style={{ ...ellipsis, flex: 1, color: th.unreadCount ? "#0f172a" : "#64748b", fontWeight: th.unreadCount ? 700 : 400 }}>{th.lastMessage || t.photoOnly}</small>
                   {th.unreadCount > 0 && <span style={pill("#ef4444")}>{th.unreadCount}</span>}

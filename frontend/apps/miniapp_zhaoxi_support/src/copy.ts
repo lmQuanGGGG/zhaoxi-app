@@ -1,6 +1,6 @@
 import type { MiniAppLocale } from "@zhaoxi/miniapp-sdk";
 
-export type Topic = "order" | "payment" | "delivery" | "account" | "app" | "other";
+export type Topic = "emergency" | "order" | "payment" | "delivery" | "account" | "app" | "other";
 
 const vi = {
   title: "Hỗ trợ ZhaoXi",
@@ -16,7 +16,7 @@ const vi = {
   signInButton: "Đăng nhập",
   disabled: "Chat hỗ trợ đang tạm dừng. Bạn liên hệ ZhaoXi qua Zalo nhé.",
   chooseTopic: "Bạn cần hỗ trợ về",
-  topics: { order: "Đơn hàng", payment: "Thanh toán", delivery: "Giao hàng", account: "Tài khoản", app: "Lỗi ứng dụng", other: "Câu hỏi khác" } satisfies Record<Topic, string>,
+  topics: { emergency: "Khẩn cấp", order: "Đơn hàng", payment: "Thanh toán", delivery: "Giao hàng", account: "Tài khoản", app: "Lỗi ứng dụng", other: "Câu hỏi khác" } satisfies Record<Topic, string>,
   attachOrder: "Gắn đơn hàng (không bắt buộc)",
   noOrder: "Không gắn đơn",
   describe: "Mô tả vấn đề của bạn…",
@@ -69,7 +69,7 @@ const en: Copy = {
   signInButton: "Sign in",
   disabled: "Support chat is paused. Please reach ZhaoXi on Zalo.",
   chooseTopic: "What do you need help with?",
-  topics: { order: "Order", payment: "Payment", delivery: "Delivery", account: "Account", app: "App problem", other: "Something else" },
+  topics: { emergency: "Emergency", order: "Order", payment: "Payment", delivery: "Delivery", account: "Account", app: "App problem", other: "Something else" },
   attachOrder: "Attach an order (optional)",
   noOrder: "No order",
   describe: "Describe the problem…",
@@ -120,7 +120,7 @@ const zhCN: Copy = {
   signInButton: "登录",
   disabled: "在线客服暂停中，请通过 Zalo 联系赵喜。",
   chooseTopic: "您需要哪方面的帮助？",
-  topics: { order: "订单", payment: "支付", delivery: "配送", account: "账号", app: "应用问题", other: "其他问题" },
+  topics: { emergency: "紧急求助", order: "订单", payment: "支付", delivery: "配送", account: "账号", app: "应用问题", other: "其他问题" },
   attachOrder: "关联订单（可选）",
   noOrder: "不关联订单",
   describe: "请描述您遇到的问题…",
@@ -172,7 +172,7 @@ const zhTW: Copy = {
   signInButton: "登入",
   disabled: "線上客服暫停中，請透過 Zalo 聯絡趙喜。",
   chooseTopic: "您需要哪方面的協助？",
-  topics: { order: "訂單", payment: "付款", delivery: "配送", account: "帳號", app: "應用問題", other: "其他問題" },
+  topics: { emergency: "緊急求助", order: "訂單", payment: "付款", delivery: "配送", account: "帳號", app: "應用問題", other: "其他問題" },
   attachOrder: "關聯訂單（可選）",
   noOrder: "不關聯訂單",
   describe: "請描述您遇到的問題…",
@@ -222,7 +222,7 @@ const ko: Copy = {
   signInButton: "로그인",
   disabled: "채팅 상담이 일시 중지되었어요. Zalo로 ZhaoXi에 문의해 주세요.",
   chooseTopic: "어떤 도움이 필요하세요?",
-  topics: { order: "주문", payment: "결제", delivery: "배달", account: "계정", app: "앱 문제", other: "기타 문의" },
+  topics: { emergency: "긴급", order: "주문", payment: "결제", delivery: "배달", account: "계정", app: "앱 문제", other: "기타 문의" },
   attachOrder: "주문 연결 (선택)",
   noOrder: "연결 안 함",
   describe: "문제를 설명해 주세요…",

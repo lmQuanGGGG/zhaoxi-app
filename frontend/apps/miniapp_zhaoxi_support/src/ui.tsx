@@ -67,6 +67,7 @@ export function Badge({ count, color = "#EF4444" }: { count: number; color?: str
 }
 
 const palette: Record<Topic | "chat" | "zalo", [string, string, string]> = {
+  emergency: ["#FF7A6B", "#D7262B", "#FFECEA"],
   order: ["#FFB866", "#F08A3C", "#FFF4E6"],
   payment: ["#FFD366", "#E59410", "#FFF8E6"],
   delivery: ["#7CC8FF", "#1C8CD1", "#EAF7FE"],
@@ -137,6 +138,18 @@ function glyph(kind: Topic | "chat" | "zalo", fill: string) {
           <Circle cx={24} cy={17} r={8} fill={fill} />
           <Path d="M10 38c1.5-8 7-12 14-12s12.5 4 14 12Z" fill={fill} />
           <Ellipse cx={21} cy={14} rx={3} ry={2} fill={shine} />
+        </>
+      );
+    case "emergency":
+      // Siren: dome, light band and base.
+      return (
+        <>
+          <Path d="M13 33V24a11 11 0 0 1 22 0v9Z" fill={fill} />
+          <Rect x={9} y={33} width={30} height={6} rx={3} fill="#8F1D1D" />
+          <Path d="M24 18v8" stroke="#FFFFFF" strokeWidth={3} strokeLinecap="round" />
+          <Circle cx={24} cy={30} r={1.8} fill="#FFFFFF" />
+          <Path d="M17 21a8 8 0 0 1 4-4" stroke={shine} strokeWidth={2} strokeLinecap="round" fill="none" />
+          <Path d="M8 14l3 2.5M40 14l-3 2.5M24 6v3.5" stroke="#D7262B" strokeWidth={2.4} strokeLinecap="round" />
         </>
       );
     case "app":

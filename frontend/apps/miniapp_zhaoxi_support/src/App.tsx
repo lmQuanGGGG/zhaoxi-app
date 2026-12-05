@@ -14,7 +14,7 @@ export type Route =
   | { name: "new"; topic?: Topic; requestId?: string; subject?: string }
   | { name: "chat"; id: string };
 
-const TOPICS: readonly Topic[] = ["order", "payment", "delivery", "account", "app", "other"];
+const TOPICS: readonly Topic[] = ["emergency", "order", "payment", "delivery", "account", "app", "other"];
 
 /**
  * Opening params (deep link, push, host screens):

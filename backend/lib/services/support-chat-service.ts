@@ -116,6 +116,8 @@ async function settings() {
   const phone = row.zaloFallbackPhone || "0961499943";
   return {
     chatEnabled: row.chatEnabled !== false,
+    // Admin setting "Ưu tiên hỗ trợ khẩn cấp": emergency chats become urgent.
+    emergencyPriority: row.emergencyPriority !== false,
     zaloFallbackEnabled: row.zaloFallbackEnabled !== false,
     zaloFallbackPhone: phone,
     zaloFallbackMinutes: row.zaloFallbackMinutes || 15,
@@ -332,7 +334,8 @@ export class SupportChatService {
     const [customer] = await db.select({ preferredLocale: users.preferredLocale, nickname: users.nickname, phone: users.phone, email: users.email, id: users.id }).from(users).where(eq(users.id, userId)).limit(1);
     const locale = supportLocale(localeHint || customer?.preferredLocale);
     const subject = supportSubject({ subject: input.subject, topic, requestCode: request?.requestCode, message: body, locale });
-    const [policy] = await db.select().from(supportSlaPolicies).where(eq(supportSlaPolicies.priority, "normal")).limit(1);
+    const priority = topic === "emergency" && config.emergencyPriority ? "urgent" : "normal";
+    const [policy] = await db.select().from(supportSlaPolicies).where(eq(supportSlaPolicies.priority, priority)).limit(1);
     const now = new Date();
     const clientMessageId = cleanClientId(input.clientMessageId);
     const thread = await db.transaction(async (tx) => {
@@ -341,7 +344,7 @@ export class SupportChatService {
         subject,
         topic,
         requestId: request?.id ?? null,
-        priority: "normal",
+        priority,
         lastMessageAt: now,
         awaitingReplySince: now,
         firstResponseDueAt: new Date(now.getTime() + (policy?.firstResponseMinutes || 240) * 60_000),
@@ -456,7 +459,7 @@ export class SupportChatService {
     const q = clean(input.q, 80);
     if (q) conditions.push(or(sql`${customerSupportThreads.subject} ilike ${"%" + q + "%"}`, sql`exists (select 1 from users u where u.id = ${customerSupportThreads.customerId} and (u.nickname ilike ${"%" + q + "%"} or u.phone ilike ${"%" + q + "%"}))`)!);
     const [threads, agents, counts] = await Promise.all([
-      db.select().from(customerSupportThreads).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(customerSupportThreads.lastMessageAt)).limit(200),
+      db.select().from(customerSupportThreads).where(conditions.length ? and(...conditions) : undefined).orderBy(sql`case when ${customerSupportThreads.priority} in ('urgent', 'critical') and ${customerSupportThreads.status} <> 'resolved' then 0 else 1 end`, desc(customerSupportThreads.lastMessageAt)).limit(200),
       this.agents(),
       db.select({
         active: sql<number>`count(*) filter (where ${customerSupportThreads.status} <> 'resolved')::int`,

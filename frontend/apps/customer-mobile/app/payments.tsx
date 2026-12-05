@@ -29,7 +29,7 @@ export default function PaymentsScreen() {
   const payments = useQuery({ queryKey: keys.payments(userId), queryFn: () => getPayments(), enabled: Boolean(userId) });
   const pull = usePullRefresh(payments.refetch);
   const rows = payments.data || [];
-  const openSupport = () => router.push({ pathname: "/support", params: { subject: c.support } });
+  const openSupport = () => router.push({ pathname: "/support", params: { subject: c.support, topic: "payment" } });
   return (
     <Screen>
       <ScrollView contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE }} refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={colors.brand} />}>

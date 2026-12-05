@@ -7,7 +7,7 @@ import type { SupportCopy, Topic } from "./copy";
 import { photoModules, pickPhoto, type PickedPhoto } from "./photos";
 import { Art3D, Card, Pill, PrimaryButton, shadow } from "./ui";
 
-const TOPICS: readonly Topic[] = ["order", "payment", "delivery", "account", "app", "other"];
+const TOPICS: readonly Topic[] = ["emergency", "order", "payment", "delivery", "account", "app", "other"];
 const MAX_PHOTOS = 5;
 
 type Props = {

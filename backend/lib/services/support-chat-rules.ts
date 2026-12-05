@@ -7,7 +7,8 @@ export const DEFAULT_ZALO_MINUTES = 15;
 export const MIN_ZALO_MINUTES = 1;
 export const MAX_ZALO_MINUTES = 24 * 60;
 
-export const SUPPORT_TOPICS = ["order", "payment", "delivery", "account", "app", "other"] as const;
+// "emergency" comes from the app's Emergency help screen: the thread is marked urgent and listed first for staff.
+export const SUPPORT_TOPICS = ["emergency", "order", "payment", "delivery", "account", "app", "other"] as const;
 export type SupportTopic = (typeof SUPPORT_TOPICS)[number];
 
 export type SupportLocale = "vi-VN" | "en-US" | "zh-CN" | "zh-TW" | "ko-KR";
@@ -107,11 +108,11 @@ export function supportReplyTitle(locale: SupportLocale) {
 }
 
 const topicTitle: Record<SupportLocale, Record<SupportTopic, string>> = {
-  "vi-VN": { order: "Đơn hàng", payment: "Thanh toán", delivery: "Giao hàng", account: "Tài khoản", app: "Lỗi ứng dụng", other: "Câu hỏi khác" },
-  "en-US": { order: "Order", payment: "Payment", delivery: "Delivery", account: "Account", app: "App problem", other: "Other question" },
-  "zh-CN": { order: "订单", payment: "支付", delivery: "配送", account: "账号", app: "应用问题", other: "其他问题" },
-  "zh-TW": { order: "訂單", payment: "付款", delivery: "配送", account: "帳號", app: "應用問題", other: "其他問題" },
-  "ko-KR": { order: "주문", payment: "결제", delivery: "배달", account: "계정", app: "앱 문제", other: "기타 문의" },
+  "vi-VN": { emergency: "Khẩn cấp", order: "Đơn hàng", payment: "Thanh toán", delivery: "Giao hàng", account: "Tài khoản", app: "Lỗi ứng dụng", other: "Câu hỏi khác" },
+  "en-US": { emergency: "Emergency", order: "Order", payment: "Payment", delivery: "Delivery", account: "Account", app: "App problem", other: "Other question" },
+  "zh-CN": { emergency: "紧急求助", order: "订单", payment: "支付", delivery: "配送", account: "账号", app: "应用问题", other: "其他问题" },
+  "zh-TW": { emergency: "緊急求助", order: "訂單", payment: "付款", delivery: "配送", account: "帳號", app: "應用問題", other: "其他問題" },
+  "ko-KR": { emergency: "긴급", order: "주문", payment: "결제", delivery: "배달", account: "계정", app: "앱 문제", other: "기타 문의" },
 };
 
 /** Thread subject: what the customer typed, else "<topic> · <order code>", else the first line of the message. */
