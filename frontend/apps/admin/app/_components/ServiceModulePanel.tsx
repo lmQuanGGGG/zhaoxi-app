@@ -5,6 +5,7 @@ import { useClientSWR } from "../_lib/client-cache";
 import { adminCopy, fill, formatMoney, formatMoneyShort, formatNumber, formatTime } from "../_lib/admin-copy";
 import { loadOverview, moduleName, ModuleIcon, type PlatformOverview } from "./AdminOverview";
 import { Card, EmptyState, ErrorState, Skeleton, SkeletonRows, Trend } from "./ui";
+import { Stat } from "./panel-kit";
 
 type RequestRow = {
   id: string;
@@ -66,8 +67,8 @@ export default function ServiceModulePanel({ code, title, onOpenModule }: { code
               <Card><ErrorState message={t.loadError} retryLabel={t.retry} onRetry={() => void overview.revalidate()} /></Card>
             ) : (
               <>
-                <Card><small>{t.moduleOrders}</small><p><b>{formatNumber(stats?.orders ?? 0, locale)}</b><Trend value={stats?.orders ?? 0} previous={stats?.previousOrders ?? 0} title={t.vsPrevious} /></p></Card>
-                <Card><small>{t.moduleGmv}</small><p><b title={formatMoney(stats?.gmv ?? 0, locale)}>{formatMoneyShort(stats?.gmv ?? 0, locale)}</b><Trend value={stats?.gmv ?? 0} previous={stats?.previousGmv ?? 0} title={t.vsPrevious} /></p></Card>
+                <Stat icon="orders" label={t.moduleOrders} value={formatNumber(stats?.orders ?? 0, locale)} note={<Trend value={stats?.orders ?? 0} previous={stats?.previousOrders ?? 0} title={t.vsPrevious} />} />
+                <Stat icon="wallet" label={t.moduleGmv} value={<span title={formatMoney(stats?.gmv ?? 0, locale)}>{formatMoneyShort(stats?.gmv ?? 0, locale)}</span>} note={<Trend value={stats?.gmv ?? 0} previous={stats?.previousGmv ?? 0} title={t.vsPrevious} />} />
               </>
             )}
           </div>

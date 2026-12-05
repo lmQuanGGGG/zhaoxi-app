@@ -507,7 +507,7 @@ button.zx-admin-card {
   gap: 8px;
   margin: 0;
 }
-.zx-admin-mini-kpis b {
+.zx-admin-mini-kpis .zx-admin-card b {
   font-size: 26px;
   font-weight: 800;
 }
@@ -711,7 +711,8 @@ button.zx-admin-card {
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
-.zx-admin-stat__body em {
+.zx-admin-stat__body > em:empty { display: none; }
+.zx-admin-stat__body > em {
   color: var(--zx-subtle);
   font-size: 11.5px;
   font-style: normal;

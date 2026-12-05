@@ -4,6 +4,7 @@ import { useZhaoXiLocale } from "@zhaoxi/i18n";
 import AdminSupportDesk from "./AdminSupportDesk";
 import { useClientSWR } from "./_lib/client-cache";
 import { Card, ErrorState, SkeletonRows } from "./_components/ui";
+import { PanelHead } from "./_components/panel-kit";
 
 type Config = {
   basicAssistantEnabled: boolean;
@@ -60,10 +61,9 @@ export default function CustomerSupportPanel() {
     <section style={{ display: "grid", gap: 14 }}>
       <AdminSupportDesk />
       <Card>
-        <header style={{ marginBottom: 10 }}>
-          <h2 style={{ margin: "0 0 4px" }}>{t.title}</h2>
-          <p style={{ margin: 0, color: "var(--zx-muted)" }}>{t.hint}</p>
-        </header>
+        <div style={{ marginBottom: 12 }}>
+          <PanelHead level={2} icon="gear" title={t.title} sub={t.hint} />
+        </div>
         {!cfg ? (
           remote.error ? <ErrorState message={t.loadError} retryLabel={t.retry} onRetry={() => void remote.revalidate()} /> : <SkeletonRows rows={4} height={36} />
         ) : (
