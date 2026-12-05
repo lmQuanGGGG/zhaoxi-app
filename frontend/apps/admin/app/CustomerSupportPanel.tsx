@@ -6,6 +6,7 @@ import SupportChatDesk from "./SupportChatDesk";
 import { useClientSWR } from "./_lib/client-cache";
 import { Card, ErrorState, SkeletonRows } from "./_components/ui";
 import { PanelHead, SectionTitle } from "./_components/panel-kit";
+import { adminTools } from "./_lib/feature-switches";
 
 type Config = {
   basicAssistantEnabled: boolean;
@@ -28,7 +29,12 @@ async function loadConfig(): Promise<Config> {
   return j.data as Config;
 }
 
+/** The Hỗ trợ screen: the support chat, plus the older tools only when their switch is on. */
 export default function CustomerSupportPanel() {
+  return adminTools.legacySupport ? <SupportWithLegacyTools /> : <SupportChatDesk />;
+}
+
+function SupportWithLegacyTools() {
   const { locale } = useZhaoXiLocale();
   const t = copy[locale];
   const remote = useClientSWR<Config>("admin-support-config", loadConfig, { ttlMs: 60_000 });
