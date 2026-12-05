@@ -158,14 +158,14 @@ html[data-theme="dark"] .app-skeleton { background: linear-gradient(90deg, #1531
 /* ── Wide screens: the dock becomes a fixed left sidebar (markup: packages/platform role-navigation.tsx) ──
  * Below 1024px nothing changes: the floating dock stays, as in the app. From 1024px the dock is hidden
  * (it floated over the cards), the sidebar takes its items, and the whole app shell leaves room for it. */
-.zx-customer-sidebar { display: none; }
+.zx-customer-sidebar, .zx-topbar-quick { display: none; }
 @media (min-width: 1024px) {
   :root { --zx-sidebar-w: 232px; }
   [data-customer-architecture] .zx-customer-dock { display: none !important; }
   .zx-mobile-app[data-customer-architecture] { padding-left: var(--zx-sidebar-w); box-sizing: border-box; }
   .zx-customer-sidebar {
     position: fixed;
-    z-index: 1001;
+    z-index: 900; /* the dock's layer: under dialogs and their backdrops */
     top: 0;
     bottom: 0;
     left: max(0px, calc((100vw - 1440px) / 2));
@@ -180,7 +180,16 @@ html[data-theme="dark"] .app-skeleton { background: linear-gradient(90deg, #1531
     -webkit-backdrop-filter: blur(24px) saturate(180%);
     backdrop-filter: blur(24px) saturate(180%);
   }
-  .zx-customer-sidebar-brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 10px; color: var(--app-text); text-decoration: none; }
+  .zx-customer-sidebar-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 0 10px 8px; }
+  .zx-customer-sidebar-brand { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--app-text); text-decoration: none; }
+  .zx-customer-sidebar-toggle {
+    width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; padding: 0; cursor: pointer;
+    border: 0; border-radius: 19px; background: rgba(255, 255, 255, 0.7); color: #3f4a46;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08), inset 0 1px 1px rgba(255, 255, 255, 0.9);
+  }
+  .zx-customer-sidebar-toggle:hover { color: var(--app-brand-deep); background: #ffffff; }
+  .zx-customer-sidebar-toggle:focus-visible { outline: 2px solid var(--app-brand); outline-offset: 2px; }
+  .zx-customer-sidebar-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
   .zx-customer-sidebar-brand img { width: 40px; height: 40px; flex: 0 0 40px; border-radius: 13px; object-fit: cover; box-shadow: var(--app-shadow-card); }
   .zx-customer-sidebar-brand span { display: grid; gap: 2px; min-width: 0; }
   .zx-customer-sidebar-brand b { font-size: 15px; font-weight: 800; letter-spacing: 0.8px; color: var(--app-header); }
@@ -205,13 +214,47 @@ html[data-theme="dark"] .app-skeleton { background: linear-gradient(90deg, #1531
   .zx-customer-sidebar nav a.active { background: rgba(15, 175, 122, 0.13); color: var(--app-brand-deep); }
   .zx-customer-sidebar nav a.active svg { stroke-width: 2.3; }
   .zx-customer-sidebar nav a.active b { font-weight: 800; }
-  /* The sidebar carries the brand now; the top bar keeps who is signed in and the actions. */
-  [data-customer-architecture] .zx-global-topbar .zx-topbar-logo { display: none !important; }
-  [data-customer-architecture] .zx-global-topbar .zx-topbar-copy strong { display: none !important; }
-  [data-customer-architecture] .zx-global-topbar .zx-topbar-copy small { font-size: 13px !important; font-weight: 700; color: #ffffff !important; }
+  /* The sidebar carries the logo; the top bar trades the brand text for the home page's avatar + search. */
+  [data-customer-architecture] .zx-global-topbar .zx-topbar-brand { display: none !important; }
+  [data-customer-architecture] .zx-global-topbar { gap: 16px !important; padding-inline: 20px !important; }
+  [data-customer-architecture] .zx-global-topbar .zx-topbar-quick { display: flex !important; flex: 1 1 auto; align-items: center; gap: 12px; min-width: 0; }
+  /* Same look as the home page's avatar + search (hub.module.css .appRoundGlass / .appSearchRing / .appSearchPill). */
+  [data-customer-architecture] .zx-global-topbar { height: auto !important; min-height: calc(72px + env(safe-area-inset-top)) !important; }
+  .zx-topbar-avatar {
+    flex: 0 0 48px; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center;
+    color: #ffffff; font-size: 17px; font-weight: 800; letter-spacing: 0.5px; text-decoration: none;
+    background: rgba(255, 255, 255, 0.2); border: 1px solid rgba(255, 255, 255, 0.32);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.45), 0 8px 22px rgba(0, 30, 36, 0.18);
+    -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
+  }
+  .zx-topbar-search {
+    flex: 1 1 auto; min-width: 0; padding: 1.6px; border-radius: 999px; text-decoration: none;
+    background: linear-gradient(90deg, #b9a4ff, #7fd3ff, #ffd38a); box-shadow: 0 10px 24px rgba(0, 30, 36, 0.16);
+  }
+  .zx-topbar-search-pill {
+    height: 46px; border-radius: 999px; display: flex; align-items: center; gap: 9px; padding: 0 16px;
+    background: rgba(255, 255, 255, 0.94); color: #7c8b86; font-size: 14.5px; font-weight: 600;
+  }
+  .zx-topbar-search-pill > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .zx-topbar-search svg { flex: 0 0 20px; width: 20px; height: 20px; }
+  .zx-topbar-avatar:focus-visible, .zx-topbar-search:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+  /* Collapsed: an icon rail, labels as tooltips, the toggle under the logo. */
+  html[data-zx-sidebar="collapsed"] { --zx-sidebar-w: 76px; }
+  html[data-zx-sidebar="collapsed"] .zx-customer-sidebar { padding-inline: 10px; align-items: center; }
+  html[data-zx-sidebar="collapsed"] .zx-customer-sidebar-head { flex-direction: column; padding: 4px 0 10px; gap: 12px; }
+  html[data-zx-sidebar="collapsed"] .zx-customer-sidebar-brand span,
+  html[data-zx-sidebar="collapsed"] .zx-customer-sidebar nav b { display: none; }
+  html[data-zx-sidebar="collapsed"] .zx-customer-sidebar nav a { width: 52px; padding: 0; justify-content: center; }
+  .zx-customer-sidebar, .zx-mobile-app[data-customer-architecture] { transition: width 0.2s ease, padding-left 0.2s ease; }
   html[data-theme="dark"] .zx-customer-sidebar { background: rgba(14, 30, 27, 0.86); box-shadow: 10px 0 34px rgba(0, 0, 0, 0.3); }
   html[data-theme="dark"] .zx-customer-sidebar-brand b { color: #e6f4ee; }
   html[data-theme="dark"] .zx-customer-sidebar nav a { color: #b5c9c0; }
   html[data-theme="dark"] .zx-customer-sidebar nav a.active { color: #9ae0be; }
+  html[data-theme="dark"] .zx-customer-sidebar-toggle { background: rgba(255, 255, 255, 0.08); color: #b5c9c0; }
 }
-@media (min-width: 1024px) and (prefers-reduced-motion: reduce) { .zx-customer-sidebar nav a { transition: none; } }
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) { .zx-customer-sidebar, .zx-customer-sidebar nav a, .zx-mobile-app[data-customer-architecture] { transition: none; } }
+
+/* ── Fields inside their own shell (search pills, the location search): the shell has the shadow, the input none ── */
+.zx-bare-input, .zx-bare-input:focus { box-shadow: none !important; background: transparent !important; }
+:where(div, label, span, form):has(> .zx-bare-input:focus-visible) { outline: 2px solid rgba(15, 175, 122, 0.45); outline-offset: 1px; }
+

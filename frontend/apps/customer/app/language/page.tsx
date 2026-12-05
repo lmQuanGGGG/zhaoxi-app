@@ -2,6 +2,7 @@
 
 import {appLocaleNames,useZhaoXiAppLocale,type ZhaoXiAppLocale}from"@zhaoxi/i18n";
 import {CustomerPageHeader,CustomerShell} from "../_components/CustomerShell";
+import { CustomerIcon } from "../_components/CustomerIcon";
 
 const copy={
  "zh-CN":{title:"语言设置",hint:"选择赵喜的显示语言"},
@@ -43,7 +44,7 @@ export default function Language(){
         <small style={{display:"block",color:"#94A3B8",fontSize:11,marginTop:2}}>{code}</small>
        </div>
        {locale===code&&(
-        <span style={{color:"#059669",fontSize:18,fontWeight:800}}>✓</span>
+        <span style={{color:"#059669",fontSize:18,fontWeight:800}}><CustomerIcon name="check" size={20}/></span>
        )}
       </button>
      ))}

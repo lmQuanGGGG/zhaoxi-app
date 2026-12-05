@@ -10,6 +10,7 @@ import {
   customerShellStyles as shell,
 } from "../_components/CustomerShell";
 import styles from "../customer-center.module.css";
+import { CustomerIcon } from "../_components/CustomerIcon";
 const C = {
   "zh-CN": {
     title: "消息中心",
@@ -291,8 +292,9 @@ export default function Messages() {
         <i>›</i>
       </Link>
       <label className={styles.messageSearch}>
-        <span aria-hidden="true">⌕</span>
+        <CustomerIcon name="search" size={17}/>
         <input
+          className="zx-bare-input"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder={`${t.title}…`}

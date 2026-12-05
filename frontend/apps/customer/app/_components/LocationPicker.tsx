@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ZhaoXiAppLocale } from "@zhaoxi/i18n";
+import { CustomerIcon } from "./CustomerIcon";
 
 type Point = { latitude: number; longitude: number };
 type AddressSuggestion = { coordinate: Point; label: string };
@@ -217,33 +218,33 @@ export default function LocationPicker({ locale, address, point, onAddress, onPo
   return <section style={{ display: "grid", gap: 10 }}>
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
       <b>{t.title}</b>
-      <button type="button" className="zx-loc-btn" onClick={currentLocation} disabled={busy} style={buttonStyle}>◎ {busy ? t.locate : t.current}</button>
+      <button type="button" className="zx-loc-btn" onClick={currentLocation} disabled={busy} style={buttonStyle}><CustomerIcon name="location" size={17} /> {busy ? t.locate : t.current}</button>
     </div>
     <div style={{ position: "relative", zIndex: 10 }}>
       <div style={searchShellStyle}>
-        <span aria-hidden="true" style={{ color: "#07845a", fontSize: 20 }}>⌕</span>
-        <input value={address} onChange={(event) => { onAddress(event.target.value); setSuggestions([]); setShowSuggestions(true); setSearching(event.target.value.trim().length >= 3); setError(""); }} onFocus={() => suggestions.length && setShowSuggestions(true)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void geocodeAddress(); } }} placeholder={t.search} autoComplete="street-address" maxLength={300} required style={searchInputStyle}/>
+        <CustomerIcon name="search" size={19} style={{ color: "#0FAF7A", flexShrink: 0 }} />
+        <input className="zx-bare-input" value={address} onChange={(event) => { onAddress(event.target.value); setSuggestions([]); setShowSuggestions(true); setSearching(event.target.value.trim().length >= 3); setError(""); }} onFocus={() => suggestions.length && setShowSuggestions(true)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void geocodeAddress(); } }} placeholder={t.search} autoComplete="street-address" maxLength={300} required style={searchInputStyle}/>
         <button type="button" className="zx-loc-search-btn" onClick={() => void geocodeAddress()} disabled={busy || searching || !address.trim()} style={searchButtonStyle}>{searching ? "…" : t.find}</button>
       </div>
       {showSuggestions && (searching || suggestions.length > 0) && <div className="zx-suggestion-list" style={suggestionListStyle}>
         {searching && suggestions.length === 0 && <div style={{ padding: "13px 14px", color: "#648178", fontWeight: 650 }}>{t.searching}</div>}
         {suggestions.map((suggestion, index) => <button type="button" className="zx-suggestion-item" key={`${suggestion.coordinate.latitude}-${suggestion.coordinate.longitude}-${index}`} onMouseDown={(event) => event.preventDefault()} onClick={() => selectSuggestion(suggestion)} style={{...suggestionStyle, borderBottom: index < suggestions.length - 1 ? "1px solid #f1f5f9" : "none"}}>
-          <span aria-hidden="true" style={{ color: "#079b68", fontSize: 16, marginTop: 2, flexShrink: 0 }}>📍</span>
+          <CustomerIcon name="location" size={17} style={{ color: "#0FAF7A", marginTop: 1, flexShrink: 0 }} />
           <span style={{ flex: 1, minWidth: 0, wordBreak: "break-word", fontSize: 13, lineHeight: 1.45, color: "#1e293b" }}>{suggestion.label}</span>
         </button>)}
       </div>}
     </div>
     <div ref={mapNode} style={{ height: 320, borderRadius: 22, overflow: "hidden", border: 0, background: "#eaf3ef", boxShadow: "0 12px 32px rgba(15,70,52,.12)" }}/>
     <small style={{ color: "#64748b" }}>{t.hint}</small>
-    {point && <small style={{ color: "#047857" }}>✓ {point.latitude.toFixed(6)}, {point.longitude.toFixed(6)}</small>}
+    {point && <small style={{ color: "#047857", display: "inline-flex", alignItems: "center", gap: 6 }}><CustomerIcon name="check" size={15} /> {point.latitude.toFixed(6)}, {point.longitude.toFixed(6)}</small>}
     {error && <small style={{ color: "#be123c", fontWeight: 650 }}>{error}</small>}
   </section>;
 }
 
-const buttonStyle = { border: 0, background: "#ecfdf5", color: "#047857", borderRadius: 12, padding: "9px 14px", fontWeight: 750, cursor: "pointer", height: "auto", boxShadow: "0 2px 8px rgba(4,120,87,0.12)" } as const;
-const searchShellStyle = { minHeight: 52, display: "flex", alignItems: "center", gap: 9, padding: "0 8px 0 14px", border: 0, borderRadius: 16, background: "rgba(255,255,255,.98)", boxShadow: "0 2px 8px rgba(15,23,42,.08), 0 8px 24px rgba(15,23,42,.06)" } as const;
+const buttonStyle = { display: "inline-flex", alignItems: "center", gap: 6, border: 0, background: "rgba(15,175,122,.12)", color: "#183F35", borderRadius: 999, padding: "9px 14px", fontWeight: 750, cursor: "pointer", height: "auto", boxShadow: "none" } as const;
+const searchShellStyle = { minHeight: 52, display: "flex", alignItems: "center", gap: 9, padding: "0 7px 0 14px", border: 0, borderRadius: 26, background: "#ffffff", boxShadow: "0 10px 34px rgba(15,23,42,.075)" } as const;
 const searchInputStyle = { flex: 1, minWidth: 0, height: 48, border: 0, outline: 0, background: "transparent", color: "#153b2f", fontSize: 15, fontWeight: 600 } as const;
-const searchButtonStyle = { minWidth: 58, height: 38, border: 0, borderRadius: 11, padding: "0 12px", background: "#079b68", color: "white", fontWeight: 800, cursor: "pointer" } as const;
+const searchButtonStyle = { minWidth: 58, height: 38, border: 0, borderRadius: 19, padding: "0 14px", background: "#0FAF7A", color: "white", fontWeight: 800, cursor: "pointer", boxShadow: "none" } as const;
 const suggestionListStyle = { position: "absolute", top: "calc(100% + 6px)", left: 0, right: 0, zIndex: 9999, maxHeight: "280px", overflowY: "auto", border: 0, borderRadius: 16, background: "white", boxShadow: "0 16px 40px rgba(15,23,42,.15)", padding: "4px 0", margin: 0 } as const;
 const suggestionStyle = { width: "100%", height: "auto", minHeight: "52px", maxHeight: "none", display: "flex", alignItems: "flex-start", gap: 10, padding: "12px 14px", border: 0, borderRadius: 0, background: "white", color: "#1e293b", textAlign: "left", fontWeight: 500, lineHeight: 1.45, cursor: "pointer", boxShadow: "none" } as const;
 

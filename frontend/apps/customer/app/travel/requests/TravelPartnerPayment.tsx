@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useZhaoXiAppLocale } from "@zhaoxi/i18n";
+import { CustomerIcon } from "../../_components/CustomerIcon";
+import { Art3D } from "@zhaoxi/ui/art3d";
 const C = {
   "zh-CN": {
     title: "向合作伙伴付款",
@@ -139,9 +141,9 @@ export default function TravelPartnerPayment({
         background: "#f8faf9",
       }}
     >
-      <b style={{ fontSize: 9 }}>💳 {t.title}</b>
+      <b style={{ fontSize: 9 }}><Art3D kind="card" size={16}/> {t.title}</b>
       <small style={{ display: "block", marginTop: 3, color: "#067647" }}>
-        ✓ {t.direct}
+        <CustomerIcon name="check" size={11} style={{verticalAlign:"-2px"}}/> {t.direct}
       </small>
       {state.status !== "not_started" && (
         <div style={{ fontSize: 8, marginTop: 5 }}>

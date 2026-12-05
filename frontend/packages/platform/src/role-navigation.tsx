@@ -1,6 +1,6 @@
 "use client";
 import Link from"next/link";
-import{useMemo,useState,type MouseEvent,type PointerEvent}from"react";
+import{useEffect,useMemo,useState,type MouseEvent,type PointerEvent}from"react";
 import{usePathname}from"next/navigation";
 import{useZhaoXiAppLocale}from"@zhaoxi/i18n";
 import type{ZhaoXiRole}from"@zhaoxi/auth";
@@ -9,11 +9,11 @@ type ActiveRole=Extract<ZhaoXiRole,"customer"|"partner"|"admin">;
 type Item={key:string;href:string;icon:"home"|"command"|"grid"|"chart"|"pay"|"orders"|"messages"|"profile"|"store"|"settlement"|"support";labels:Record<string,string>};
 
 const labels={
- "vi-VN":{more:"Thêm",close:"Đóng",menu:"Chức năng",customer:"Khách hàng",partner:"Đối tác",admin:"Quản trị"},
- "en-US":{more:"More",close:"Close",menu:"Functions",customer:"Customer",partner:"Partner",admin:"Admin"},
- "ko-KR":{more:"더 보기",close:"닫기",menu:"기능",customer:"고객",partner:"파트너",admin:"관리자"},
- "zh-CN":{more:"更多",close:"关闭",menu:"功能",customer:"客户",partner:"合作伙伴",admin:"管理"},
- "zh-TW":{more:"更多",close:"關閉",menu:"功能",customer:"客戶",partner:"合作夥伴",admin:"管理"},
+ "vi-VN":{collapse:"Thu gọn thanh bên",expand:"Mở rộng thanh bên",more:"Thêm",close:"Đóng",menu:"Chức năng",customer:"Khách hàng",partner:"Đối tác",admin:"Quản trị"},
+ "en-US":{collapse:"Collapse sidebar",expand:"Expand sidebar",more:"More",close:"Close",menu:"Functions",customer:"Customer",partner:"Partner",admin:"Admin"},
+ "ko-KR":{collapse:"사이드바 접기",expand:"사이드바 펼치기",more:"더 보기",close:"닫기",menu:"기능",customer:"고객",partner:"파트너",admin:"관리자"},
+ "zh-CN":{collapse:"收起侧边栏",expand:"展开侧边栏",more:"更多",close:"关闭",menu:"功能",customer:"客户",partner:"合作伙伴",admin:"管理"},
+ "zh-TW":{collapse:"收合側邊欄",expand:"展開側邊欄",more:"更多",close:"關閉",menu:"功能",customer:"客戶",partner:"合作夥伴",admin:"管理"},
 } as const;
 
 const L=(vi:string,en:string,zh:string,tw=zh,ko=en)=>({"vi-VN":vi,"en-US":en,"zh-CN":zh,"zh-TW":tw,"ko-KR":ko});
@@ -79,12 +79,19 @@ function Icon({name}:{name:Item["icon"]}){
  };
  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d={p[name]}/></svg>
 }
+const SIDEBAR_KEY="zhaoxi-customer-sidebar-collapsed";
+function SidebarToggleIcon(){return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M9.5 5v14"/></svg>}
 function ServiceGemIcon(){return <span className="zx-customer-services-gem" aria-hidden="true"><i/><i/><i/><i/></span>}
 function active(path:string,href:string){if(href.startsWith("/?view=")){if(typeof window==="undefined")return false;return path==="/"&&new URLSearchParams(window.location.search).get("view")===href.split("=")[1]}if(href==="/services"&&path.startsWith("/service/"))return true;if(href==="/orders"&&path.startsWith("/order/"))return true;return href==="/"?path==="/"&&(!(typeof window!=="undefined")||!new URLSearchParams(window.location.search).get("view")):path===href||path.startsWith(href+"/")}
 
 export function UnifiedRoleNavigation({role}:{role:ActiveRole}){
  const{locale}=useZhaoXiAppLocale();const copy=labels[locale];const pathname=usePathname();const[open,setOpen]=useState(false);const[pending,setPending]=useState<{href:string;from:string}|null>(null);
  const items=useMemo(()=>primary[role],[role]),more=useMemo(()=>extra[role],[role]);
+ // Sidebar open/closed is remembered per browser and exposed on <html> so the shell CSS can narrow it to an icon rail.
+ const[collapsed,setCollapsed]=useState(false);
+ useEffect(()=>{if(role!=="customer")return;try{setCollapsed(localStorage.getItem(SIDEBAR_KEY)==="1")}catch{}},[role]);
+ useEffect(()=>{if(role!=="customer")return;const html=document.documentElement;if(collapsed)html.dataset.zxSidebar="collapsed";else delete html.dataset.zxSidebar;return()=>{delete html.dataset.zxSidebar}},[collapsed,role]);
+ const toggleSidebar=()=>setCollapsed(v=>{const next=!v;try{localStorage.setItem(SIDEBAR_KEY,next?"1":"0")}catch{}return next});
  const customerService=role==="customer"?items.find(item=>item.key==="services"):undefined;
  const visibleItems=role==="customer"?items.filter(item=>item.key!=="services"):items;
  const activePath=role==="customer"&&pending?.from===pathname?pending.href:pathname;
@@ -92,7 +99,7 @@ export function UnifiedRoleNavigation({role}:{role:ActiveRole}){
  const linkProps=(href:string)=>({prefetch:true,onPointerDown:(e:PointerEvent)=>prime(href,e),onPointerCancel:()=>setPending(null),onClick:(e:MouseEvent)=>prime(href,e)});
  // Wide screens (≥1024px, customer-only CSS in apps/customer/app/app-parity.css) swap the floating dock for this
  // left sidebar; below that it stays display:none and the dock is the only navigation, as in the app.
- const sidebar=role==="customer"?<aside className="zx-customer-sidebar" data-customer-sidebar="1"><Link href="/" prefetch={true} className="zx-customer-sidebar-brand" aria-label="ZhaoXi"><img src="/brand-logo.png" alt="" width={40} height={40}/><span><b>ZHAOXI</b><small>{copy.customer}</small></span></Link><nav aria-label={copy.menu}>{items.map(i=>{const selected=active(activePath,i.href);return <Link key={i.key} href={i.href} {...linkProps(i.href)} className={selected?"active":""} aria-current={selected?"page":undefined}><span><Icon name={i.icon}/></span><b>{i.labels[locale]}</b></Link>})}</nav></aside>:null;
+ const sidebar=role==="customer"?<aside className="zx-customer-sidebar" data-customer-sidebar="1"><div className="zx-customer-sidebar-head"><Link href="/" prefetch={true} className="zx-customer-sidebar-brand" aria-label="ZhaoXi"><img src="/brand-logo.png" alt="" width={40} height={40}/><span><b>ZHAOXI</b><small>{copy.customer}</small></span></Link><button type="button" className="zx-customer-sidebar-toggle" onClick={toggleSidebar} aria-label={collapsed?copy.expand:copy.collapse} title={collapsed?copy.expand:copy.collapse} aria-expanded={!collapsed}><SidebarToggleIcon/></button></div><nav aria-label={copy.menu}>{items.map(i=>{const selected=active(activePath,i.href);return <Link key={i.key} href={i.href} {...linkProps(i.href)} className={selected?"active":""} aria-current={selected?"page":undefined} title={collapsed?i.labels[locale]:undefined}><span><Icon name={i.icon}/></span><b>{i.labels[locale]}</b></Link>})}</nav></aside>:null;
  return <>{sidebar}<div className={role==="customer"?"zx-customer-dock":undefined}><nav className="zx-role-bottom-nav" data-authoritative-bottom-navigation="18.4.5" aria-label={copy.menu}>{visibleItems.map(i=>{const selected=active(activePath,i.href),content=<><span><Icon name={i.icon}/></span><small>{i.labels[locale]}</small></>;return role==="customer"?<Link key={i.key} href={i.href} prefetch={true} className={selected?"active":""} aria-label={i.labels[locale]} aria-current={selected?"page":undefined} onPointerDown={e=>prime(i.href,e)} onPointerCancel={()=>setPending(null)} onClick={e=>prime(i.href,e)}>{content}</Link>:<a key={i.key} href={i.href} className={selected?"active":""} aria-current={selected?"page":undefined}>{content}</a>})}</nav>
  {customerService&&<Link href={customerService.href} prefetch={true} className={`zx-customer-services-trigger ${active(activePath,customerService.href)?"active":""}`} aria-label={customerService.labels[locale]} onPointerDown={e=>prime(customerService.href,e)} onPointerCancel={()=>setPending(null)} onClick={e=>prime(customerService.href,e)}><ServiceGemIcon/></Link>}</div>
  {role!=="customer"&&<button type="button" className="zx-role-more-trigger" onClick={()=>setOpen(true)} aria-label={copy.more}>•••</button>}

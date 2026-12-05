@@ -9,6 +9,7 @@ import FavoriteServiceButton from "./FavoriteServiceButton";
 import { CustomerServiceIcon } from "./CustomerServiceIcon";
 import { Art3D } from "@zhaoxi/ui/art3d";
 import type { ReactNode } from "react";
+import { CustomerIcon } from "./CustomerIcon";
 
 const C={
  "zh-CN":{resume:"继续浏览",recent:"最近浏览",favorites:"我的收藏",partners:"最近查看的合作伙伴",forYou:"为你推荐",discover:"打开个性化发现",from:"起",privacy:"根据您在赵喜中的收藏与最近浏览生成。",shortcuts:"已保存的需求"},
@@ -37,7 +38,7 @@ export default function PersonalizedHomeFeed(){
   {d.intentShortcuts?.length>0&&<section style={box}><b style={sectionTitle}><Art3D kind="bookmark"/> {t.shortcuts}</b><div style={chipRail}>{d.intentShortcuts.map((x:any)=><Link key={x.id} href={x.shortcutHref} onClick={()=>{fetch(`/api/customer-intents/${x.id}/use`,{method:"POST"}).catch(()=>{})}} style={chip}>{x.watchEnabled?<Art3D kind="notifications" size={14}/>:x.isPinned?<Art3D kind="pin" size={14}/>:<Art3D kind="search" size={14}/>} {x.label}</Link>)}</div></section>}
   {(r||d.recentlyViewedPartners?.length>0)&&<section style={shortcutRow}>
    {r&&<Link href={r.publicHref} style={resumeShortcut}><b style={shortcutTitle}><Art3D kind="play"/> {t.resume}</b><div style={shortcutBody}><div style={shortcutThumb}>{r.imageUrl?<img src={thumbnailSrc(r.imageUrl,48)} alt="" loading="lazy" style={cover}/>:<CustomerServiceIcon serviceId={r.moduleCode} size={34}/>}</div><div style={{minWidth:0}}><small style={secondary}>{localizeServiceModuleName(locale, r.moduleCode, r.moduleName)}</small><b style={title}>{localizeServiceName(locale, r.name, r.code)}</b><small style={secondary}>{localizeOrganizationName(locale, r.organizationCode, r.organizationName, r.metadata?.organizationMetadata)}</small></div></div></Link>}
-   {d.recentlyViewedPartners?.length>0&&<Link href={d.recentlyViewedPartners[0].href} style={partnerShortcut}><b style={shortcutTitle}><Art3D kind="store"/> {t.partners}</b><div style={shortcutBody}><span style={partnerShortcutIcon}><Art3D kind="store" size={30}/></span><div style={{minWidth:0}}><b style={title}>{localizeOrganizationName(locale, d.recentlyViewedPartners[0].code, d.recentlyViewedPartners[0].name)}</b>{d.recentlyViewedPartners[0].verifiedBadgeCount>0&&<small style={{...secondary,color:"var(--customer-brand-strong)"}}>✓</small>}</div></div></Link>}
+   {d.recentlyViewedPartners?.length>0&&<Link href={d.recentlyViewedPartners[0].href} style={partnerShortcut}><b style={shortcutTitle}><Art3D kind="store"/> {t.partners}</b><div style={shortcutBody}><span style={partnerShortcutIcon}><Art3D kind="store" size={30}/></span><div style={{minWidth:0}}><b style={title}>{localizeOrganizationName(locale, d.recentlyViewedPartners[0].code, d.recentlyViewedPartners[0].name)}</b>{d.recentlyViewedPartners[0].verifiedBadgeCount>0&&<small style={{...secondary,color:"var(--customer-brand-strong)"}}><CustomerIcon name="check" size={13}/></small>}</div></div></Link>}
   </section>}
   <Feed locale={locale} title={<><Art3D kind="heart"/> {t.favorites}</>} items={d.favorites||[]} favorite/>
   <Feed locale={locale} title={<><Art3D kind="sparkle"/> {t.forYou}</>} items={d.forYou||[]} layout="grid"/>

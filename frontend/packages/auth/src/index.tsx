@@ -2523,13 +2523,14 @@ export function SessionToolbar() {
   if (!session) return null;
   const t = gateCopy[locale];
   const copy = {
-    "zh-CN": { theme:"界面", notification:"通知", cart:"购物车", assistant:"赵喜助手", customer:"客户", partner:"合作伙伴", admin:"管理端", driver:"配送员", assistantDescription:"赵喜平台导航与运营助手。", support:"支持", close:"关闭" },
-    "zh-TW": { theme:"介面", notification:"通知", cart:"購物車", assistant:"趙喜助手", customer:"客戶", partner:"合作夥伴", admin:"管理端", driver:"配送員", assistantDescription:"趙喜平台導航與營運助手。", support:"支援", close:"關閉" },
-    "vi-VN": { theme:"Giao diện", notification:"Thông báo", cart:"Giỏ hàng", assistant:"Trợ lý ZhaoXi", customer:"Khách hàng", partner:"Đối tác", admin:"Quản trị", driver:"Tài xế", assistantDescription:"Trợ lý điều hướng và hỗ trợ vận hành ZhaoXi.", support:"Hỗ trợ", close:"Đóng" },
-    "en-US": { theme:"Theme", notification:"Notifications", cart:"Cart", assistant:"ZhaoXi Assistant", customer:"Customer", partner:"Partner", admin:"Admin", driver:"Driver", assistantDescription:"ZhaoXi navigation and operations assistant.", support:"Support", close:"Close" },
-    "ko-KR": { theme:"테마", notification:"알림", cart:"장바구니", assistant:"ZhaoXi 도우미", customer:"고객", partner:"파트너", admin:"관리자", driver:"기사", assistantDescription:"ZhaoXi 길잡이 및 운영 도우미.", support:"지원", close:"닫기" },
+    "zh-CN": { search:"搜索服务、美食、房源…", profile:"我的", theme:"界面", notification:"通知", cart:"购物车", assistant:"赵喜助手", customer:"客户", partner:"合作伙伴", admin:"管理端", driver:"配送员", assistantDescription:"赵喜平台导航与运营助手。", support:"支持", close:"关闭" },
+    "zh-TW": { search:"搜尋服務、美食、房源…", profile:"我的", theme:"介面", notification:"通知", cart:"購物車", assistant:"趙喜助手", customer:"客戶", partner:"合作夥伴", admin:"管理端", driver:"配送員", assistantDescription:"趙喜平台導航與營運助手。", support:"支援", close:"關閉" },
+    "vi-VN": { search:"Tìm dịch vụ, món ăn, nhà…", profile:"Cá nhân", theme:"Giao diện", notification:"Thông báo", cart:"Giỏ hàng", assistant:"Trợ lý ZhaoXi", customer:"Khách hàng", partner:"Đối tác", admin:"Quản trị", driver:"Tài xế", assistantDescription:"Trợ lý điều hướng và hỗ trợ vận hành ZhaoXi.", support:"Hỗ trợ", close:"Đóng" },
+    "en-US": { search:"Search services, food, homes…", profile:"Profile", theme:"Theme", notification:"Notifications", cart:"Cart", assistant:"ZhaoXi Assistant", customer:"Customer", partner:"Partner", admin:"Admin", driver:"Driver", assistantDescription:"ZhaoXi navigation and operations assistant.", support:"Support", close:"Close" },
+    "ko-KR": { search:"서비스, 음식, 집 검색…", profile:"내 정보", theme:"테마", notification:"알림", cart:"장바구니", assistant:"ZhaoXi 도우미", customer:"고객", partner:"파트너", admin:"관리자", driver:"기사", assistantDescription:"ZhaoXi 길잡이 및 운영 도우미.", support:"지원", close:"닫기" },
   }[locale] as any;
   const roleLabel=(copy as any)[session.role]||"ZhaoXi";
+  const initials=(session.displayName||"ZhaoXi").split(/\s+/).filter(Boolean).slice(-2).map((part:string)=>part[0]).join("").toUpperCase()||"ZX";
   const localeShort=locale==="vi-VN"?"VI":locale==="en-US"?"EN":locale==="ko-KR"?"KO":"ZH";
   return <>
     <header className="zx-global-topbar" data-unified-top-bar="18.3.3">
@@ -2537,6 +2538,13 @@ export function SessionToolbar() {
         <div className="zx-topbar-logo"><img src="/brand-logo.png" alt="ZhaoXi" style={{width:"100%",height:"100%",objectFit:"cover",borderRadius:"inherit",display:"block"}} /></div>
         <div className="zx-topbar-copy"><strong>ZHAOXI</strong><small>{session.displayName && session.displayName !== roleLabel && session.displayName !== "WeChat user" ? `${roleLabel} · ${session.displayName}` : roleLabel}</small></div>
       </div>
+      {session.role === "customer" && (
+        // Wide screens only (customer app-parity.css): the home page's avatar + search move up here and replace the brand.
+        <div className="zx-topbar-quick" style={{display:"none"}}>
+          <a className="zx-topbar-avatar" href="/profile" aria-label={session.displayName || copy.profile}>{initials}</a>
+          <a className="zx-topbar-search" href="/search"><span className="zx-topbar-search-pill"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><defs><linearGradient id="zx-topbar-spark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#D9A441"/><stop offset="1" stopColor="#1F6B57"/></linearGradient></defs><path d="M12 2.5c.6 4.6 2.9 6.9 7.5 7.5-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5 4.6-.6 6.9-2.9 7.5-7.5Z" fill="url(#zx-topbar-spark)"/><path d="M19 15.5c.25 1.9 1.1 2.8 3 3-1.9.25-2.75 1.1-3 3-.25-1.9-1.1-2.75-3-3 1.9-.2 2.75-1.1 3-3Z" fill="#F5B53F"/></svg><span>{copy.search}</span></span></a>
+        </div>
+      )}
       <div className="zx-topbar-actions">
         <label className="zx-topbar-language" aria-label={gateCopy[locale].chooseLanguage}>
           <span className="zx-topbar-globe">◎</span><b>{localeShort}</b>

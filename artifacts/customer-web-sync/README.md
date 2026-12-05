@@ -44,3 +44,8 @@
 `desktop-1440-sidebar-{home,services}.jpg`. Từ 1024px trở lên, dock nổi dưới đáy (trước đó đè lên các thẻ nội dung) được ẩn. Thay vào đó là sidebar dọc cố định bên trái, rộng 232px: kính trắng, không viền, bóng mềm, có logo ZhaoXi và đủ 5 mục của dock (Trang chủ, Đơn hàng, Dịch vụ, Tin nhắn, Cá nhân). Mục đang mở được tô bằng một màu bạc hà duy nhất, giống thấu kính của dock. Nội dung chừa lề trái đúng 232px; thanh trên bỏ logo vì sidebar đã có. Dưới 1024px vẫn dùng dock như app.
 Markup nằm ở `packages/platform/src/role-navigation.tsx`, nên mọi trang đều có. CSS nằm ở `apps/customer/app/app-parity.css`.
 Đã kiểm tra bằng đo phần tử: ở 1023px chỉ có dock; ở 1024px và 1440px sidebar nằm ở x=0–232 và nội dung bắt đầu từ 232; ở 1920px sidebar nằm sát mép trái khung 1440px. Không trang nào bị cuộn ngang.
+
+Cập nhật sau đó:
+- Trên màn lớn, thanh trên bỏ dòng chữ "Khách hàng · …" và hiện avatar + ô tìm kiếm, giống y bản ở trang chủ. Hàng avatar + tìm kiếm của trang chủ được ẩn ở khổ này để không bị lặp. Logo nằm ở đầu sidebar.
+- Sidebar có nút đóng/mở. Khi thu gọn, sidebar còn một cột icon rộng 76px, nhãn hiện khi rê chuột. Trình duyệt nhớ lựa chọn này. Xem `desktop-1440-sidebar-collapsed.jpg`.
+

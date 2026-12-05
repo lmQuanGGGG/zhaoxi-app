@@ -3,6 +3,7 @@ import {useEffect,useState} from "react";
 import {listZhaoXiDevices,logoutAllZhaoXiSessions,revokeZhaoXiDevice,useZhaoXiSession,type ZhaoXiDeviceSession} from "@zhaoxi/auth";
 import {useZhaoXiAppLocale} from "@zhaoxi/i18n";
 import {CustomerPageHeader,CustomerShell} from "../../_components/CustomerShell";
+import { CustomerIcon } from "../../_components/CustomerIcon";
 
 const copy={
 "zh-CN":{back:"个人中心",title:"设备与登录",hint:"管理当前赵喜账户的登录设备。",current:"当前设备",last:"最近活动",revoke:"退出设备",all:"退出所有设备",none:"暂无活动设备",confirm:"确定退出所有赵喜设备吗？",pin:"设置 6 位登录密码",pinHint:"新设备可使用手机号和此密码登录，无需短信验证码。",pinAgain:"再次输入密码",savePin:"保存密码",pinMismatch:"两次输入的密码不一致。",pinSaved:"登录密码已保存。"},
@@ -25,7 +26,7 @@ export default function Security(){
   <section style={{display:"grid",gap:9}}>
    {!devices.length?<div style={card}>{t.none}</div>:devices.map(d=><article key={d.sessionId} style={card}>
     <div style={{display:"grid",gridTemplateColumns:"42px 1fr auto",gap:9,alignItems:"center"}}>
-      <div style={{width:40,height:40,borderRadius:13,display:"grid",placeItems:"center",background:"#ecfdf5",fontSize:19}}>📱</div>
+      <div style={{width:40,height:40,borderRadius:13,display:"grid",placeItems:"center",background:"#ecfdf5",fontSize:19,color:"#0FAF7A"}}><CustomerIcon name="phone" size={20}/></div>
       <div><b style={{display:"block",fontSize:12}}>{d.deviceName||d.deviceId||d.role}</b>{d.isCurrent&&<small style={{display:"block",color:"#078343",fontWeight:800,marginTop:3}}>{t.current}</small>}<small style={{display:"block",color:"#64748b",marginTop:3}}>{t.last}: {new Date(d.lastSeenAt).toLocaleString(locale)}</small></div>
       <button disabled={!!busy} onClick={()=>void revoke(d.sessionId)} style={{border:0,borderRadius:10,padding:"7px 8px",background:d.isCurrent?"#fff7ed":"#f1f5f9",color:d.isCurrent?"#c2410c":"#475569",fontSize:9,fontWeight:800}}>{busy===d.sessionId?"…":t.revoke}</button>
     </div>
