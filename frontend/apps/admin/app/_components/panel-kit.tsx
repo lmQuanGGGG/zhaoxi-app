@@ -490,7 +490,7 @@ export function DataTable<T>({
                   tabIndex={onRowClick ? 0 : undefined}
                 >
                   {columns.map((c) => (
-                    <td key={c.key} data-label={c.label || (typeof c.header === "string" ? c.header : "")} className={`${c.primary ? "is-primary" : ""}${c.hideOnPhone ? " zx-hide-phone" : ""}`} style={{ textAlign: c.align === "end" ? "right" : c.align === "center" ? "center" : undefined }}>
+                    <td key={c.key} data-label={c.label || (typeof c.header === "string" ? c.header : "")} className={`${c.primary ? "is-primary" : ""}${c.hideOnPhone ? " zx-hide-phone" : ""}${c.align === "end" ? " zx-num" : ""}`} style={{ textAlign: c.align === "end" ? "right" : c.align === "center" ? "center" : undefined }}>
                       {c.render(row)}
                     </td>
                   ))}

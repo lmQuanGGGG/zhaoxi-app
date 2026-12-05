@@ -1405,6 +1405,7 @@ button.zx-admin-card {
 }
 .zx-section {
   display: grid;
+  align-content: start; /* a taller neighbour must not stretch the title row */
   gap: 14px;
   min-width: 0;
   padding: 18px 20px;
@@ -1450,6 +1451,7 @@ button.zx-admin-card {
 .zx-split {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start; /* each card is as tall as its content */
   gap: 16px;
 }
 
@@ -1508,12 +1510,37 @@ button.zx-admin-card {
   .zx-section { padding: 15px; }
   .zx-drawer__body { padding: 14px 14px 22px; }
 }
-/* small table inside a drawer section */
-.zx-table--plain { font-size: 13px; }
-.zx-table--plain th { position: static; background: transparent; padding: 6px 8px; }
-.zx-table--plain td { padding: 8px; }
-.zx-table--plain th:first-child, .zx-table--plain td:first-child { padding-left: 0; }
-.zx-table--plain th:last-child, .zx-table--plain td:last-child { padding-right: 0; }
+/* A table inside a card (section, drawer, plain wrapper) is part of that card: no second card,
+   cells line up with the card's own padding, and a table wider than the card scrolls inside it. */
+.zx-section > *,
+.zx-drawer__body > *,
+.zx-table--plain { min-width: 0; }
+:is(.zx-section, .zx-drawer, .zx-table--plain) .zx-table-card {
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+:is(.zx-section, .zx-drawer, .zx-table--plain) .zx-table-card > .zx-admin-skeleton-rows,
+:is(.zx-section, .zx-drawer, .zx-table--plain) .zx-table-card > .zx-admin-state { padding: 8px 0; }
+:is(.zx-section, .zx-drawer, .zx-table--plain) .zx-table th {
+  position: static;
+  padding: 8px 10px;
+  background: transparent;
+  border-bottom: 1px solid #e8eeeb;
+}
+@media (min-width: 761px) {
+  :is(.zx-section, .zx-drawer, .zx-table--plain) .zx-table td { padding: 10px; }
+  :is(.zx-section, .zx-drawer, .zx-table--plain) .zx-table tbody tr:first-child td { border-top: 0; }
+  :is(.zx-section, .zx-drawer, .zx-table--plain) .zx-table :is(th, td):first-child { padding-left: 0; }
+  :is(.zx-section, .zx-drawer, .zx-table--plain) .zx-table :is(th, td):last-child { padding-right: 0; }
+}
+@media (max-width: 760px) {
+  /* row cards inside a card line up with its padding */
+  :is(.zx-section, .zx-drawer, .zx-table--plain) .zx-table tbody tr { padding: 12px 0; }
+}
+.zx-table--plain .zx-table { font-size: 13px; }
+/* Figures never break across lines; a narrow card scrolls the table instead of clipping it. */
+.zx-table td.zx-num { white-space: nowrap; }
 
 /* ---- support desk: list beside the conversation; one at a time on a phone ---- */
 .zx-support-desk {
