@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 
 // Forwards admin partner-statement calls to the backend with the session cookie as a bearer token.
 // CSV exports (`format=csv`) are streamed back as files; everything else is JSON.
-const backend = () => ((process.env.ZHAOXI_BACKEND_URL || process.env.NEXT_PUBLIC_ZHAOXI_API_URL || "").includes("zhaoxi-backend.vercel.app") ? "https://zhaoxi-app-puce.vercel.app" : (process.env.ZHAOXI_BACKEND_URL || process.env.NEXT_PUBLIC_ZHAOXI_API_URL || "https://zhaoxi-app-puce.vercel.app")).replace(/\/+$/, "");
+const backend = () => ((process.env.ZHAOXI_BACKEND_URL || process.env.NEXT_PUBLIC_ZHAOXI_API_URL || "").match(/zhaoxi-backend\.vercel\.app|zhaoxi-app-puce\.vercel\.app/) ? "https://api.zhaoxi.trieuhymedia.net" : (process.env.ZHAOXI_BACKEND_URL || process.env.NEXT_PUBLIC_ZHAOXI_API_URL || "https://api.zhaoxi.trieuhymedia.net")).replace(/\/+$/, "");
 
 export async function forward(request: NextRequest, path: string, method: "GET" | "PUT" | "DELETE" = "GET") {
   const headers: Record<string, string> = {};
