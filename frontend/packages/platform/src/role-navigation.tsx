@@ -1,6 +1,6 @@
 "use client";
 import Link from"next/link";
-import{useMemo,useState,type MouseEvent,type PointerEvent}from"react";
+import{useMemo,useState,type ComponentProps,type MouseEvent,type PointerEvent,type ReactNode}from"react";
 import{usePathname}from"next/navigation";
 import{useZhaoXiAppLocale}from"@zhaoxi/i18n";
 import type{ZhaoXiRole}from"@zhaoxi/auth";
@@ -82,6 +82,17 @@ function Icon({name}:{name:Item["icon"]}){
 function ServiceGemIcon(){return <span className="zx-customer-services-gem" aria-hidden="true"><i/><i/><i/><i/></span>}
 function active(path:string,href:string){if(href.startsWith("/?view=")){if(typeof window==="undefined")return false;return path==="/"&&new URLSearchParams(window.location.search).get("view")===href.split("=")[1]}if(href==="/services"&&path.startsWith("/service/"))return true;if(href==="/orders"&&path.startsWith("/order/"))return true;return href==="/"?path==="/"&&(!(typeof window!=="undefined")||!new URLSearchParams(window.location.search).get("view")):path===href||path.startsWith(href+"/")}
 
+export type ZhaoXiSidebarItem={key:string;href:string;label:string;icon:ReactNode;active:boolean;badge?:ReactNode;linkProps?:Omit<ComponentProps<typeof Link>,"href"|"className"|"children">};
+/**
+ * The web's left sidebar (≥1024px; styles in ./role-sidebar.css, which each app imports): brand with the role
+ * line, an optional slot (the partner's store switcher), the main items and an optional second group pinned
+ * to the bottom. Below 1024px it is display:none and each app keeps its own phone navigation.
+ */
+export function ZhaoXiSidebar({className,subtitle,ariaLabel,items,secondary,secondaryLabel,children}:{className?:string;subtitle:ReactNode;ariaLabel:string;items:ZhaoXiSidebarItem[];secondary?:ZhaoXiSidebarItem[];secondaryLabel?:string;children?:ReactNode}){
+ const link=(i:ZhaoXiSidebarItem)=><Link key={i.key} prefetch={true} {...i.linkProps} href={i.href} className={i.active?"active":""} aria-current={i.active?"page":undefined}><span>{i.icon}</span><b>{i.label}</b>{i.badge?<i>{i.badge}</i>:null}</Link>;
+ return <aside className={className?`zx-role-sidebar ${className}`:"zx-role-sidebar"}><Link href="/" prefetch={true} className="zx-role-sidebar-brand" aria-label="ZhaoXi"><img src="/brand-logo.png" alt="" width={40} height={40}/><span><b>ZHAOXI</b><small>{subtitle}</small></span></Link>{children}<nav aria-label={ariaLabel}>{items.map(link)}</nav>{secondary&&secondary.length>0?<nav aria-label={secondaryLabel||ariaLabel}>{secondary.map(link)}</nav>:null}</aside>;
+}
+
 export function UnifiedRoleNavigation({role}:{role:ActiveRole}){
  const{locale}=useZhaoXiAppLocale();const copy=labels[locale];const pathname=usePathname();const[open,setOpen]=useState(false);const[pending,setPending]=useState<{href:string;from:string}|null>(null);
  const items=useMemo(()=>primary[role],[role]),more=useMemo(()=>extra[role],[role]);
@@ -90,9 +101,9 @@ export function UnifiedRoleNavigation({role}:{role:ActiveRole}){
  const activePath=role==="customer"&&pending?.from===pathname?pending.href:pathname;
  const prime=(href:string,e:{button:number;metaKey:boolean;ctrlKey:boolean;shiftKey:boolean;altKey:boolean})=>{if(e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey)setPending({href,from:pathname})};
  const linkProps=(href:string)=>({prefetch:true,onPointerDown:(e:PointerEvent)=>prime(href,e),onPointerCancel:()=>setPending(null),onClick:(e:MouseEvent)=>prime(href,e)});
- // Wide screens (≥1024px, customer-only CSS in apps/customer/app/app-parity.css) swap the floating dock for this
- // left sidebar; below that it stays display:none and the dock is the only navigation, as in the app.
- const sidebar=role==="customer"?<aside className="zx-customer-sidebar" data-customer-sidebar="1"><Link href="/" prefetch={true} className="zx-customer-sidebar-brand" aria-label="ZhaoXi"><img src="/brand-logo.png" alt="" width={40} height={40}/><span><b>ZHAOXI</b><small>{copy.customer}</small></span></Link><nav aria-label={copy.menu}>{items.map(i=>{const selected=active(activePath,i.href);return <Link key={i.key} href={i.href} {...linkProps(i.href)} className={selected?"active":""} aria-current={selected?"page":undefined}><span><Icon name={i.icon}/></span><b>{i.labels[locale]}</b></Link>})}</nav></aside>:null;
+ // Wide screens (≥1024px) swap the floating dock for the shared left sidebar (layout: apps/customer/app/app-parity.css);
+ // below that it stays display:none and the dock is the only navigation, as in the app.
+ const sidebar=role==="customer"?<ZhaoXiSidebar className="zx-customer-sidebar" subtitle={copy.customer} ariaLabel={copy.menu} items={items.map(i=>({key:i.key,href:i.href,label:i.labels[locale],icon:<Icon name={i.icon}/>,active:active(activePath,i.href),linkProps:linkProps(i.href)}))}/>:null;
  return <>{sidebar}<div className={role==="customer"?"zx-customer-dock":undefined}><nav className="zx-role-bottom-nav" data-authoritative-bottom-navigation="18.4.5" aria-label={copy.menu}>{visibleItems.map(i=>{const selected=active(activePath,i.href),content=<><span><Icon name={i.icon}/></span><small>{i.labels[locale]}</small></>;return role==="customer"?<Link key={i.key} href={i.href} prefetch={true} className={selected?"active":""} aria-label={i.labels[locale]} aria-current={selected?"page":undefined} onPointerDown={e=>prime(i.href,e)} onPointerCancel={()=>setPending(null)} onClick={e=>prime(i.href,e)}>{content}</Link>:<a key={i.key} href={i.href} className={selected?"active":""} aria-current={selected?"page":undefined}>{content}</a>})}</nav>
  {customerService&&<Link href={customerService.href} prefetch={true} className={`zx-customer-services-trigger ${active(activePath,customerService.href)?"active":""}`} aria-label={customerService.labels[locale]} onPointerDown={e=>prime(customerService.href,e)} onPointerCancel={()=>setPending(null)} onClick={e=>prime(customerService.href,e)}><ServiceGemIcon/></Link>}</div>
  {role!=="customer"&&<button type="button" className="zx-role-more-trigger" onClick={()=>setOpen(true)} aria-label={copy.more}>•••</button>}
