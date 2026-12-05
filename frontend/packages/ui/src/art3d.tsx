@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useId, type CSSProperties } from "react";
 import { ART3D, SERVICE_ART, type Art3DKind, type ServiceArtCode } from "./art3d-data";
 
 export type { Art3DKind, ServiceArtCode };
@@ -12,6 +12,11 @@ const base: CSSProperties = { display: "inline-block", flex: "0 0 auto", width: 
  */
 function Svg3D({ svg, size, title, style, className }: { svg: string; size?: number; title?: string; style?: CSSProperties; className?: string }) {
   const box = size ? { width: size, height: size, verticalAlign: "middle" } : null;
+  // Gradient ids are shared by every copy of an icon. When the first copy sits in a hidden
+  // element (a collapsed sidebar, an inactive tab), browsers resolve url(#id) to it and the
+  // visible copies lose their fills, so each copy gets ids of its own.
+  const scope = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const html = svg.replace(/zx3d-/g, `zx3d-${scope}-`).replace("<svg ", '<svg width="100%" height="100%" ');
   return (
     <span
       className={className ? `zx-art3d ${className}` : "zx-art3d"}
@@ -19,7 +24,7 @@ function Svg3D({ svg, size, title, style, className }: { svg: string; size?: num
       aria-label={title}
       aria-hidden={title ? undefined : true}
       style={{ ...base, ...box, ...style }}
-      dangerouslySetInnerHTML={{ __html: svg.replace("<svg ", '<svg width="100%" height="100%" ') }}
+      dangerouslySetInnerHTML={{ __html: html }}
     />
   );
 }
