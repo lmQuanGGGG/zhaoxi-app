@@ -99,6 +99,11 @@ body {
 .zx-admin-app :where(textarea) {
   padding: 10px 12px;
 }
+/* `<small>` shrinks relative to its parent, so inside a 12px row it fell to ~10px. Keep it
+ * readable: never below 12px (zero specificity, an explicit size on the element still wins). */
+.zx-admin-app :where(small) {
+  font-size: max(12px, 0.85em);
+}
 /* Dropdowns: the native arrow ignores padding and sits flush on the right edge, so draw our own
  * chevron inset 12px. Class-level specificity (not :where) so a panel's `background` shorthand
  * keeps the chevron; the dark theme's !important background needs its own copy. */

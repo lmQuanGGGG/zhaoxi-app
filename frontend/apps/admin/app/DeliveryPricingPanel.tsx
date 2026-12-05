@@ -143,7 +143,7 @@ const copy = {
     save: "Lưu chính sách",
     saved: "Đã lưu chính sách thành công!",
     formula: "Công thức tính & Mô phỏng ví dụ",
-    customer: "Phí Customer thực trả",
+    customer: "Phí khách hàng thực trả",
     timezone: "Múi giờ",
     courierNoticeTitle: "Chế độ giao hàng bên thứ 3 (Xanh SM / Grab) đang kích hoạt",
     courierNoticeDesc: "Hiện tại các đơn món ăn đã chuyển sang hình thức gọi xe bên thứ 3 (Xanh SM / Grab). Tiền giao hàng do khách tự thanh toán trực tiếp cho tài xế khi nhận hàng. Cấu hình tính phí giao hàng tự động của nền tảng tạm thời được ẩn.",
