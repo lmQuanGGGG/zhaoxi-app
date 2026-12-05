@@ -29,6 +29,7 @@ import {useStoreModule} from "./_lib/use-store-module";
 import {ServiceOrderActions,ServiceOrderFacts,orderKindLabel,orderKindOf,runServiceOrderAction} from "./PartnerServiceOrder";
 import {OrderChatButton} from "./OrderChat";
 import {paymentMethodLabel,paymentStatusLabel} from "@zhaoxi/payment";
+import { partnerFeatures } from "./_lib/feature-switches";
 
 const sdk=createZhaoXiSdk();
 const copy={
@@ -108,6 +109,6 @@ function shortcuts(module:WorkspaceModule|null,locale:ZhaoXiLocale){
   ...(inventory==="housing"?[{href:"/housing-inventory",label:L("Kho nhà/phòng","Housing inventory","房源库存","房源庫存")}]:[]),
   ...(inventory==="travel"?[{href:"/travel-inventory",label:L("Kho tour","Tour inventory","旅游产品","旅遊產品")}]:[]),
   {href:"/settlements",label:L("Đối soát","Settlement","财务对账","財務對帳")},
-  {href:"/tools",label:L("Công cụ","Tools","工具")},
+  ...(partnerFeatures.tools?[{href:"/tools",label:L("Công cụ","Tools","工具")}]:[]),
  ];
 }
