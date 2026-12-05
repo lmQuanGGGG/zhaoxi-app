@@ -25,13 +25,8 @@ const CustomerRelationshipHub = dynamic(() => import("./CustomerRelationshipHub"
 const OperationsCommandCenter = dynamic(() => import("./OperationsCommandCenter"), { loading: PanelLoading });
 const OperationsRoutingPanel = dynamic(() => import("./OperationsRoutingPanel"), { loading: PanelLoading });
 const OperationsWorkflowCenter = dynamic(() => import("./OperationsWorkflowCenter"), { loading: PanelLoading });
-const PartnerPaymentGatewayOversight = dynamic(() => import("./PartnerPaymentGatewayOversight"), { loading: PanelLoading });
-const PaymentProviderHealthPanel = dynamic(() => import("./PaymentProviderHealthPanel"), { loading: PanelLoading });
-const PaymentProviderRuntimePanel = dynamic(() => import("./PaymentProviderRuntimePanel"), { loading: PanelLoading });
-const PaymentReconciliationPanel = dynamic(() => import("./PaymentReconciliationPanel"), { loading: PanelLoading });
-const PaymentExceptionPanel = dynamic(() => import("./PaymentExceptionPanel"), { loading: PanelLoading });
-const PaymentSupportEscalationPanel = dynamic(() => import("./PaymentSupportEscalationPanel"), { loading: PanelLoading });
-const PaymentSupportAnalyticsPanel = dynamic(() => import("./PaymentSupportAnalyticsPanel"), { loading: PanelLoading });
+const PaymentGatewaysScreen = dynamic(() => import("./PaymentGatewaysScreen"), { loading: PanelLoading });
+const PaymentSupportScreen = dynamic(() => import("./PaymentSupportScreen"), { loading: PanelLoading });
 const PartnerTrustScreen = dynamic(() => import("./PartnerTrustScreen"), { loading: PanelLoading });
 const MiniAppRegistryPanel = dynamic(() => import("./MiniAppRegistryPanel"), { loading: PanelLoading });
 
@@ -236,8 +231,8 @@ export default function AdminHome() {
           ["paymentSupport", { art: "help" }, t.paymentSupport, t.hubPaymentSupport],
           ["delivery", { art: "delivery" }, t.delivery, t.hubDelivery],
         ]} />)}
-        {pane("paymentGateways", <><PartnerPaymentGatewayOversight /><PaymentProviderHealthPanel /><PaymentProviderRuntimePanel /></>)}
-        {pane("paymentSupport", <><PaymentReconciliationPanel /><PaymentExceptionPanel /><PaymentSupportEscalationPanel /><PaymentSupportAnalyticsPanel /></>)}
+        {pane("paymentGateways", <PaymentGatewaysScreen />)}
+        {pane("paymentSupport", <PaymentSupportScreen />)}
         {pane("trust", <PartnerTrustScreen />)}
         {pane("carRental", <ServiceModulePanel code="car-rental" title={t.carRental} />)}
         {pane("visa", <ServiceModulePanel code="visa" title={t.visa} />)}
