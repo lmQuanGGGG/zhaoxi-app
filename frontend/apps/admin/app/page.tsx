@@ -221,7 +221,7 @@ export default function AdminHome() {
         </header>
         <Activity mode={tab === "overview" ? "visible" : "hidden"}>
           <div className={styles.module}>
-            <AdminOverview onOpenModule={openModule} onOpenServices={() => choose("services")} />
+            <AdminOverview onOpenModule={openModule} onNavigate={(id) => choose(id as Tab)} />
           </div>
         </Activity>
         {pane("services", <Hub t={t} title={t.services} sub={t.hubServicesSub} choose={choose} items={[
