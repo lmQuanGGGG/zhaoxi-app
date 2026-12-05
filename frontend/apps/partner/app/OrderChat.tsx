@@ -16,7 +16,7 @@ type ChatMessage = { id: string; senderRole: Sender; body: string; createdAt: st
 /** A photo picked for the next message, already shrunk to a JPEG in the browser. */
 type Draft = { key: string; blob: Blob; url: string; width: number; height: number };
 /** A message on its way; a retry reuses its id (no duplicates) and its finished uploads. */
-type Outgoing = { clientMessageId: string; body: string; drafts: Draft[]; createdAt: string; failed: boolean };
+type Outgoing = { clientMessageId: string; body: string; drafts: Draft[]; createdAt: string; failed: boolean; reason?: string };
 type ChatSummary = { id: string; requestId: string; requestCode: string; title: string; subtitle: string; moduleCode: string; status: string; lastMessage: string; lastMessageAt: string; lastSenderRole: Sender | null; unreadCount: number };
 type ChatThread = { thread: { id: string; requestId: string; requestCode: string; title: string; subtitle: string; status: string; moduleCode: string; canSend: boolean; counterpartReadAt: string | null }; messages: ChatMessage[] };
 type Envelope<T> = { ok: true; data: T } | { ok: false; error?: { message?: string; code?: string } };
@@ -212,8 +212,11 @@ function OrderChatThread({ orgId, requestId, onBack, onChanged }: { orgId: strin
       uploaded.current.delete(message.clientMessageId);
       setOutbox((current) => current.filter((m) => m.clientMessageId !== message.clientMessageId));
       changed.current();
-    } catch {
-      setOutbox((current) => current.map((m) => (m.clientMessageId === message.clientMessageId ? { ...m, failed: true } : m)));
+    } catch (e) {
+      // The server's error code (e.g. IMAGE_TOO_LARGE) is kept so a failed photo says why.
+      const reason = e instanceof Error ? e.message : "";
+      console.error("ORDER_CHAT_SEND_FAILED", reason);
+      setOutbox((current) => current.map((m) => (m.clientMessageId === message.clientMessageId ? { ...m, failed: true, reason } : m)));
     }
   }
 
@@ -265,7 +268,7 @@ function OrderChatThread({ orgId, requestId, onBack, onChanged }: { orgId: strin
             )}
             {m.body && <p>{m.body}</p>}
             {m.outgoing?.failed ? (
-              <small className="zx-ochat-failed"><Art3D kind="attention"/> {t.failed} · <button type="button" onClick={() => void deliver(m.outgoing!)}>{t.retry}</button> · <button type="button" onClick={() => discard(m.outgoing!)}>{t.discard}</button></small>
+              <small className="zx-ochat-failed"><Art3D kind="attention"/> {t.failed}{m.outgoing!.reason ? <span className="zx-ochat-reason"> ({m.outgoing!.reason})</span> : null} · <button type="button" onClick={() => void deliver(m.outgoing!)}>{t.retry}</button> · <button type="button" onClick={() => discard(m.outgoing!)}>{t.discard}</button></small>
             ) : (
               <small>{m.outgoing ? "…" : clock(m.createdAt)}{m.id === seenId ? ` · ${t.seen}` : ""}</small>
             )}
@@ -285,7 +288,7 @@ function OrderChatThread({ orgId, requestId, onBack, onChanged }: { orgId: strin
           )}
           <div className="zx-ochat-compose-row">
             <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple hidden onChange={(e) => void addFiles(e.target.files)} />
-            <button type="button" className="zx-ochat-attach" aria-label={t.photo} title={t.photo} disabled={drafts.length >= MAX_PHOTOS} onClick={() => fileRef.current?.click()}>📷</button>
+            <button type="button" className="zx-ochat-attach" aria-label={t.photo} title={t.photo} disabled={drafts.length >= MAX_PHOTOS} onClick={() => fileRef.current?.click()}><Art3D kind="camera" size={28} /></button>
             <textarea value={text} rows={1} maxLength={2000} placeholder={t.placeholder} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
             <button type="submit" disabled={!text.trim() && !drafts.length}>{t.send}</button>
           </div>
@@ -351,7 +354,7 @@ const CSS = `
 .zx-ochat-error{margin:0;padding:8px 16px;color:#be123c;background:#fff1f2}
 .zx-ochat-composer{display:grid;gap:8px;padding:12px;border-radius:0 0 20px 20px}
 .zx-ochat-compose-row{display:flex;gap:8px}
-.zx-ochat-attach{flex:0 0 46px;border:0;border-radius:16px;background:#ecfdf3;font-size:20px}.zx-ochat-attach:disabled{opacity:.4}
+.zx-ochat-attach{flex:0 0 46px;display:grid;place-items:center;border:0;border-radius:16px;background:#fff;box-shadow:0 6px 18px rgba(15,23,42,.08);cursor:pointer;transition:transform .15s}.zx-ochat-attach:hover:not(:disabled){transform:translateY(-1px)}.zx-ochat-reason{color:#94a3b8;font-size:11px}.zx-ochat-attach:disabled{opacity:.4}
 .zx-ochat-drafts{display:flex;gap:8px;flex-wrap:wrap}.zx-ochat-drafts span{position:relative;width:60px;height:60px}
 .zx-ochat-drafts img{width:60px;height:60px;object-fit:cover;border-radius:12px;box-shadow:0 4px 12px rgba(15,23,42,.12)}
 .zx-ochat-drafts button{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border:0;border-radius:10px;background:rgba(15,23,42,.85);color:#fff;font-size:13px;line-height:20px;padding:0}
