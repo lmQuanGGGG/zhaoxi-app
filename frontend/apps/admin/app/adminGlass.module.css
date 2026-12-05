@@ -65,7 +65,7 @@
 .drawer nav small {
   padding: 4px 12px;
   color: var(--zx-subtle);
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 800;
   letter-spacing: 0.08em;
 }
@@ -146,7 +146,7 @@
   white-space: nowrap;
 }
 .adminId small {
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--zx-muted);
 }
 

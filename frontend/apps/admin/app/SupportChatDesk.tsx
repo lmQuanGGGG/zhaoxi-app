@@ -312,7 +312,7 @@ export default function SupportChatDesk() {
 
       {inbox && <SettingsCard initial={inbox.settings} t={t} onSaved={loadInbox} />}
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(260px, 360px) 1fr", gap: 14, minHeight: 560 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(300px, 400px) minmax(0, 1fr)", gap: 14, height: "clamp(460px, calc(100dvh - 150px), 960px)" }}>
         <aside style={{ ...card, display: "grid", gridTemplateRows: "auto auto 1fr", gap: 10, padding: 12, minHeight: 0 }}>
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.search} style={input} />
           <Segmented
@@ -322,7 +322,7 @@ export default function SupportChatDesk() {
             onChange={setFilter}
             options={filters.map((key) => ({ value: key, label: t.filters[key], count: key === "all" || key === "resolved" ? undefined : inbox?.summary[key] || undefined }))}
           />
-          <div style={{ overflowY: "auto", display: "grid", alignContent: "start", gap: 6, maxHeight: 640 }}>
+          <div style={{ overflowY: "auto", display: "grid", alignContent: "start", gap: 6, minHeight: 0 }}>
             {inboxError && <small style={{ color: "#b45309" }}>{t.error}</small>}
             {inbox && !inbox.threads.length && <p style={{ color: "#94a3b8", textAlign: "center" }}>{t.empty}</p>}
             {inbox?.threads.map((th) => (
@@ -380,7 +380,7 @@ export default function SupportChatDesk() {
                 </div>
               </div>
 
-              <div ref={listRef} style={{ overflowY: "auto", padding: 16, display: "grid", alignContent: "start", gap: 8, background: "linear-gradient(180deg,#f8fbf9,#f3f7f5)", maxHeight: 560 }}>
+              <div ref={listRef} style={{ overflowY: "auto", padding: 16, display: "grid", alignContent: "start", gap: 8, background: "linear-gradient(180deg,#f8fbf9,#f3f7f5)", minHeight: 0 }}>
                 {messages.map((m) => <Bubble key={m.id} m={m} t={t} onRetry={() => send(m)} />)}
               </div>
 
@@ -424,7 +424,7 @@ function Bubble({ m, t, onRetry }: { m: Message; t: Copy; onRetry: () => void })
       <div style={{ justifySelf: "center", maxWidth: "85%", textAlign: "center", padding: "8px 12px", borderRadius: 14, background: m.zalo ? "#e0f2fe" : "#eef2f0", color: "#334155", fontSize: 13 }}>
         <div style={{ whiteSpace: "pre-wrap" }}>{m.body}</div>
         {m.zalo && <a href={m.zalo.url} target="_blank" rel="noreferrer" style={{ fontWeight: 700, color: "#0068ff" }}>Zalo {m.zalo.display}</a>}
-        <div style={{ color: "#94a3b8", fontSize: 11, marginTop: 2 }}>{t.system} · {clock(m.createdAt)}</div>
+        <div style={{ color: "#94a3b8", fontSize: 13, marginTop: 2 }}>{t.system} · {clock(m.createdAt)}</div>
       </div>
     );
   }
@@ -499,4 +499,4 @@ const row: CSSProperties = { display: "grid", gap: 4, textAlign: "left", border:
 const ellipsis: CSSProperties = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 };
 const check: CSSProperties = { display: "flex", alignItems: "center", gap: 9, fontWeight: 700 };
 const pill = (bg: string): CSSProperties => ({ minWidth: 20, height: 20, padding: "0 6px", borderRadius: 99, background: bg, color: "#fff", fontSize: 12, fontWeight: 800, display: "inline-grid", placeItems: "center", boxSizing: "border-box" });
-const tag = (bg: string, fg: string): CSSProperties => ({ display: "inline-flex", alignItems: "center", padding: "2px 8px", borderRadius: 8, background: bg, color: fg, fontSize: 11, fontWeight: 700 });
+const tag = (bg: string, fg: string): CSSProperties => ({ display: "inline-flex", alignItems: "center", padding: "2px 8px", borderRadius: 8, background: bg, color: fg, fontSize: 13, fontWeight: 700 });
