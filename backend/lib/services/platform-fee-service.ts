@@ -18,6 +18,10 @@ export const PLATFORM_TRIAL_MONTHS = 2;
 export const PLATFORM_FEE_REMINDER_DAYS = 7;
 const DAY_MS = 24 * 3600 * 1000;
 
+/** The database or a transaction of it: the PayOS webhook records a paid fee inside its own transaction. */
+type Db = ReturnType<typeof getDb>;
+export type PlatformFeeDb = Db | Parameters<Parameters<Db["transaction"]>[0]>[0];
+
 export type PlatformFeeStatus = "exempt" | "trial" | "due_soon" | "overdue" | "paid";
 
 export type PlatformFeeRow = {
@@ -110,6 +114,23 @@ const NOTICE: Record<"reminder" | "overdue", Record<PartnerPushLanguage, { title
   },
 };
 
+const PAID_NOTICE: Record<PartnerPushLanguage, { title: string; body: string }> = {
+  vi: { title: "✅ Đã nhận phí sàn", body: `ZhaoXi đã nhận ${money} đ phí sàn. Gian hàng tiếp tục nhận đơn bình thường.` },
+  en: { title: "✅ Platform fee received", body: `ZhaoXi received the ${money} VND platform fee. Your store keeps taking orders.` },
+  zh: { title: "✅ 已收到平台费", body: `赵喜已收到 ${money} 越南盾平台费，店铺继续正常接单。` },
+  ko: { title: "✅ 플랫폼 이용료 결제 완료", body: `ZhaoXi가 플랫폼 이용료 ${money} VND를 받았어요. 매장은 계속 주문을 받습니다.` },
+};
+
+/** Push to the store once its fee is recorded as paid (after the payment transaction commits). */
+export async function notifyPlatformFeePaid(organizationId: string) {
+  await partnerWebPushService.sendStoreNotice(organizationId, {
+    kind: "platform_fee_paid",
+    title: (language) => PAID_NOTICE[language].title,
+    body: (language) => PAID_NOTICE[language].body,
+    tag: `zhaoxi-platform-fee-paid-${organizationId}`,
+  });
+}
+
 async function notifyStore(organizationId: string, kind: "reminder" | "overdue", trialEndsAt: Date) {
   const copy = NOTICE[kind];
   const ends = date(trialEndsAt);
@@ -133,8 +154,8 @@ export class PlatformFeeService {
     return row ? platformFeeState(row, start) : this.state(organizationId, start);
   }
 
-  async state(organizationId: string, now = new Date()): Promise<PlatformFeeState> {
-    const [row] = await getDb().select(feeColumns).from(organizations).where(eq(organizations.id, organizationId)).limit(1);
+  async state(organizationId: string, now = new Date(), db: PlatformFeeDb = getDb()): Promise<PlatformFeeState> {
+    const [row] = await db.select(feeColumns).from(organizations).where(eq(organizations.id, organizationId)).limit(1);
     if (!row) throw new PlatformFeeError("ORGANIZATION_NOT_FOUND", 404);
     return platformFeeState(row, now);
   }
@@ -174,16 +195,16 @@ export class PlatformFeeService {
    * Records a paid platform fee (payment provider webhook, or Admin for a payment taken by hand). Idempotent:
    * a store already paid is left as it is, so a webhook delivered twice changes nothing.
    */
-  async markPlatformFeePaid(organizationId: string, paymentRef: string, amount = PLATFORM_FEE_VND, paidAt = new Date()) {
+  async markPlatformFeePaid(organizationId: string, paymentRef: string, amount = PLATFORM_FEE_VND, paidAt = new Date(), db: PlatformFeeDb = getDb()) {
     const ref = String(paymentRef || "").trim().slice(0, 120);
     if (!ref) throw new PlatformFeeError("PLATFORM_FEE_PAYMENT_REF_REQUIRED");
     if (!Number.isInteger(amount) || amount < PLATFORM_FEE_VND) throw new PlatformFeeError("PLATFORM_FEE_AMOUNT_TOO_LOW");
-    const [row] = await getDb().update(organizations)
+    const [row] = await db.update(organizations)
       .set({ platformFeePaidAt: paidAt, platformFeePaymentRef: ref, platformFeeAmount: amount, updatedAt: new Date() })
       .where(and(eq(organizations.id, organizationId), isNull(organizations.platformFeePaidAt)))
       .returning(feeColumns);
     if (row) return { changed: true, state: platformFeeState(row, paidAt) };
-    return { changed: false, state: await this.state(organizationId, paidAt) };
+    return { changed: false, state: await this.state(organizationId, paidAt, db) };
   }
 
   /**
