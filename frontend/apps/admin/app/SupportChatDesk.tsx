@@ -1,8 +1,8 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { useZhaoXiLocale } from "@zhaoxi/i18n";
+import { statusLabels, useZhaoXiLocale } from "@zhaoxi/i18n";
 import { Art3D } from "@zhaoxi/ui";
-import { Mark, Segmented } from "./_components/panel-kit";
+import { Badge, Button, Drawer, DrawerSection, Field, FormGrid, InlineStatus, Mark, PageHeader, Segmented } from "./_components/panel-kit";
 
 // Staff side of the "Hỗ trợ ZhaoXi" chat: inbox, conversation, reply with photos, assign, close/reopen,
 // the Zalo fallback settings, and alerts (sound + tab title + browser notifications).
@@ -37,8 +37,8 @@ const copy = {
     seen: "Đã xem", sent: "Đã gửi", sending: "Đang gửi…", failed: "Lỗi — bấm để gửi lại", order: "Đơn", orders: "Đơn gần đây", system: "Hệ thống",
     settings: "Cấu hình hỗ trợ", chatOn: "Bật chat hỗ trợ trong app", zaloOn: "Tự gửi số Zalo khi chưa ai trả lời", phone: "Số Zalo", minutes: "Chờ bao nhiêu phút",
     save: "Lưu cấu hình", saved: "Đã lưu", invalidPhone: "Số Zalo không hợp lệ (VD: 0961 499 943)",
-    pushOn: "Bật thông báo trình duyệt", pushReady: "Đã bật thông báo", pushDenied: "Trình duyệt đang chặn thông báo", pushLocal: "Thông báo khi mở tab (chưa cấu hình VAPID)",
-    newMessage: "Tin nhắn hỗ trợ mới", photoOnly: "[Ảnh]", tooBig: "Ảnh tối đa 2 MB", error: "Không tải được, đang thử lại…",
+    pushOn: "Bật thông báo trình duyệt", pushReady: "Đã bật thông báo", pushDenied: "Trình duyệt đang chặn thông báo", pushLocal: "Chỉ báo khi tab này đang mở",
+    newMessage: "Tin nhắn hỗ trợ mới", actionFailed: "Không thực hiện được, thử lại sau.", saveFailed: "Không lưu được, thử lại sau.", title2: "Hỗ trợ", photoOnly: "[Ảnh]", tooBig: "Ảnh tối đa 2 MB", error: "Không tải được, đang thử lại…",
   },
   "en-US": {
     emergency: "Emergency", chatOnShort: "Chat on", chatOffShort: "Chat off", off: "off", title: "Customer support chat", hint: "Messages from the ZhaoXi Support mini app. Customers waiting longer than the set time automatically get the Zalo number.",
@@ -49,8 +49,8 @@ const copy = {
     seen: "Seen", sent: "Sent", sending: "Sending…", failed: "Failed — click to retry", order: "Order", orders: "Recent orders", system: "System",
     settings: "Support settings", chatOn: "Enable in-app support chat", zaloOn: "Send the Zalo number when nobody replies", phone: "Zalo number", minutes: "Minutes to wait",
     save: "Save settings", saved: "Saved", invalidPhone: "Invalid Zalo number (e.g. 0961 499 943)",
-    pushOn: "Enable browser notifications", pushReady: "Notifications on", pushDenied: "Notifications are blocked", pushLocal: "Alerts while this tab is open (VAPID not set)",
-    newMessage: "New support message", photoOnly: "[Photo]", tooBig: "Photos up to 2 MB", error: "Could not load, retrying…",
+    pushOn: "Enable browser notifications", pushReady: "Notifications on", pushDenied: "Notifications are blocked", pushLocal: "Alerts only while this tab is open",
+    newMessage: "New support message", actionFailed: "That did not work, try again later.", saveFailed: "Could not save, try again later.", title2: "Support", photoOnly: "[Photo]", tooBig: "Photos up to 2 MB", error: "Could not load, retrying…",
   },
   "zh-CN": {
     emergency: "紧急", chatOnShort: "聊天已开启", chatOffShort: "聊天已关闭", off: "关闭", title: "客户支持聊天", hint: "来自赵喜支持小程序的消息。客户等待超过设定时间会自动收到 Zalo 号码。",
@@ -61,8 +61,8 @@ const copy = {
     seen: "已读", sent: "已发送", sending: "发送中…", failed: "失败 — 点击重试", order: "订单", orders: "最近订单", system: "系统",
     settings: "支持设置", chatOn: "启用应用内支持聊天", zaloOn: "无人回复时发送 Zalo 号码", phone: "Zalo 号码", minutes: "等待分钟数",
     save: "保存设置", saved: "已保存", invalidPhone: "Zalo 号码无效（如 0961 499 943）",
-    pushOn: "开启浏览器通知", pushReady: "通知已开启", pushDenied: "浏览器已阻止通知", pushLocal: "仅在标签页打开时提醒（未配置 VAPID）",
-    newMessage: "新的支持消息", photoOnly: "[图片]", tooBig: "图片最大 2 MB", error: "加载失败，正在重试…",
+    pushOn: "开启浏览器通知", pushReady: "通知已开启", pushDenied: "浏览器已阻止通知", pushLocal: "仅在此标签页打开时提醒",
+    newMessage: "新的支持消息", actionFailed: "操作失败，请稍后重试。", saveFailed: "保存失败，请稍后重试。", title2: "客服", photoOnly: "[图片]", tooBig: "图片最大 2 MB", error: "加载失败，正在重试…",
   },
   "zh-TW": {
     emergency: "緊急", chatOnShort: "聊天已開啟", chatOffShort: "聊天已關閉", off: "關閉", title: "客戶支援聊天", hint: "來自趙喜支援小程式的訊息。客戶等待超過設定時間會自動收到 Zalo 號碼。",
@@ -73,8 +73,8 @@ const copy = {
     seen: "已讀", sent: "已傳送", sending: "傳送中…", failed: "失敗 — 點擊重試", order: "訂單", orders: "最近訂單", system: "系統",
     settings: "支援設定", chatOn: "啟用應用內支援聊天", zaloOn: "無人回覆時傳送 Zalo 號碼", phone: "Zalo 號碼", minutes: "等待分鐘數",
     save: "儲存設定", saved: "已儲存", invalidPhone: "Zalo 號碼無效（如 0961 499 943）",
-    pushOn: "開啟瀏覽器通知", pushReady: "通知已開啟", pushDenied: "瀏覽器已封鎖通知", pushLocal: "僅在分頁開啟時提醒（未設定 VAPID）",
-    newMessage: "新的支援訊息", photoOnly: "[圖片]", tooBig: "圖片最大 2 MB", error: "載入失敗，正在重試…",
+    pushOn: "開啟瀏覽器通知", pushReady: "通知已開啟", pushDenied: "瀏覽器已封鎖通知", pushLocal: "僅在此分頁開啟時提醒",
+    newMessage: "新的支援訊息", actionFailed: "操作失敗，請稍後重試。", saveFailed: "儲存失敗，請稍後重試。", title2: "客服", photoOnly: "[圖片]", tooBig: "圖片最大 2 MB", error: "載入失敗，正在重試…",
   },
 } as const;
 
@@ -242,7 +242,7 @@ export default function SupportChatDesk() {
       await Promise.all([loadThread(selected), loadInbox()]);
     } catch (error) {
       setOutbox((items) => items.map((m) => (m.id === pending.id ? { ...m, failed: true } : m)));
-      setNotice(String((error as Error).message));
+      setNotice(t.actionFailed);
     }
   }
 
@@ -256,7 +256,7 @@ export default function SupportChatDesk() {
       const data = await call<{ id: string }>("/attachments", { method: "POST", body: form });
       setPhotos((items) => [...items, { id: data.id, preview: URL.createObjectURL(file) }]);
     } catch (error) {
-      setNotice(String((error as Error).message));
+      setNotice(t.actionFailed);
     } finally {
       setBusy("");
       if (fileRef.current) fileRef.current.value = "";
@@ -270,7 +270,7 @@ export default function SupportChatDesk() {
       await call(`/${encodeURIComponent(selected)}`, jsonInit("PATCH", body));
       await Promise.all([loadThread(selected, true), loadInbox()]);
     } catch (error) {
-      setNotice(String((error as Error).message));
+      setNotice(t.actionFailed);
     } finally {
       setBusy("");
     }
@@ -299,24 +299,28 @@ export default function SupportChatDesk() {
 
   return (
     <section style={{ display: "grid", gap: 14 }}>
-      <header style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-        <h2 style={{ margin: 0, display: "inline-flex", alignItems: "center", gap: 10, fontSize: 22 }}>
-          <Art3D kind="help" size={30} />{t.title}{unread > 0 && <span style={pill("#ef4444")}>{unread}</span>}
-        </h2>
-        {inbox && (
-          <button type="button" onClick={() => setSettingsOpen((v) => !v)} aria-expanded={settingsOpen} title={t.settings} style={{ ...ghost, display: "inline-flex", alignItems: "center", gap: 8, padding: "6px 12px", fontWeight: 600 }}>
-            <Art3D kind="gear" size={16} />
-            <span style={tag(inbox.settings.chatEnabled ? "#dcfce7" : "#fee2e2", inbox.settings.chatEnabled ? "#166534" : "#991b1b")}>{inbox.settings.chatEnabled ? t.chatOnShort : t.chatOffShort}</span>
-            <span style={{ color: "#475569" }}>Zalo {inbox.settings.zaloFallbackEnabled ? `${inbox.settings.zaloFallbackPhone} · ${inbox.settings.zaloFallbackMinutes}′` : t.off}</span>
-          </button>
-        )}
-        <button type="button" className="zx-admin-action zx-admin-action--quiet" onClick={enablePush} disabled={push === "on" || push === "denied"} style={{ marginLeft: "auto" }}>
-          <Art3D kind={push === "denied" ? "cancel" : "notifications"} size={18} />
-          {push === "on" ? t.pushReady : push === "denied" ? t.pushDenied : push === "local" ? t.pushLocal : t.pushOn}
-        </button>
-      </header>
+      <PageHeader
+        icon="help"
+        title={<>{t.title2}{unread > 0 && <> <Badge tone="red">{unread}</Badge></>}</>}
+        purpose={t.hint}
+        aside={
+          <>
+            <Button tone="quiet" onClick={enablePush} disabled={push === "on" || push === "denied"} title={push === "local" ? t.pushLocal : undefined}>
+              <Art3D kind={push === "denied" ? "cancel" : "notifications"} size={18} />
+              {push === "on" ? t.pushReady : push === "denied" ? t.pushDenied : push === "local" ? t.pushLocal : t.pushOn}
+            </Button>
+            {inbox && (
+              <Button tone="secondary" onClick={() => setSettingsOpen(true)} title={t.settings}>
+                <Art3D kind="gear" size={16} />
+                <Badge tone={inbox.settings.chatEnabled ? "green" : "red"}>{inbox.settings.chatEnabled ? t.chatOnShort : t.chatOffShort}</Badge>
+                <span className="zx-muted">Zalo {inbox.settings.zaloFallbackEnabled ? `${inbox.settings.zaloFallbackMinutes}′` : t.off}</span>
+              </Button>
+            )}
+          </>
+        }
+      />
 
-      {inbox && settingsOpen && <SettingsCard initial={inbox.settings} t={t} onSaved={loadInbox} />}
+      {inbox && <SettingsCard open={settingsOpen} onClose={() => setSettingsOpen(false)} initial={inbox.settings} t={t} onSaved={loadInbox} />}
 
       <div style={{ display: "grid", gridTemplateColumns: "minmax(300px, 400px) minmax(0, 1fr)", gap: 14, height: "clamp(460px, calc(100dvh - 150px), 960px)" }}>
         <aside style={{ ...card, display: "grid", gridTemplateRows: "auto auto 1fr", gap: 10, padding: 12, minHeight: 0 }}>
@@ -381,7 +385,7 @@ export default function SupportChatDesk() {
                   </div>
                 </div>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  {thread.request && <span style={tag("#f1f5f9", "#334155")}>{t.order} #{thread.request.requestCode} · {thread.request.status}</span>}
+                  {thread.request && <span style={tag("#f1f5f9", "#334155")}>{t.order} #{thread.request.requestCode} · {statusLabels[locale][thread.request.status] ?? ""}</span>}
                   {thread.awaitingReplySince && thread.status !== "resolved" && <span style={tag("#fef3c7", "#92400e")}><Mark kind="hourglass" size={12} />{t.waitingFor(ago(thread.awaitingReplySince, now))}</span>}
                   {thread.zaloFallbackSentAt ? <span style={tag("#dbeafe", "#1d4ed8")}>{t.zaloSent} · {clock(thread.zaloFallbackSentAt)}</span>
                     : thread.zaloFallbackDueAt && <span style={tag("#fff7ed", "#9a3412")}>{t.zaloAt(clock(thread.zaloFallbackDueAt))}</span>}
@@ -461,33 +465,43 @@ function Bubble({ m, t, onRetry }: { m: Message; t: Copy; onRetry: () => void })
   );
 }
 
-function SettingsCard({ initial, t, onSaved }: { initial: Settings; t: Copy; onSaved: () => void }) {
+function SettingsCard({ open, onClose, initial, t, onSaved }: { open: boolean; onClose: () => void; initial: Settings; t: Copy; onSaved: () => void }) {
   const [form, setForm] = useState<Settings>(initial);
-  const [msg, setMsg] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   async function save() {
-    setMsg("");
+    setMsg(null);
     try {
       const data = await call<Settings>("/settings", jsonInit("PATCH", { ...form, zaloFallbackMinutes: Number(form.zaloFallbackMinutes) }));
       setForm(data);
-      setMsg(t.saved);
+      setMsg({ ok: true, text: t.saved });
       onSaved();
     } catch (error) {
-      setMsg((error as Error).message === "ZALO_PHONE_INVALID" ? t.invalidPhone : (error as Error).message);
+      setMsg({ ok: false, text: (error as Error).message === "ZALO_PHONE_INVALID" ? t.invalidPhone : t.saveFailed });
     }
   }
   return (
-    <section style={{ ...card, padding: "14px 16px" }}>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 12, marginTop: 12, alignItems: "end" }}>
-        <label style={check}><input type="checkbox" checked={form.chatEnabled} onChange={(e) => setForm((v) => ({ ...v, chatEnabled: e.target.checked }))} />{t.chatOn}</label>
-        <label style={check}><input type="checkbox" checked={form.zaloFallbackEnabled} onChange={(e) => setForm((v) => ({ ...v, zaloFallbackEnabled: e.target.checked }))} />{t.zaloOn}</label>
-        <label style={{ display: "grid", gap: 5, fontWeight: 700 }}>{t.phone}<input value={form.zaloFallbackPhone} inputMode="tel" maxLength={20} onChange={(e) => setForm((v) => ({ ...v, zaloFallbackPhone: e.target.value }))} style={input} /></label>
-        <label style={{ display: "grid", gap: 5, fontWeight: 700 }}>{t.minutes}<input type="number" min={1} max={1440} value={form.zaloFallbackMinutes} onChange={(e) => setForm((v) => ({ ...v, zaloFallbackMinutes: Number(e.target.value) }))} style={input} /></label>
-      </div>
-      <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 12 }}>
-        <button onClick={save} style={primary}>{t.save}</button>
-        {msg && <b style={{ color: msg === t.saved ? "#078343" : "#b91c1c" }}>{msg}</b>}
-      </div>
-    </section>
+    <Drawer
+      open={open}
+      onClose={() => { setMsg(null); onClose(); }}
+      title={t.settings}
+      subtitle={t.hint}
+      footer={
+        <>
+          {msg && <InlineStatus tone={msg.ok ? "ok" : "error"}>{msg.text}</InlineStatus>}
+          <span className="zx-grow" />
+          <Button tone="primary" onClick={() => void save()}>{t.save}</Button>
+        </>
+      }
+    >
+      <DrawerSection title={t.settings}>
+        <label className="zx-check"><input type="checkbox" checked={form.chatEnabled} onChange={(e) => setForm((v) => ({ ...v, chatEnabled: e.target.checked }))} />{t.chatOn}</label>
+        <label className="zx-check"><input type="checkbox" checked={form.zaloFallbackEnabled} onChange={(e) => setForm((v) => ({ ...v, zaloFallbackEnabled: e.target.checked }))} />{t.zaloOn}</label>
+        <FormGrid>
+          <Field label={t.phone}><input value={form.zaloFallbackPhone} inputMode="tel" maxLength={20} onChange={(e) => setForm((v) => ({ ...v, zaloFallbackPhone: e.target.value }))} /></Field>
+          <Field label={t.minutes}><input type="number" min={1} max={1440} value={form.zaloFallbackMinutes} onChange={(e) => setForm((v) => ({ ...v, zaloFallbackMinutes: Number(e.target.value) }))} /></Field>
+        </FormGrid>
+      </DrawerSection>
+    </Drawer>
   );
 }
 

@@ -22,7 +22,7 @@ export type PlatformOverview = {
 
 const PERIODS = [7, 30, 90] as const;
 type Period = (typeof PERIODS)[number];
-const SERVICE_ART: readonly string[] = ["food", "housing", "visa", "car-rental", "translation", "travel", "payment", "community", "market", "emergency"];
+export const SERVICE_ART: readonly string[] = ["food", "housing", "visa", "car-rental", "translation", "travel", "payment", "community", "market", "emergency"];
 const ORG_ART: Record<string, ServiceArtCode> = { restaurant: "food", food: "food", "real-estate": "housing", housing: "housing", travel: "travel", "car-rental": "car-rental", translation: "translation", visa: "visa", market: "market" };
 
 export async function loadOverview(days: number): Promise<PlatformOverview> {
