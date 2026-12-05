@@ -7,6 +7,7 @@ import {useVisiblePolling} from "@zhaoxi/hooks";
 import type{ServiceRequestRow}from"@zhaoxi/sdk";
 import {IosPersonIcon,IosPhoneIcon} from "./IosIcons";
 import {ServiceOrderFacts,newOrderLabel,orderKindOf,runServiceOrderAction} from "./PartnerServiceOrder";
+import {orderAlertSound} from "./orderAlertSound";
 const copy={
  "zh-CN":{newOrder:"新订单",customer:"客户",customerPhone:"客户电话",address:"配送地址",total:"订单总额",accept:"接单",reject:"拒绝",eta:"预计完成时间",minutes:"分钟",confirm:"确认接单",cancel:"返回",auto:"倒计时结束后，餐品会标记为已准备，等待外部配送安排。",shipVia:"指定配送",customerSelfPay:"客户自付配送费",authExpired:"登录状态已过期，请重新登录后确认订单。",confirmFailed:"无法确认订单，请重试。",confirming:"正在确认…"},
  "zh-TW":{newOrder:"新訂單",customer:"客戶",customerPhone:"客戶電話",address:"配送地址",total:"訂單總額",accept:"接單",reject:"拒絕",eta:"預計完成時間",minutes:"分鐘",confirm:"確認接單",cancel:"返回",auto:"倒數結束後，餐點會標記為已準備，等待外部配送安排。",shipVia:"指定配送",customerSelfPay:"客戶自付運費",authExpired:"登入狀態已過期，請重新登入後確認訂單。",confirmFailed:"無法確認訂單，請再試一次。",confirming:"正在確認…"},
@@ -14,6 +15,7 @@ const copy={
  "en-US":{newOrder:"New order",customer:"Customer",customerPhone:"Customer phone",address:"Delivery address",total:"Order total",accept:"Accept",reject:"Reject",eta:"Estimated completion time",minutes:"minutes",confirm:"Confirm order",cancel:"Back",auto:"When the timer ends, the food is marked ready and awaits external delivery arrangement.",shipVia:"Deliver via",customerSelfPay:"Customer pays courier directly",authExpired:"Your sign-in has expired. Sign in again, then confirm the order.",confirmFailed:"Unable to confirm this order. Please try again.",confirming:"Confirming…"}
 }as const;
 const money=(v:unknown)=>Number(v||0).toLocaleString("vi-VN")+" VND";
+// Fallback only: a synthesized chime for when public/order_alert.wav cannot play (see orderAlertSound.ts).
 function playLoudOrderChime() {
   try {
     const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -65,8 +67,11 @@ export default function PartnerOrderAlerts(){const session=useZhaoXiSession();co
  const poll=useCallback(async()=>{if(!orgId)return;try{const r=await fetch(`/api/platform-requests?scope=operations&organizationId=${encodeURIComponent(orgId)}&locale=${locale}`,{cache:"no-store"});const p=await r.json().catch(()=>null);const next=(Array.isArray(p?.data)?p.data:[]).find((x:ServiceRequestRow)=>x.status==="assigned"&&(orderKindOf(x)!=="food_delivery"||x.details?.deliveryFulfillmentMode==="external_manual")&&(x.details?.paymentMethod!=="bank_transfer"||Boolean(x.details?.paymentCustomerReportedAt))&&!seen.current.has(x.id));if(next&&!order){setOrder(next);window.dispatchEvent(new CustomEvent("zhaoxi:new-order",{detail:next}))}}catch{}},[orgId,locale,order]);
  useVisiblePolling(poll,{enabled:Boolean(orgId),intervalMs:15_000});
  useEffect(()=>{const open=(event:Event)=>{const next=(event as CustomEvent<ServiceRequestRow>).detail;if(next){setOrder(next);setStep("eta")}};window.addEventListener("zhaoxi-open-order",open);return()=>window.removeEventListener("zhaoxi-open-order",open)},[]);
- useEffect(()=>{if(!order)return;playLoudOrderChime();const chimeTimer=setInterval(()=>playLoudOrderChime(),3200);return()=>clearInterval(chimeTimer)},[order]);
- useEffect(()=>{const unlock=()=>{try{const AudioCtx=window.AudioContext||(window as unknown as {webkitAudioContext:typeof AudioContext}).webkitAudioContext;if(AudioCtx){const c=new AudioCtx();c.resume().then(()=>c.close()).catch(()=>{})}}catch{}};window.addEventListener("click",unlock,{once:true});window.addEventListener("touchstart",unlock,{once:true});window.addEventListener("keydown",unlock,{once:true});return()=>{window.removeEventListener("click",unlock);window.removeEventListener("touchstart",unlock);window.removeEventListener("keydown",unlock)}},[]);
+ // The real bell (order_alert.wav) rings while the new order waits on its first screen, until the owner touches
+ // the order (onPointerDown below) or for at most 30 s. An order opened from the list (step "eta") does not ring.
+ useEffect(()=>{if(!order||step!=="order")return;const bell=orderAlertSound();bell.start(playLoudOrderChime);return()=>bell.stop()},[order,step]);
+ // Browsers block audio a page starts on its own: every tap / key press lets the bell play (and rings one still blocked).
+ useEffect(()=>{let audioContextUnlocked=false;const unlock=()=>{orderAlertSound().unlock();if(audioContextUnlocked)return;audioContextUnlocked=true;try{const AudioCtx=window.AudioContext||(window as unknown as {webkitAudioContext:typeof AudioContext}).webkitAudioContext;if(AudioCtx){const c=new AudioCtx();c.resume().then(()=>c.close()).catch(()=>{})}}catch{}};window.addEventListener("pointerdown",unlock,{passive:true});window.addEventListener("keydown",unlock);return()=>{window.removeEventListener("pointerdown",unlock);window.removeEventListener("keydown",unlock)}},[]);
  function close(mark=true){if(order&&mark)seen.current.add(order.id);setOrder(null);setStep("order");setEta(15)}
  async function reject(){if(!order)return;if(orderKindOf(order)!=="food_delivery"){await runServiceOrderAction(order,"reject",orgId).catch(()=>undefined);window.dispatchEvent(new CustomEvent("zhaoxi:fulfillment-updated",{detail:{id:order.id,action:"reject"}}));close();return}await fetch(`/api/partner-fulfillment/${order.id}`,{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({action:"cancelled",note:"partner_cancelled_before_accept"})});close()}
  // Non-food orders have no preparation ETA: accepting is a single step on the module's own endpoint.
@@ -103,7 +108,6 @@ export default function PartnerOrderAlerts(){const session=useZhaoXiSession();co
     setNotice(response.status===401||response.status===403?t.authExpired:String(payload?.error?.message||payload?.error?.code||t.confirmFailed));
     return;
    }
-   try{new Audio("data:audio/wav;base64,UklGRjQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YRAAAACAqKCgoKCgoKCgoKCgoA==").play()}catch{}
    window.dispatchEvent(new CustomEvent("zhaoxi:fulfillment-updated",{detail:{id:pendingOrder.id,action:"accept",estimatedMinutes:pendingEta}}));
   }catch{
    seen.current.delete(pendingOrder.id);
@@ -117,9 +121,9 @@ export default function PartnerOrderAlerts(){const session=useZhaoXiSession();co
  const displayPhone = (typeof d.recipientPhone === "string" && d.recipientPhone.trim()) ? d.recipientPhone.trim() : (order.customerPhone || "");
  const isFriend = Boolean(typeof d.recipientPhone === "string" && d.recipientPhone.trim() && d.recipientPhone.trim() !== order.customerPhone);
  return <div className="zx-order-modal-backdrop" role="dialog" aria-modal="true">
-  <section className="zx-order-modal">
+  <section className="zx-order-modal" onPointerDown={()=>orderAlertSound().stop()}>
     {step==="order"?<>
-      <div className="zx-order-bell" onClick={playLoudOrderChime} style={{cursor:"pointer"}} title="Bấm để thử chuông"><Art3D kind="notifications"/></div>
+      <div className="zx-order-bell" onClick={()=>orderAlertSound().start(playLoudOrderChime)} style={{cursor:"pointer"}} title="Bấm để thử chuông"><Art3D kind="notifications"/></div>
       <small>ZHAOXI PARTNER</small>
       <h2>{bankTransferReported?(locale==="vi-VN"?"Khách đã báo chuyển khoản":locale==="en-US"?"Customer reported a transfer":locale==="zh-TW"?"客戶已回報轉帳":"顾客已报告转账"):isService?newOrderLabel(kind,locale):t.newOrder}</h2>
       <strong className="zx-order-code">{order.requestCode}</strong>

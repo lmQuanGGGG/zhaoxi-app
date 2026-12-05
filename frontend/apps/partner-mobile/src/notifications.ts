@@ -37,17 +37,38 @@ export function hostPushReason(reason: string, t: Copy) {
   }
 }
 
+/** Kênh Android chuông đơn mới của app độc lập (và của host ZhaoXi bản cũ, ở đó là âm mặc định). */
+export const ORDER_CHANNEL = "new-orders";
+/** Kênh Android chuông to của host ZhaoXi đã đóng gói order_alert.wav (customer-mobile `PARTNER_ORDER_CHANNEL`). */
+export const HOST_LOUD_ORDER_CHANNEL = "new-orders-loud";
+export const ORDER_SOUND = "order_alert.wav";
+
+/**
+ * Kênh Android cho chuông đơn mới. App độc lập: luôn `new-orders` (kênh này đã phát order_alert.wav, bản build mới
+ * chỉ thay file). Trong host: `new-orders-loud` nếu host đã tạo kênh đó, tức là bản host có chuông; host cũ thì
+ * `new-orders` (Android bỏ thông báo gửi vào kênh không tồn tại, nên không đoán theo phiên bản).
+ * iOS không có kênh: trả `new-orders`, âm do tên file quyết định.
+ */
+export async function orderAlertChannel(inHost: boolean): Promise<string> {
+  if (!inHost || Platform.OS !== "android") return ORDER_CHANNEL;
+  try {
+    return (await Notifications.getNotificationChannelAsync(HOST_LOUD_ORDER_CHANNEL)) ? HOST_LOUD_ORDER_CHANNEL : ORDER_CHANNEL;
+  } catch {
+    return ORDER_CHANNEL;
+  }
+}
+
 /** Gọi lại khi đổi ngôn ngữ: nút trên thông báo và tên kênh Android (cùng id) được đặt lại theo ngôn ngữ mới. */
 export async function configureNotifications(t: Copy) {
   await Notifications.setNotificationCategoryAsync("ORDER_ACTIONS", [
     { identifier: "OPEN_ORDER", buttonTitle: t.push.openOrder, options: { opensAppToForeground: true } },
   ]);
   if (Platform.OS === "android") {
-    await Notifications.setNotificationChannelAsync("new-orders", {
+    await Notifications.setNotificationChannelAsync(ORDER_CHANNEL, {
       name: t.push.ordersChannel,
       description: t.push.ordersChannelDesc,
       importance: Notifications.AndroidImportance.MAX,
-      sound: "order_alert.wav",
+      sound: ORDER_SOUND,
       vibrationPattern: [0, 500, 180, 500, 180, 900],
       enableVibrate: true,
       enableLights: true,
@@ -77,17 +98,22 @@ export async function getPushToken(t: Copy) {
   return { token: result.data, reason: "" };
 }
 
-/** `customSound: false` trong host ZhaoXi: bản build của host không có order_alert.wav, dùng âm mặc định. */
-export async function notifyNewOrder(order: { requestId: string; requestCode: string; customerName: string; kind?: PartnerOrderKind }, t: Copy, options: { customSound?: boolean; organizationId?: string } = {}) {
+/**
+ * Chuông cục bộ khi chưa có push. `inHost`: Partner chạy trong host ZhaoXi, kênh Android theo `orderAlertChannel`.
+ * iOS luôn xin order_alert.wav: host đã đóng gói file thì phát chuông to, host cũ không có file thì iOS phát âm mặc định
+ * (như push từ backend, vốn luôn ghi `sound: "order_alert.wav"`).
+ */
+export async function notifyNewOrder(order: { requestId: string; requestCode: string; customerName: string; kind?: PartnerOrderKind }, t: Copy, options: { inHost?: boolean; organizationId?: string } = {}) {
+  const channelId = await orderAlertChannel(Boolean(options.inHost));
   await Notifications.scheduleNotificationAsync({
     content: {
       title: t.push.newOrder[order.kind || "food_delivery"],
       body: `${order.requestCode} · ${order.customerName}`,
-      sound: options.customSound === false ? "default" : "order_alert.wav",
+      sound: ORDER_SOUND,
       categoryIdentifier: "ORDER_ACTIONS",
       // `organizationId`: chuông cục bộ của gian hàng vừa rời đi (đổi gian hàng theo push) không mở đơn ở gian hàng mới.
       data: { orderId: order.requestId, screen: "orders", ...(options.organizationId ? { organizationId: options.organizationId } : {}) },
     },
-    trigger: Platform.OS === "android" ? { channelId: "new-orders" } : null,
+    trigger: Platform.OS === "android" ? { channelId } : null,
   });
 }

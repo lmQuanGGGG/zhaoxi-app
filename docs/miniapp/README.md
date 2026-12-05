@@ -252,8 +252,8 @@ Kế hoạch cũ (giữ app độc lập, dùng chung mã) đã làm xong. Ảnh
 - `setNotificationHandler` chỉ còn ở app độc lập (`installNotificationHandler()`); trong host, handler là của host.
 - Partner vẫn đăng ký Expo push token **của host** với `/api/partner-push/mobile` khi mở mini app. Push đơn mới / tin nhắn đến app ZhaoXi cả khi đã tắt. Từ 1.0.1 token lấy qua bridge (`notifications.push`) và host tự gỡ khi đăng xuất: xem §11.
 - Chạm vào push: payload Partner (`screen: "orders" | "messages"`, `orderId`, không có `url`) được host mở thành `/miniapp/zhaoxi.partner?screen=…&order=…`. Nếu mini app đang mở, host bỏ qua và listener của mini app xử lý (chỉ nhận payload Partner, `remove()` khi đóng).
-- Trong host, thông báo cục bộ dùng âm mặc định (bản build host không có `order_alert.wav`).
-- Còn thiếu: chuông riêng `order_alert.wav` cho push đơn mới (thêm vào `sounds` của plugin expo-notifications ở host, cần build native). ~~Đăng xuất ở host chưa gỡ token~~: đã làm ở §11.
+- ~~Trong host, thông báo cục bộ dùng âm mặc định (bản build host không có `order_alert.wav`).~~ Host từ bản build có chuông (§15) đóng gói `order_alert.wav`, kênh Android `new-orders-loud`; host cũ vẫn âm mặc định.
+- ~~Còn thiếu: chuông riêng `order_alert.wav` cho push đơn mới~~: đã làm ở §15 (cần build native). ~~Đăng xuất ở host chưa gỡ token~~: đã làm ở §11.
 
 ## 8. Kết quả kiểm thử (04/11/2026)
 
@@ -438,7 +438,7 @@ chạm thông báo ─▶ host: không có `url` + có `miniappId` ─▶ /minia
 | Phần | Việc |
 | --- | --- |
 | SDK | Quyền `notifications.push`, `bridge.getPushToken(): { token, platform, reason }` (`reason`: `simulator`, `denied`, `no-project`, `signed-out`, `error`). Không đổi `MINIAPP_RUNTIME_VERSION` (chỉ thêm). |
-| Host | [`src/miniapps/push.ts`](../../frontend/apps/customer-mobile/src/miniapps/push.ts): cấp token, ghi nhớ mini app đã nhận, `releaseMiniAppPush()` (gọi trong đăng xuất ở `ui/chrome.tsx`), `useMiniAppPushGuard()` ở `_layout` gỡ khi phiên đổi người / guest hoặc `/api/account/me` không còn là đối tác. Gỡ hỏng (mất mạng) thì giữ bản ghi, thử lại lần sau. Kênh Android `new-orders` (âm mặc định, rung mạnh) cho payload Partner. |
+| Host | [`src/miniapps/push.ts`](../../frontend/apps/customer-mobile/src/miniapps/push.ts): cấp token, ghi nhớ mini app đã nhận, `releaseMiniAppPush()` (gọi trong đăng xuất ở `ui/chrome.tsx`), `useMiniAppPushGuard()` ở `_layout` gỡ khi phiên đổi người / guest hoặc `/api/account/me` không còn là đối tác. Gỡ hỏng (mất mạng) thì giữ bản ghi, thử lại lần sau. Kênh Android `new-orders` (âm mặc định, rung mạnh) cho payload Partner; từ §15 thêm `new-orders-loud` (chuông `order_alert.wav`). |
 | Host: chạm push | `notifications.ts` đọc `data.miniappId` (backend cũ không có thì nhận diện push Partner theo `screen` như trước). Push khách luôn có `url`, giữ nguyên. |
 | Host: tham số mở | **Lỗi có sẵn, đã sửa**: `router.push("/miniapp/x?screen=messages")` làm mất `screen` (khoá dành riêng của React Navigation), nên chạm push chat chỉ mở danh sách đơn. [`src/miniapps/launch.ts`](../../frontend/apps/customer-mobile/src/miniapps/launch.ts) đổi tên khoá dành riêng khi host tự điều hướng (`launch_screen`), màn chứa đổi lại. Deep link ngoài `zhaoxi://miniapp/…?screen=` vốn giữ được, vẫn chạy. |
 | Mini app Partner 1.0.1 | `miniapp.json` thêm `notifications.push`. Có `bridge.getPushToken` thì dùng (kênh/quyền do host lo), host cũ thì về cách 1.0.0. Nhận `miniappId`. Mở chat từ push: đóng sheet đơn trước (iOS không trình bày Modal chồng Modal), `load()` và thông báo cục bộ "đơn mới" không kéo sheet đè lên chat đang mở theo push; trong host bỏ đọc lại `getLastNotificationResponseAsync` mỗi lần về foreground (mở lại đơn cũ). Các sửa về chat cũng có tác dụng cho app Partner độc lập. |
@@ -465,7 +465,7 @@ Hai app có hai token khác nhau, cùng đăng ký cho một gian hàng. Backend
 
 1. **Deploy backend** (không migration). An toàn với app cũ: app Partner cũ bỏ qua `miniappId`; host cũ vẫn nhận diện push Partner theo `screen`.
 2. **Build + publish Partner 1.0.1**, ký khoá prod: `cd frontend/apps/miniapp_zhaoxi_partner && ZHAOXI_MINIAPP_SIGNING_KEY=~/.zhaoxi/keys/zhaoxi-miniapp-prod-2026-11.pem npm run build`, rồi `cd backend && DATABASE_URL=<Neon> npx tsx scripts/publish-miniapp.ts ../frontend/apps/miniapp_zhaoxi_partner/dist --admin <adminUserId>`. Script chạy code backend **của nhánh này** (biết quyền `notifications.push`); upload qua web admin thì phải deploy backend trước. Host cũ nhận bản 1.0.1 vẫn chạy (không có `getPushToken` thì Partner tự lấy token như 1.0.0).
-3. **Phát hành host mới** (JS: gỡ token khi đăng xuất, đọc `miniappId`, sửa `screen`, kênh `new-orders`). Không thêm gói native nên không cần prebuild lại vì native, nhưng host không có OTA (`expo-updates`) nên vẫn phải build và nộp bản mới lên store. Chuông `order_alert.wav` cho host vẫn là việc riêng (cần build native).
+3. **Phát hành host mới** (JS: gỡ token khi đăng xuất, đọc `miniappId`, sửa `screen`, kênh `new-orders`). Không thêm gói native nên không cần prebuild lại vì native, nhưng host không có OTA (`expo-updates`) nên vẫn phải build và nộp bản mới lên store. Chuông `order_alert.wav` cho host: §15.
 
 ## 12. Chủ nhiều gian hàng: push của mọi gian hàng, chạm vào tự đổi gian hàng (04/11/2026)
 
@@ -537,3 +537,22 @@ Chưa thử: push thật, Android, app Partner độc lập trên máy (cùng m�
 **Chưa làm**: host ZhaoXi tự đăng ký token (`claimPartnerPush`, §13) chưa gửi ngôn ngữ, nên chủ gian hàng chưa từng mở mini app trên máy đó nhận tiếng Việt cho tới khi mở mini app một lần. Phần chữ thân push báo chuyển khoản (tên khách · số tiền · mã đơn) không phụ thuộc ngôn ngữ; số tiền vẫn định dạng kiểu `vi-VN`.
 
 **Kiểm thử** (Postgres 18 cục bộ tạm, không ghi production): `npm run test:partner-push` 30/30 (thêm `tests/partner-push-copy.test.ts`: đọc ngôn ngữ từ request, máy cũ đọc `vi`, tiêu đề từng ngôn ngữ, một tiêu đề cho mỗi ngôn ngữ; test tích hợp thêm ca máy tiếng Hàn + máy gửi `ja` → tiếng Anh, host đăng ký lại không gửi ngôn ngữ vẫn giữ tiếng Hàn, đổi sang tiếng Trung là push kế tiếp đổi theo), `test:partner-orders` 15/15, migration 0014 thử trên bảng chưa có cột (dòng cũ nhận `vi`, chạy lần hai không lỗi), `tsc` backend và partner-mobile sạch. **Chưa thử** push thật qua Expo trên máy.
+
+## 15. Chuông đơn mới to và dài hơn (05/12/2026)
+
+**Trước đây**: `order_alert.wav` dài 6,58 s, đỉnh -1 dBFS, RMS -13,4 dBFS (-11,5 LUFS), một nửa thời gian là khoảng lặng. Host ZhaoXi không đóng gói file này (push đơn mới vào kênh `new-orders` âm mặc định). Partner web phát chuông tổng hợp bằng Web Audio, và sau khi nhận đơn phát một wav base64 16 byte gần như im lặng.
+
+**Bây giờ**:
+
+| Phần | Việc |
+| --- | --- |
+| Âm thanh | `order_alert.wav` mới (cùng tên, mono 44,1 kHz 16 bit): 3 lần hồi chuông gốc (0–4,75 s, bỏ khoảng lặng cuối) = **14,25 s**, nén `acompressor` (ngưỡng -20 dB, 5:1) + `alimiter` trần -0,3 dBFS: **đỉnh -0,30 dBFS, RMS -7,36 dBFS (-7,2 LUFS)**, to hơn ~6 dB. Không có mẫu bị cắt (flat factor 1,32, bằng bản gốc 1,34). Dưới 30 s nên iOS vẫn nhận làm âm thông báo. Cùng một file ở `partner-mobile/assets`, `customer-mobile/assets`, `partner/public`. |
+| App Partner độc lập | Chỉ thay file. Kênh Android `new-orders` đã trỏ tới `raw/order_alert` theo tên nên phát file mới, không cần kênh mới. |
+| Host ZhaoXi | `app.config.ts`: `sounds: ["./assets/order_alert.wav"]` của plugin `expo-notifications`. Kênh Android mới `new-orders-loud` (MAX, âm `order_alert.wav`): Android giữ âm của kênh từ lần tạo đầu nên `new-orders` (âm mặc định) của bản cũ không đổi được. Vẫn tạo `new-orders` (đổi tên "… (âm mặc định)") cho push gửi vào đó. `claimPartnerPush` gửi `orderChannel: "new-orders-loud"` khi đăng ký token. |
+| Mini app Partner | `orderAlertChannel(inHost)`: trong host Android, dùng `new-orders-loud` nếu host đã tạo kênh đó (`getNotificationChannelAsync`), không thì `new-orders`; không đoán theo phiên bản vì Android bỏ thông báo gửi vào kênh không tồn tại. Dùng cho chuông cục bộ và gửi kèm `orderChannel` khi đăng ký token (chỉ khi có kênh chuông to). Bỏ `customSound: false`: iOS luôn xin `order_alert.wav`, host cũ không có file thì iOS phát âm mặc định (như push từ backend). |
+| Backend | `partner_mobile_push_devices.order_channel` (`varchar(32)`, mặc định `new-orders`). **Có migration**: [`migrations/0017_partner_push_order_channel.sql`](../../backend/migrations/0017_partner_push_order_channel.sql), `npm run db:apply:partner-push-order-channel` (`-- --check` chỉ xem). Chỉ thêm cột, chạy lại không sao, **phải chạy trước khi deploy backend**. `POST /api/partner-push/mobile` nhận `orderChannel` (`new-orders` / `new-orders-loud`); không gửi hoặc giá trị lạ → giữ kênh máy đang có, nên mini app đăng ký lại cùng token không xoá điều host đã báo. Push đơn mới và báo chuyển khoản gửi `channelId` theo từng máy; push tin nhắn vẫn kênh `messages`. |
+| Partner web | [`app/orderAlertSound.ts`](../../frontend/apps/partner/app/orderAlertSound.ts): một `Audio("/order_alert.wav")` dùng chung, `volume = 1`, `loop`, tự dừng sau 30 s hoặc khi chủ quán chạm vào thẻ đơn (`onPointerDown`). Lần chạm / phím đầu tiên trên trang phát câm rồi dừng để mở khoá tự phát; chuông bị trình duyệt chặn thì lần chạm kế tiếp phát luôn. Không phát được file thì phát chuông tổng hợp cũ một lần. Đơn mở từ danh sách (bước "eta") không kêu. Bỏ wav base64 im lặng. |
+
+**Phát hành**: chạy migration 0017 rồi deploy backend. File âm thanh là tài nguyên native: **app ZhaoXi Partner và app ZhaoXi phải build bản native mới (EAS) và nộp store** mới có chuông mới; OTA / mini app mới không mang file theo. Trước khi có bản host mới, host cũ vẫn kêu như cũ (kênh `new-orders`, âm mặc định). Partner web có chuông mới ngay khi deploy.
+
+**Kiểm thử**: `test:partner-push` (thêm ca chọn kênh: máy cũ `new-orders`, host mới `new-orders-loud`, giá trị lạ, mini app đăng ký lại không gửi kênh vẫn giữ; push đơn mới + báo chuyển khoản đi đúng kênh từng máy) và `test:partner-orders` chạy trên Postgres cục bộ tạm; migration 0017 thử trên bảng chưa có cột; `tests/order-alert-sound.test.ts` (Partner web). **Chưa thử** trên máy thật: âm lượng nghe thực tế, kênh Android mới, iOS phát file từ bản host mới.

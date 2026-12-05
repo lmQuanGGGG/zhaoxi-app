@@ -190,6 +190,33 @@ describe("partner push to the ZhaoXi host app", { skip: isLocal ? false : "set T
     assert.equal(next(hostToken).title, "🧭 Gian hàng push · 새 투어 예약 요청이 들어왔어요");
   });
 
+  it("Android channel: the host that ships the loud sound says so, the mini app registering the same token keeps it", async () => {
+    const { POST } = await import("@/app/api/partner-push/mobile/route");
+    const { partnerWebPushService } = await import("@/lib/services/partner-web-push-service");
+    const channelOf = async (token: string) => (await sql`select order_channel from partner_mobile_push_devices where expo_push_token = ${token}`)[0].order_channel;
+    // Every device registered so far (no field): the channel all app versions have.
+    assert.equal(await channelOf(hostToken), "new-orders");
+    assert.equal(await channelOf(staffToken), "new-orders");
+    // New ZhaoXi host at launch (customer session) on the owner's phone.
+    assert.equal((await POST(call(ownerCustomerSession, "POST", { expoPushToken: hostToken, platform: "ios", deviceId: idfv, orderChannel: "new-orders-loud" }))).status, 200);
+    assert.equal(await channelOf(hostToken), "new-orders-loud");
+    // The Partner mini app then registers the same token without the field, or with a channel nobody creates.
+    assert.equal((await POST(call(ownerPartnerSession, "POST", { organizationId: orgId, expoPushToken: hostToken, platform: "ios", deviceId: idfv, language: "ko" }))).status, 200);
+    assert.equal((await POST(call(ownerPartnerSession, "POST", { organizationId: orgId, expoPushToken: hostToken, platform: "ios", deviceId: idfv, orderChannel: "bogus" }))).status, 200);
+    assert.equal(await channelOf(hostToken), "new-orders-loud");
+
+    const orderId = crypto.randomUUID();
+    await partnerWebPushService.sendNewOrder(orgId, { id: orderId, requestCode: "ZX-C1", customerName: "Khách", moduleCode: "food" });
+    const paymentId = crypto.randomUUID();
+    await partnerWebPushService.sendPaymentReported(orgId, { id: paymentId, requestCode: "ZX-C2", customerName: "Khách", amount: "100000", currency: "VND" });
+    for (const id of [orderId, paymentId]) {
+      const to = (token: string) => sent.find((m) => m.data.orderId === id && m.to === token)!;
+      assert.equal(to(hostToken).channelId, "new-orders-loud");
+      assert.equal(to(staffToken).channelId, "new-orders", "an older app keeps the channel it has");
+      assert.equal((to(hostToken) as unknown as { sound: string }).sound, "order_alert.wav");
+    }
+  });
+
   it("owner reopens the standalone Partner app: that app gets the alert instead of ZhaoXi", async () => {
     const { POST } = await import("@/app/api/partner-push/mobile/route");
     await POST(call(ownerPartnerSession, "POST", { organizationId: orgId, expoPushToken: partnerAppToken, platform: "ios", deviceId: idfv }));

@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Animated, AppState, Easing, Image, Keyboard, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, TouchableWithoutFeedback, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { configureApi, getOrderHistory, getPartnerOrganizations, getQueue, getRestaurantAnalytics, fulfill, loadAuth, login, loginWithHandoff, loginWithPhone, logout, registerPush, switchPartnerOrganization, updateKitchen } from "./api";
-import { configureNotifications, getPushToken, hostPushReason, isPartnerPush, notifyNewOrder } from "./notifications";
+import { configureNotifications, getPushToken, HOST_LOUD_ORDER_CHANNEL, hostPushReason, isPartnerPush, notifyNewOrder, orderAlertChannel } from "./notifications";
 import { ServiceOrderCard, ServiceOrderModal } from "./service-orders";
 import { C, s } from "./styles";
 import type { AnalyticsData, AuthState, Order, OrderStage, PartnerOrganization, QueueData } from "./types";
@@ -704,7 +704,7 @@ function Main({
           notified.current.add(firstIncoming.requestId);
           notified.current.add(firstIncoming.requestCode);
           if (!pushReady.current) {
-            void notifyNewOrder(firstIncoming, t, { customSound: !host, organizationId: orgId });
+            void notifyNewOrder(firstIncoming, t, { inHost: Boolean(host), organizationId: orgId });
           }
         }
       } else if (!initialized.current && firstWaiting && !chatOpen) {
@@ -971,7 +971,9 @@ function Main({
       if (!result.token) return setPushStatus(result.reason);
       pushToken.current = result.token;
       try {
-        await registerPush(orgId, result.token, Platform.OS, await deviceId());
+        // Host có kênh chuông to: báo kèm, để push đơn mới vào đúng kênh dù mini app đăng ký token trước host.
+        const channel = host ? await orderAlertChannel(true) : null;
+        await registerPush(orgId, result.token, Platform.OS, await deviceId(), channel === HOST_LOUD_ORDER_CHANNEL ? channel : undefined);
         pushReady.current = true;
         setPushStatus(t.pushReady);
       } catch {

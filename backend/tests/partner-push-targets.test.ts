@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { pickPartnerPushTargets, storeAlertTitle, type PartnerPushDeviceRow } from "@/lib/services/partner-mobile-push-targets";
+import {
+  DEFAULT_PARTNER_ORDER_CHANNEL,
+  partnerOrderChannelFromRequest,
+  partnerOrderChannelOfDevice,
+  pickPartnerPushTargets,
+  storeAlertTitle,
+  type PartnerPushDeviceRow,
+} from "@/lib/services/partner-mobile-push-targets";
 
 const at = (minute: number) => new Date(Date.UTC(2026, 10, 4, 8, minute));
 const row = (id: string, token: string, deviceId: string | null, minute: number): PartnerPushDeviceRow => ({ id, token, deviceId, updatedAt: at(minute) });
@@ -30,6 +37,43 @@ describe("pickPartnerPushTargets", () => {
       row("g", "T7", "  ", 7),
     ]);
     assert.equal(picked.length, 7);
+  });
+});
+
+describe("Android channel of store alerts", () => {
+  it("every app version before the field, and the standalone Partner app, ring on new-orders", () => {
+    assert.equal(DEFAULT_PARTNER_ORDER_CHANNEL, "new-orders");
+    const [old] = pickPartnerPushTargets([row("old", "T1", null, 1)]);
+    assert.equal(old.orderChannel, "new-orders", "row read without the column");
+    const [standalone] = pickPartnerPushTargets([{ ...row("partner", "T2", null, 1), orderChannel: "new-orders" }]);
+    assert.equal(standalone.orderChannel, "new-orders");
+  });
+
+  it("a ZhaoXi host that ships the sound rings on its loud channel; the channel follows each device", () => {
+    const picked = pickPartnerPushTargets([
+      { ...row("new-host", "T1", "IDFV-1", 3), orderChannel: "new-orders-loud" },
+      { ...row("old-host", "T2", "IDFV-2", 2), orderChannel: "new-orders" },
+      { ...row("partner-app", "T3", "IDFV-3", 1), orderChannel: null },
+    ]);
+    assert.deepEqual(Object.fromEntries(picked.map((x) => [x.id, x.orderChannel])), {
+      "new-host": "new-orders-loud",
+      "old-host": "new-orders",
+      "partner-app": "new-orders",
+    });
+  });
+
+  it("a stored value no app creates falls back to new-orders (a push to a missing channel is never shown)", () => {
+    for (const value of ["", "orders", "NEW-ORDERS-LOUD", "new-orders-loud ", undefined]) {
+      assert.equal(partnerOrderChannelOfDevice(value), "new-orders", String(value));
+    }
+  });
+
+  it("registration: only known channels are stored; absent or unknown leaves the device's channel as it is", () => {
+    assert.equal(partnerOrderChannelFromRequest("new-orders-loud"), "new-orders-loud");
+    assert.equal(partnerOrderChannelFromRequest("new-orders"), "new-orders");
+    for (const value of [undefined, null, "", "messages", "orders", 1, ["new-orders-loud"], { channel: "new-orders-loud" }]) {
+      assert.equal(partnerOrderChannelFromRequest(value), null, JSON.stringify(value));
+    }
   });
 });
 

@@ -7,7 +7,7 @@ import { Platform } from "react-native";
 import { ApiError, getAuth, isGuest, request } from "../api/client";
 import { getAccountAccess } from "../api/endpoints";
 import { useSession } from "../hooks";
-import { getExpoPushToken } from "../notifications";
+import { getExpoPushToken, PARTNER_ORDER_CHANNEL } from "../notifications";
 import { keys } from "../query";
 import { isPartnerAccount } from "./access";
 import { PARTNER_MINIAPP_ID } from "./registry";
@@ -84,7 +84,10 @@ async function claimPartnerPush(userId: string) {
   const previous = await readGrant();
   if (previous && (previous.token !== token || previous.userId !== userId)) await releaseMiniAppPush();
   try {
-    await request("/api/partner-push/mobile", { method: "POST", body: JSON.stringify({ expoPushToken: token, platform: platform(), deviceId: await vendorDeviceId() }) });
+    // `orderChannel`: bản host này có kênh Android chuông to (`notifications.ts`); backend gửi đơn mới vào đó thay vì
+    // `new-orders` của bản cũ. Mini app đăng ký cùng token mà không ghi kênh thì backend giữ nguyên.
+    const body = { expoPushToken: token, platform: platform(), deviceId: await vendorDeviceId(), orderChannel: PARTNER_ORDER_CHANNEL };
+    await request("/api/partner-push/mobile", { method: "POST", body: JSON.stringify(body) });
   } catch {
     return;
   }

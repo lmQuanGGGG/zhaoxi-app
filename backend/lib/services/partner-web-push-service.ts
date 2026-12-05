@@ -25,7 +25,8 @@ async function sendMobilePush(organizationId:string,message:{title:(language:Par
   // One request per Expo project: the Partner app and the ZhaoXi host have different ones (see expo-push.ts).
   const receipts=await sendExpoPush(uniqueActive.map(device=>({
     to:device.token,title:titles.get(device.language),body:message.body,
-    sound:"order_alert.wav",priority:"high",channelId:"new-orders",
+    // Android: the channel this device's app has (old apps: `new-orders`); iOS plays the file when the app ships it.
+    sound:"order_alert.wav",priority:"high",channelId:device.orderChannel,
     data:partnerPushData(store,{orderId:message.orderId,kind:message.kind,moduleCode:message.moduleCode||null,screen:"orders"}),
     categoryId:"ORDER_ACTIONS",mutableContent:true,
   })));

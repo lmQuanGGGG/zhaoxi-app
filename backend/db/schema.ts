@@ -144,6 +144,11 @@ export const partnerMobilePushDevices = pgTable("partner_mobile_push_devices", {
   deviceId: varchar("device_id", { length: 180 }),
   /** Language the app showed at its last registration (vi, en, zh, ko): alerts are written in it. */
   language: varchar("language", { length: 8 }).notNull().default("vi"),
+  /**
+   * Android channel the app rings store alerts on (`partner-mobile-push-targets.ts`): `new-orders` (standalone
+   * Partner app, older ZhaoXi hosts) or `new-orders-loud` (ZhaoXi hosts that ship order_alert.wav).
+   */
+  orderChannel: varchar("order_channel", { length: 32 }).notNull().default("new-orders"),
   enabled: boolean("enabled").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

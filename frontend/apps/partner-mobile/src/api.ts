@@ -224,8 +224,11 @@ export async function runServiceOrderAction(order: Order, action: PartnerOrderAc
 }
 export const fulfill = (requestId: string, payload: Record<string, unknown>) => request(`/api/partner-fulfillment/${requestId}`, { method: "PATCH", body: JSON.stringify(payload) });
 export const updateKitchen = (organizationId: string, requestId: string, payload: Record<string, unknown>) => request("/api/partner-kitchen", { method: "PATCH", body: JSON.stringify({ organizationId, requestId, ...payload }) });
-/** `language`: ngôn ngữ đang hiển thị, để backend soạn push đơn mới / báo chuyển khoản đúng thứ tiếng của máy này. Đổi ngôn ngữ thì đăng ký lại. */
-export const registerPush = (organizationId: string, expoPushToken: string, platform: string, deviceId: string) => request("/api/partner-push/mobile", { method: "POST", body: JSON.stringify({ organizationId, expoPushToken, platform, deviceId, language }) });
+/**
+ * `language`: ngôn ngữ đang hiển thị, để backend soạn push đơn mới / báo chuyển khoản đúng thứ tiếng của máy này. Đổi ngôn ngữ thì đăng ký lại.
+ * `orderChannel`: kênh Android chuông đơn mới, chỉ gửi khi khác mặc định (host có kênh chuông to); bỏ trống thì backend giữ kênh của máy.
+ */
+export const registerPush = (organizationId: string, expoPushToken: string, platform: string, deviceId: string, orderChannel?: string) => request("/api/partner-push/mobile", { method: "POST", body: JSON.stringify({ organizationId, expoPushToken, platform, deviceId, language, ...(orderChannel ? { orderChannel } : {}) }) });
 export const getRestaurantAnalytics = (organizationId: string, days = 30, from?: string, to?: string) => {
   const query = new URLSearchParams({ organizationId, timezone: "Asia/Ho_Chi_Minh" });
   if (from && to) {
