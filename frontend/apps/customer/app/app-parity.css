@@ -1,0 +1,156 @@
+/*
+ * App parity layer — loaded after globals.css so the customer web looks like the ZhaoXi app
+ * (frontend/apps/customer-mobile: src/theme.ts, src/ui/chrome.tsx, src/ui/glass.tsx).
+ * globals.css stacks many earlier releases guarded by !important; this layer is the last word for
+ * the shared chrome: petrol top bar with glass buttons, Liquid Glass dock with labels, petrol page
+ * headers, borderless cards on soft shadows. Values are the app's tokens, not new ones.
+ */
+:root {
+  --app-header: #00323a;
+  --app-brand: #0faf7a;
+  --app-brand-strong: #078343;
+  --app-brand-deep: #183f35;
+  --app-text: #18211e;
+  --app-ink: #1e293b;
+  --app-text-secondary: #68716c;
+  --app-text-muted: #898f8b;
+  --app-coral: #d9472b;
+  --app-shadow-card: 0 10px 34px rgba(15, 23, 42, 0.075);
+  --app-shadow-soft: 0 14px 40px rgba(24, 33, 30, 0.09);
+  --app-shadow-dock: 0 12px 32px rgba(24, 33, 30, 0.12);
+  --app-glass-light: rgba(255, 255, 255, 0.2);
+  --app-glass-rim: rgba(255, 255, 255, 0.34);
+  /* Borderless cards: the web's hairlines fade out, the app's soft shadow takes their place. */
+  --zx-border-soft: rgba(24, 49, 39, 0.04);
+  --zx-shadow-sm: var(--app-shadow-card);
+  --zx-shadow-md: var(--app-shadow-card);
+  --zx-shadow: var(--app-shadow-card);
+  --zx-shadow-soft: var(--app-shadow-card);
+  /* Service accents follow the app's clay palette (packages/ui SERVICE_PALETTES). */
+  --zx-service-food: #f08a3c; --zx-service-food-soft: #fff4e6;
+  --zx-service-housing: #e5573c; --zx-service-housing-soft: #fff0ea;
+  --zx-service-visa: #6650d4; --zx-service-visa-soft: #f2effe;
+  --zx-service-car: #12948a; --zx-service-car-soft: #e9faf7;
+  --zx-service-translation: #a44fc0; --zx-service-translation-soft: #faf0fc;
+  --zx-service-travel: #1c8cd1; --zx-service-travel-soft: #eaf7fe;
+  --zx-service-payment: #e59410; --zx-service-payment-soft: #fff8e6;
+  --zx-service-community: #e2564a; --zx-service-community-soft: #fff1ee;
+  --zx-service-market: #5c9a29; --zx-service-market-soft: #f2f8ea;
+  --zx-service-emergency: #d83a3a; --zx-service-emergency-soft: #ffefef;
+}
+html:not([data-theme="dark"]) body { background: #ffffff; color: var(--app-text); }
+
+/* ── Top bar: the app's petrol `TopBar` (chrome.tsx) with frosted glass buttons ── */
+[data-customer-architecture] .zx-global-topbar {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: rgba(0, 50, 58, 0.9) !important;
+  color: #ffffff !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 8px 24px rgba(0, 30, 36, 0.12) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(160%) !important;
+  backdrop-filter: blur(22px) saturate(160%) !important;
+}
+[data-customer-architecture] .zx-global-topbar .zx-topbar-copy strong { color: #ffffff !important; letter-spacing: 0.6px; }
+[data-customer-architecture] .zx-global-topbar .zx-topbar-copy small { color: rgba(255, 255, 255, 0.72) !important; }
+[data-customer-architecture] .zx-global-topbar .zx-topbar-logo { border-radius: 11px !important; }
+[data-customer-architecture] .zx-global-topbar .zx-topbar-language,
+[data-customer-architecture] .zx-global-topbar .zx-topbar-icon {
+  height: 34px !important;
+  min-width: 34px;
+  border: 1px solid var(--app-glass-rim) !important;
+  border-radius: 17px !important;
+  background: var(--app-glass-light) !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
+}
+[data-customer-architecture] .zx-global-topbar .zx-topbar-language b { color: #ffffff !important; font-size: 9.5px; font-weight: 800; }
+[data-customer-architecture] .zx-global-topbar .zx-topbar-globe { display: none !important; }
+[data-customer-architecture] .zx-global-topbar .zx-topbar-icon svg { width: 18px !important; height: 18px !important; stroke: currentColor !important; }
+[data-customer-architecture] .zx-global-topbar .zx-topbar-logout { color: #ffb4a6 !important; }
+[data-customer-architecture] .zx-global-topbar .zx-topbar-cart i { background: #ff4d4f !important; border-color: var(--app-header) !important; }
+
+/* ── Dock: the app's floating Liquid Glass tab bar (268×64, sliding mint lens, labelled tabs) ── */
+.zx-customer-dock { width: auto !important; gap: 8px !important; }
+.zx-customer-dock .zx-role-bottom-nav,
+[data-customer-architecture] .zx-customer-dock .zx-role-bottom-nav {
+  flex: 0 0 auto !important;
+  width: 268px !important;
+  height: 64px !important;
+  padding: 5px !important;
+  border: 1px solid rgba(255, 255, 255, 0.78) !important;
+  border-radius: 32px !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.42)) !important;
+  box-shadow: var(--app-shadow-dock), inset 0 1px 1px rgba(255, 255, 255, 0.9), inset 0 -1px 1px rgba(255, 255, 255, 0.35) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
+  backdrop-filter: blur(24px) saturate(180%) !important;
+}
+[data-customer-architecture] .zx-customer-dock .zx-role-bottom-nav a {
+  height: 54px !important;
+  border-radius: 27px !important;
+  display: flex !important;
+  flex-direction: column;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px;
+  color: #3f4a46 !important;
+}
+[data-customer-architecture] .zx-customer-dock .zx-role-bottom-nav a span { width: 24px !important; height: 24px !important; display: grid; place-items: center; transform: none !important; }
+[data-customer-architecture] .zx-customer-dock .zx-role-bottom-nav a.active span:after { content: none !important; }
+[data-customer-architecture] .zx-customer-dock .zx-role-bottom-nav svg { width: 22px !important; height: 22px !important; stroke-width: 1.9 !important; filter: none !important; }
+[data-customer-architecture] .zx-customer-dock .zx-role-bottom-nav small { display: block; max-width: 100%; font-size: 10px; line-height: 1.15; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-customer-architecture] .zx-customer-dock .zx-role-bottom-nav a.active { background: rgba(15, 175, 122, 0.13) !important; color: var(--app-brand-deep) !important; }
+[data-customer-architecture] .zx-customer-dock .zx-role-bottom-nav a.active svg { stroke-width: 2.3 !important; }
+[data-customer-architecture] .zx-customer-dock .zx-role-bottom-nav a.active small { font-weight: 800; }
+.zx-customer-dock .zx-customer-services-trigger {
+  flex: 0 0 64px !important;
+  width: 64px !important;
+  min-width: 64px !important;
+  height: 64px !important;
+  border: 1px solid rgba(255, 255, 255, 0.78) !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.42)) !important;
+  box-shadow: var(--app-shadow-dock), inset 0 1px 1px rgba(255, 255, 255, 0.9) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
+  backdrop-filter: blur(24px) saturate(180%) !important;
+}
+.zx-customer-services-gem:before { content: none !important; }
+html[data-theme="dark"] .zx-customer-dock .zx-role-bottom-nav,
+html[data-theme="dark"] .zx-customer-dock .zx-customer-services-trigger { background: rgba(18, 34, 31, 0.72) !important; border-color: rgba(255, 255, 255, 0.1) !important; }
+html[data-theme="dark"] [data-customer-architecture] .zx-customer-dock .zx-role-bottom-nav a { color: #b5c9c0 !important; }
+html[data-theme="dark"] [data-customer-architecture] .zx-customer-dock .zx-role-bottom-nav a.active { color: #9ae0be !important; }
+
+/* ── Page headers: the app's `PageHeader` (petrol band fading into the page, white title, glass back) ── */
+[data-customer-page-header] { position: relative; isolation: isolate; color: #ffffff; padding-bottom: 26px !important; }
+[data-customer-page-header]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: -50vw;
+  right: -50vw;
+  top: -40px;
+  bottom: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, #00323a 0%, #00323a 50%, #0a4a52 62%, #5e9c9e 78%, #bcd9d7 90%, rgba(255, 255, 255, 0) 100%);
+}
+[data-customer-page-header] small { color: #8fd8c8 !important; letter-spacing: 1.2px; font-weight: 700; }
+[data-customer-page-header] h1 { color: #ffffff !important; font-weight: 800 !important; }
+[data-customer-page-header] p { color: rgba(255, 255, 255, 0.78) !important; }
+[data-customer-shell] [data-customer-page-header] > a[aria-label="Back"] {
+  border: 1px solid var(--app-glass-rim) !important;
+  border-radius: 18px !important;
+  background: var(--app-glass-light) !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(150%) !important;
+  backdrop-filter: blur(14px) saturate(150%) !important;
+}
+
+/* ── Loading: the app's skeleton shimmer instead of plain "Loading…" text ── */
+.app-skeleton { display: block; border-radius: 12px; background: linear-gradient(90deg, #eef2f1 0%, #f7f9f8 50%, #eef2f1 100%); background-size: 200% 100%; animation: app-shimmer 1.2s ease-in-out infinite; }
+@keyframes app-shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .app-skeleton { animation: none; } }
+html[data-theme="dark"] .app-skeleton { background: linear-gradient(90deg, #15312a 0%, #1b3a33 50%, #15312a 100%); background-size: 200% 100%; }
