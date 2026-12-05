@@ -1,155 +1,400 @@
 "use client";
-
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createZhaoXiSdk, type ServiceRequestRow } from "@zhaoxi/sdk";
-import { localizeOrganizationName, statusLabels, useZhaoXiLocale } from "@zhaoxi/i18n";
-import { ActionButton, EmptyState, StatusBadge, Surface } from "@zhaoxi/ui";
+import { localizeOrganizationName, localizeServiceModuleName, statusLabels, useZhaoXiLocale, type ZhaoXiLocale } from "@zhaoxi/i18n";
 import { paymentMethodLabel, paymentStatusLabel } from "@zhaoxi/payment";
 import { LiveDeliveryPanel } from "@zhaoxi/driver";
-import { getCached, setCached } from "./_lib/client-cache";
-import { Mark, PanelHead, Stat, StatGrid } from "./_components/panel-kit";
+import { useClientSWR } from "./_lib/client-cache";
+import { formatMoney, formatTime } from "./_lib/admin-copy";
+import {
+  Badge,
+  Button,
+  CellTitle,
+  DataTable,
+  DetailList,
+  Drawer,
+  DrawerSection,
+  FilterBar,
+  FilterSelect,
+  InlineStatus,
+  KpiRow,
+  Notice,
+  Page,
+  PageHeader,
+  RefreshButton,
+  matchesQuery,
+  type BadgeTone,
+  type Column,
+} from "./_components/panel-kit";
 
 const sdk = createZhaoXiSdk();
-const copy = {
-  "zh-CN": { title: "平台交易监管", subtitle: "管理员只监管客户与商家之间的服务交易。", total: "总交易", waiting: "等待商家", active: "处理中", done: "已完成", exceptions: "异常", search: "搜索订单、客户、服务或商家", all: "全部状态", allModules: "全部服务类型", refresh: "刷新", empty: "暂无交易", slow: "笔交易超时未接单", slowHint: "商家超过10分钟仍未响应。", cancel: "管理员取消", noPartner: "未关联商家", noAddress: "暂无地址", quantity: "数量", delivery: "配送费", totalAmount: "订单总额", transactions: "笔交易", expand: "展开", collapse: "收起", other: "其他服务" },
-  "zh-TW": { title: "平台交易監管", subtitle: "管理員只監管客戶與商家之間的服務交易。", total: "總交易", waiting: "等待商家", active: "處理中", done: "已完成", exceptions: "異常", search: "搜尋訂單、客戶、服務或商家", all: "全部狀態", allModules: "全部服務類型", refresh: "重新整理", empty: "暫無交易", slow: "筆交易逾時未接單", slowHint: "商家超過10分鐘仍未回應。", cancel: "管理員取消", noPartner: "未關聯商家", noAddress: "暫無地址", quantity: "數量", delivery: "配送費", totalAmount: "訂單總額", transactions: "筆交易", expand: "展開", collapse: "收起", other: "其他服務" },
-  "vi-VN": { title: "Giám sát giao dịch dịch vụ", subtitle: "Admin chỉ giám sát giao dịch giữa khách hàng và đối tác, không phân công đơn thông thường.", total: "Tổng giao dịch", waiting: "Chờ đối tác", active: "Đang xử lý", done: "Hoàn thành", exceptions: "Bất thường", search: "Tìm mã đơn, khách hàng, dịch vụ hoặc đối tác", all: "Tất cả trạng thái", allModules: "Tất cả mảng dịch vụ", refresh: "Làm mới", empty: "Chưa có giao dịch", slow: "giao dịch quá hạn tiếp nhận", slowHint: "Đối tác chưa phản hồi sau hơn 10 phút.", cancel: "Admin hủy", noPartner: "Chưa liên kết đối tác", noAddress: "Chưa có địa chỉ", quantity: "Số lượng", delivery: "Phí giao hàng", totalAmount: "Tổng đơn", transactions: "giao dịch", expand: "Mở danh sách", collapse: "Thu gọn", other: "Dịch vụ khác" },
-  "en-US": { title: "Service transaction oversight", subtitle: "Admin monitors transactions between customers and partners without routine dispatching.", total: "Total", waiting: "Waiting for partner", active: "In progress", done: "Completed", exceptions: "Exceptions", search: "Search code, customer, service or partner", all: "All statuses", allModules: "All service areas", refresh: "Refresh", empty: "No transactions", slow: "overdue transactions", slowHint: "Partner has not responded for more than 10 minutes.", cancel: "Admin cancel", noPartner: "No partner linked", noAddress: "No address", quantity: "Quantity", delivery: "Delivery fee", totalAmount: "Order total", transactions: "transactions", expand: "Expand", collapse: "Collapse", other: "Other services" },
-} as const;
 
 type Alert = { id: string; requestCode: string; status: string; customerName: string; title: string; createdAt: string };
+type Feed = { rows: ServiceRequestRow[]; alerts: Alert[] };
+/** Status groups the admin thinks in, instead of the nine raw request states. */
+type Stage = "waiting" | "active" | "done" | "closed" | "attention";
+type StageFilter = "all" | Stage | "slow";
 
-function moduleKey(row: ServiceRequestRow) {
-  const detailsCode = typeof row.details?.moduleCode === "string" ? row.details.moduleCode : "";
-  return detailsCode || row.moduleName || "other";
+const vi = {
+  title: "Vận hành",
+  purpose: "Mọi đơn giữa khách và đối tác. Theo dõi đơn chậm, đơn chưa có đối tác và hủy khi cần.",
+  waiting: "Chờ đối tác nhận",
+  active: "Đang xử lý",
+  attention: "Cần chú ý",
+  attentionNote: "Chưa có đối tác, mới tạo hoặc bị từ chối",
+  done: "Hoàn thành",
+  closed: "Đã hủy / từ chối",
+  slow: "Quá 10 phút chưa nhận",
+  slowNotice: "{n} đơn quá 10 phút mà đối tác chưa nhận.",
+  showSlow: "Xem các đơn này",
+  search: "Tìm mã đơn, khách, số điện thoại, đối tác, dịch vụ",
+  allStages: "Mọi trạng thái",
+  stage: "Trạng thái",
+  allModules: "Mọi dịch vụ",
+  module: "Dịch vụ",
+  service: "Dịch vụ",
+  customer: "Khách",
+  partner: "Đối tác",
+  status: "Trạng thái",
+  amount: "Tổng tiền",
+  created: "Tạo lúc",
+  empty: "Chưa có đơn nào.",
+  noPartner: "Chưa có đối tác",
+  other: "Dịch vụ khác",
+  orderCode: "Mã đơn",
+  address: "Địa chỉ",
+  noAddress: "Chưa có địa chỉ",
+  quantity: "Số lượng",
+  deliveryFee: "Phí giao hàng",
+  payment: "Thanh toán",
+  note: "Ghi chú của khách",
+  order: "Đơn hàng",
+  delivery: "Giao hàng",
+  cancel: "Hủy đơn này",
+  cancelNote: "Admin hủy",
+  confirmCancel: "Hủy đơn này? Khách và đối tác sẽ được báo.",
+  cancelled: "Đã hủy đơn",
+  failed: "Không hủy được, thử lại sau.",
+};
+type Copy = typeof vi;
+const C: Record<ZhaoXiLocale, Copy> = {
+  "vi-VN": vi,
+  "zh-CN": {
+    title: "运营",
+    purpose: "客户与合作伙伴之间的全部订单。关注超时、未分配的订单，必要时取消。",
+    waiting: "等待商家接单",
+    active: "处理中",
+    attention: "需关注",
+    attentionNote: "未分配、新建或被拒绝",
+    done: "已完成",
+    closed: "已取消 / 已拒绝",
+    slow: "超过 10 分钟未接单",
+    slowNotice: "{n} 个订单超过 10 分钟商家仍未接单。",
+    showSlow: "查看这些订单",
+    search: "搜索订单号、客户、电话、商家、服务",
+    allStages: "全部状态",
+    stage: "状态",
+    allModules: "全部服务",
+    module: "服务",
+    service: "服务",
+    customer: "客户",
+    partner: "合作伙伴",
+    status: "状态",
+    amount: "金额",
+    created: "创建时间",
+    empty: "还没有订单。",
+    noPartner: "未分配",
+    other: "其他服务",
+    orderCode: "订单号",
+    address: "地址",
+    noAddress: "无地址",
+    quantity: "数量",
+    deliveryFee: "配送费",
+    payment: "支付",
+    note: "客户备注",
+    order: "订单",
+    delivery: "配送",
+    cancel: "取消此订单",
+    cancelNote: "管理员取消",
+    confirmCancel: "确定取消此订单？客户和商家会收到通知。",
+    cancelled: "订单已取消",
+    failed: "取消失败，请稍后重试。",
+  },
+  "zh-TW": {
+    title: "營運",
+    purpose: "客戶與合作夥伴之間的全部訂單。關注逾時、未分配的訂單，必要時取消。",
+    waiting: "等待商家接單",
+    active: "處理中",
+    attention: "需關注",
+    attentionNote: "未分配、新建或被拒絕",
+    done: "已完成",
+    closed: "已取消 / 已拒絕",
+    slow: "超過 10 分鐘未接單",
+    slowNotice: "{n} 筆訂單超過 10 分鐘商家仍未接單。",
+    showSlow: "查看這些訂單",
+    search: "搜尋訂單號、客戶、電話、商家、服務",
+    allStages: "全部狀態",
+    stage: "狀態",
+    allModules: "全部服務",
+    module: "服務",
+    service: "服務",
+    customer: "客戶",
+    partner: "合作夥伴",
+    status: "狀態",
+    amount: "金額",
+    created: "建立時間",
+    empty: "還沒有訂單。",
+    noPartner: "未分配",
+    other: "其他服務",
+    orderCode: "訂單號",
+    address: "地址",
+    noAddress: "無地址",
+    quantity: "數量",
+    deliveryFee: "配送費",
+    payment: "付款",
+    note: "客戶備註",
+    order: "訂單",
+    delivery: "配送",
+    cancel: "取消此訂單",
+    cancelNote: "管理員取消",
+    confirmCancel: "確定取消此訂單？客戶和商家會收到通知。",
+    cancelled: "訂單已取消",
+    failed: "取消失敗，請稍後重試。",
+  },
+  "en-US": {
+    title: "Operations",
+    purpose: "Every order between customers and partners. Watch slow and unassigned orders, cancel when needed.",
+    waiting: "Waiting for partner",
+    active: "In progress",
+    attention: "Needs attention",
+    attentionNote: "No partner, new or rejected",
+    done: "Completed",
+    closed: "Cancelled / rejected",
+    slow: "Not accepted after 10 min",
+    slowNotice: "{n} orders not accepted by the partner after 10 minutes.",
+    showSlow: "Show these orders",
+    search: "Search order no., customer, phone, partner, service",
+    allStages: "All statuses",
+    stage: "Status",
+    allModules: "All services",
+    module: "Service",
+    service: "Service",
+    customer: "Customer",
+    partner: "Partner",
+    status: "Status",
+    amount: "Total",
+    created: "Created",
+    empty: "No orders yet.",
+    noPartner: "No partner",
+    other: "Other services",
+    orderCode: "Order no.",
+    address: "Address",
+    noAddress: "No address",
+    quantity: "Quantity",
+    deliveryFee: "Delivery fee",
+    payment: "Payment",
+    note: "Customer note",
+    order: "Order",
+    delivery: "Delivery",
+    cancel: "Cancel this order",
+    cancelNote: "Cancelled by admin",
+    confirmCancel: "Cancel this order? The customer and partner will be told.",
+    cancelled: "Order cancelled",
+    failed: "Could not cancel, try again later.",
+  },
+};
+
+const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ""));
+const OPEN = new Set(["new", "reviewing", "assigned", "accepted", "in_progress", "waiting_customer"]);
+
+function stageOf(row: ServiceRequestRow): Stage {
+  if (row.status === "completed") return "done";
+  if (row.status === "cancelled" || row.status === "rejected") return "closed";
+  if (!row.organizationName || row.status === "new" || row.status === "reviewing") return "attention";
+  if (row.status === "assigned") return "waiting";
+  return "active";
+}
+const STAGE_TONE: Record<Stage, BadgeTone> = { waiting: "amber", active: "blue", attention: "red", done: "green", closed: "grey" };
+const moduleKey = (row: ServiceRequestRow) => (typeof row.details?.moduleCode === "string" && row.details.moduleCode) || row.moduleCode || row.moduleName || "other";
+const amountOf = (row: ServiceRequestRow) => {
+  const v = row.details?.totalAmount;
+  return v === undefined || v === null || v === "" ? null : Number(v);
+};
+
+async function loadFeed(locale: ZhaoXiLocale): Promise<Feed> {
+  const [requests, notifications] = await Promise.all([
+    sdk.listRequests({ scope: "operations", locale }),
+    sdk.listNotifications({ audience: "admin", locale }),
+  ]);
+  return { rows: requests.data || [], alerts: (notifications?.alerts || []) as Alert[] };
 }
 
 export default function OperationsBoard() {
   const { locale } = useZhaoXiLocale();
-  const t = copy[locale];
-  const [statusFilter, setStatusFilter] = useState("all");
-  const cacheKeyRows = `admin_ops_rows_${locale}_${statusFilter}`;
-  const cacheKeyAlerts = `admin_ops_alerts_${locale}`;
-  const [rows, setRows] = useState<ServiceRequestRow[]>(() => getCached<ServiceRequestRow[]>(cacheKeyRows) || []);
-  const [alerts, setAlerts] = useState<Alert[]>(() => getCached<Alert[]>(cacheKeyAlerts) || []);
-  const [moduleFilter, setModuleFilter] = useState("all");
-  const [query, setQuery] = useState("");
-  const [openGroup, setOpenGroup] = useState<string>("");
-  const [busy, setBusy] = useState("");
-  const [error, setError] = useState("");
-
-  const load = useCallback(async () => {
-    try {
-      const params: Record<string, string> = { scope: "operations", locale };
-      if (statusFilter !== "all") params.status = statusFilter;
-      const [requests, notifications] = await Promise.all([
-        sdk.listRequests(params),
-        sdk.listNotifications({ audience: "admin", locale }),
-      ]);
-      const nextRows = requests.data || [];
-      const nextAlerts = notifications.alerts || [];
-      setRows(nextRows);
-      setAlerts(nextAlerts);
-      setCached(cacheKeyRows, nextRows);
-      setCached(cacheKeyAlerts, nextAlerts);
-      setError("");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Load failed");
-    }
-  }, [statusFilter, locale, cacheKeyRows, cacheKeyAlerts]);
-
+  const t = C[locale] ?? vi;
+  const labels = statusLabels[locale];
+  const feed = useClientSWR<Feed>(`admin-ops:${locale}`, useCallback(() => loadFeed(locale), [locale]), { ttlMs: 8000, keepPreviousData: true });
+  const { revalidate } = feed;
+  // Live board: refresh every 10 s while the screen is open.
   useEffect(() => {
-    void load();
-    const timer = window.setInterval(load, 10000);
+    const timer = window.setInterval(() => void revalidate(), 10000);
     return () => window.clearInterval(timer);
-  }, [load]);
+  }, [revalidate]);
 
-  const searched = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
-    const byText = normalized
-      ? rows.filter((row) => [row.requestCode, row.customerName, row.customerPhone, row.serviceName, row.title, row.organizationName, row.moduleName].some((value) => value?.toLowerCase().includes(normalized)))
-      : rows;
-    return moduleFilter === "all" ? byText : byText.filter((row) => moduleKey(row) === moduleFilter);
-  }, [rows, query, moduleFilter]);
+  const [query, setQuery] = useState("");
+  const [stage, setStage] = useState<StageFilter>("all");
+  const [module, setModule] = useState("all");
+  const [selected, setSelected] = useState<string | null>(null);
 
-  const groups = useMemo(() => {
-    const result = new Map<string, ServiceRequestRow[]>();
-    for (const row of searched) {
-      const key = moduleKey(row);
-      result.set(key, [...(result.get(key) || []), row]);
-    }
-    return [...result.entries()].sort((left, right) => right[1].length - left[1].length);
-  }, [searched]);
+  const all = useMemo(() => feed.data?.rows ?? [], [feed.data]);
+  const slowCodes = useMemo(() => new Set((feed.data?.alerts ?? []).map((a) => a.requestCode)), [feed.data]);
+  const moduleLabel = useCallback((row: ServiceRequestRow) => { const key = moduleKey(row); return key === "other" ? t.other : localizeServiceModuleName(locale, key, row.moduleName); }, [locale, t.other]);
+  const modules = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const row of all) m.set(moduleKey(row), moduleLabel(row));
+    return [...m.entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  }, [all, moduleLabel]);
+  const counts = useMemo(() => {
+    const c: Record<Stage, number> = { waiting: 0, active: 0, attention: 0, done: 0, closed: 0 };
+    for (const row of all) c[stageOf(row)] += 1;
+    return c;
+  }, [all]);
+  const rows = useMemo(
+    () =>
+      all.filter((row) => {
+        if (stage === "slow" ? !slowCodes.has(row.requestCode) : stage !== "all" && stageOf(row) !== stage) return false;
+        if (module !== "all" && moduleKey(row) !== module) return false;
+        return matchesQuery(query, row.requestCode, row.customerName, row.customerPhone, row.serviceName, row.title, row.organizationName, moduleLabel(row));
+      }),
+    [all, stage, module, query, slowCodes, moduleLabel],
+  );
+  const toggle = (s: StageFilter) => setStage((cur) => (cur === s ? "all" : s));
+  const partnerName = (row: ServiceRequestRow) => localizeOrganizationName(locale, row.organizationCode, row.organizationName) || "";
 
-  const moduleOptions = useMemo(() => {
-    const result = new Map<string, string>();
-    for (const row of rows) result.set(moduleKey(row), row.moduleName || moduleKey(row));
-    return [...result.entries()].sort((left, right) => left[1].localeCompare(right[1]));
-  }, [rows]);
+  const columns: Column<ServiceRequestRow>[] = [
+    { key: "service", header: t.service, label: t.service, primary: true, sortValue: (r) => r.serviceName || r.title, render: (r) => <CellTitle title={r.serviceName || r.title} sub={moduleLabel(r)} badge={slowCodes.has(r.requestCode) ? <Badge tone="red">{t.slow}</Badge> : undefined} /> },
+    { key: "customer", header: t.customer, label: t.customer, sortValue: (r) => r.customerName, render: (r) => <CellTitle title={r.customerName} sub={r.customerPhone} /> },
+    { key: "partner", header: t.partner, label: t.partner, sortValue: (r) => partnerName(r), render: (r) => partnerName(r) || <Badge tone="red">{t.noPartner}</Badge> },
+    { key: "status", header: t.status, label: t.status, sortValue: (r) => stageOf(r), render: (r) => <Badge tone={STAGE_TONE[stageOf(r)]}>{labels[r.status] || t[stageOf(r)]}</Badge> },
+    { key: "amount", header: t.amount, label: t.amount, align: "end", sortValue: (r) => amountOf(r), render: (r) => { const a = amountOf(r); return a === null ? <span className="zx-muted">—</span> : <b className="zx-num">{formatMoney(a, locale)}</b>; } },
+    { key: "created", header: t.created, label: t.created, align: "end", hideOnPhone: true, sortValue: (r) => r.createdAt, render: (r) => <span className="zx-num zx-muted">{formatTime(r.createdAt, locale)}</span> },
+  ];
 
-  useEffect(() => {
-    if (groups.length && !groups.some(([key]) => key === openGroup)) setOpenGroup(groups[0][0]);
-    if (!groups.length) setOpenGroup("");
-  }, [groups, openGroup]);
+  const selectedRow = all.find((r) => r.id === selected) ?? null;
+  return (
+    <Page>
+      <PageHeader icon="orders" title={t.title} purpose={t.purpose} aside={<RefreshButton onClick={() => void feed.revalidate()} busy={feed.loading} />} />
+      {slowCodes.size > 0 && (
+        <Notice tone="amber" action={<Button size="sm" tone="secondary" onClick={() => setStage("slow")}>{t.showSlow}</Button>}>
+          <b>{fill(t.slowNotice, { n: slowCodes.size })}</b>
+        </Notice>
+      )}
+      <KpiRow
+        items={[
+          { icon: "attention", label: t.attention, value: counts.attention, note: t.attentionNote, alert: counts.attention > 0, onClick: () => toggle("attention"), active: stage === "attention" },
+          { icon: "hourglass", label: t.waiting, value: counts.waiting, onClick: () => toggle("waiting"), active: stage === "waiting" },
+          { icon: "delivery", label: t.active, value: counts.active, onClick: () => toggle("active"), active: stage === "active" },
+          { icon: "check", label: t.done, value: counts.done, onClick: () => toggle("done"), active: stage === "done" },
+        ]}
+      />
+      <FilterBar query={query} onQuery={setQuery} placeholder={t.search} count={rows.length} total={all.length} onClear={query || stage !== "all" || module !== "all" ? () => { setQuery(""); setStage("all"); setModule("all"); } : undefined}>
+        <FilterSelect<StageFilter>
+          label={t.stage}
+          value={stage}
+          onChange={setStage}
+          options={[
+            { value: "all", label: t.allStages },
+            { value: "attention", label: t.attention },
+            { value: "waiting", label: t.waiting },
+            { value: "active", label: t.active },
+            { value: "done", label: t.done },
+            { value: "closed", label: t.closed },
+            ...(slowCodes.size ? [{ value: "slow" as const, label: t.slow }] : []),
+          ]}
+        />
+        <FilterSelect label={t.module} value={module} onChange={setModule} options={[{ value: "all", label: t.allModules }, ...modules.map(([value, label]) => ({ value, label }))]} />
+      </FilterBar>
+      <DataTable
+        rows={rows}
+        columns={columns}
+        rowKey={(r) => r.id}
+        onRowClick={(r) => setSelected(r.id)}
+        selectedKey={selected}
+        initialSort={{ key: "created", dir: "desc" }}
+        loading={feed.loading}
+        error={Boolean(feed.error)}
+        onRetry={() => void feed.revalidate()}
+        emptyMessage={t.empty}
+        emptyIcon="orders"
+        filtered={Boolean(query) || stage !== "all" || module !== "all"}
+        rowTone={(r) => (slowCodes.has(r.requestCode) ? "alert" : undefined)}
+      />
+      <OrderDrawer row={selectedRow} t={t} locale={locale} moduleLabel={selectedRow ? moduleLabel(selectedRow) : ""} partner={selectedRow ? partnerName(selectedRow) : ""} onClose={() => setSelected(null)} onChanged={() => void feed.revalidate()} />
+    </Page>
+  );
+}
 
-  const metrics = useMemo(() => ({
-    total: rows.length,
-    waiting: rows.filter((row) => row.status === "assigned").length,
-    active: rows.filter((row) => ["accepted", "in_progress", "waiting_customer"].includes(row.status)).length,
-    done: rows.filter((row) => row.status === "completed").length,
-    exceptions: rows.filter((row) => ["rejected", "cancelled", "new", "reviewing"].includes(row.status) || !row.organizationName).length,
-  }), [rows]);
+function OrderDrawer({ row, t, locale, moduleLabel, partner, onClose, onChanged }: { row: ServiceRequestRow | null; t: Copy; locale: ZhaoXiLocale; moduleLabel: string; partner: string; onClose: () => void; onChanged: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<boolean | null>(null);
+  const d = row?.details ?? {};
+  const method = String(d.paymentMethod || "cash_on_delivery");
+  const amount = row ? amountOf(row) : null;
 
-  async function cancel(id: string) {
-    setBusy(id);
+  async function cancel() {
+    if (!row || !window.confirm(t.confirmCancel)) return;
+    setBusy(true);
+    setResult(null);
     try {
-      await sdk.updateStatus(id, "cancelled", t.cancel);
-      await load();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Update failed");
+      await sdk.updateStatus(row.id, "cancelled", t.cancelNote);
+      setResult(true);
+      onChanged();
+    } catch {
+      setResult(false);
     } finally {
-      setBusy("");
+      setBusy(false);
     }
   }
-
+  const close = () => { setResult(null); onClose(); };
+  const stage = row ? stageOf(row) : "active";
   return (
-    <section>
-      <div style={{ marginBottom: 18 }}><PanelHead icon="orders" title={t.title} sub={t.subtitle} /></div>
-
-      {alerts.length > 0 && <Surface style={{ background: "#fff7ed", borderColor: "#fed7aa", marginBottom: 16 }}><b style={{ color: "#c2410c", display: "inline-flex", alignItems: "center", gap: 4 }}><Mark kind="attention" size={18} />{alerts.length} {t.slow}</b><p style={{ color: "#9a3412" }}>{t.slowHint}</p><div className="zx-admin-tags">{alerts.slice(0, 8).map((alert) => <button key={alert.id} type="button" onClick={() => setQuery(alert.requestCode)} className={`zx-admin-tag${query === alert.requestCode ? " is-on" : ""}`}>{alert.requestCode}</button>)}</div></Surface>}
-
-      <div style={{ marginBottom: 18 }}><StatGrid min={160}><Stat icon="orders" label={t.total} value={metrics.total} /><Stat icon="hourglass" label={t.waiting} value={metrics.waiting} /><Stat icon="delivery" label={t.active} value={metrics.active} /><Stat icon="check" label={t.done} value={metrics.done} /><Stat icon="attention" label={t.exceptions} value={metrics.exceptions} /></StatGrid></div>
-
-      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
-        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.search} style={{ flex: "1 1 300px", padding: 12, borderRadius: 12, border: "1px solid #dbe3df" }} />
-        <select value={moduleFilter} onChange={(event) => setModuleFilter(event.target.value)} style={{ padding: 12, borderRadius: 12, border: "1px solid #dbe3df" }}><option value="all">{t.allModules}</option>{moduleOptions.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
-        <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} style={{ padding: 12, borderRadius: 12, border: "1px solid #dbe3df" }}><option value="all">{t.all}</option>{Object.keys(statusLabels[locale]).map((status) => <option key={status} value={status}>{statusLabels[locale][status]}</option>)}</select>
-        <ActionButton tone="neutral" onClick={load}>{t.refresh}</ActionButton>
-      </div>
-
-      {error && <p style={{ background: "#fff1f2", color: "#be123c", padding: 12, borderRadius: 12 }}>{error}</p>}
-      {!searched.length ? <EmptyState title={t.empty} /> : <div style={{ display: "grid", gap: 12 }}>
-        {groups.map(([key, groupRows]) => {
-          const label = groupRows[0]?.moduleName || (key === "other" ? t.other : key);
-          const isOpen = openGroup === key;
-          const activeCount = groupRows.filter((row) => !["completed", "cancelled", "rejected"].includes(row.status)).length;
-          return (
-            <section key={key} style={{ border: "1px solid #dfe7e3", borderRadius: 18, overflow: "hidden", background: "#fff" }}>
-              <button
-                type="button"
-                onClick={() => setOpenGroup(isOpen ? "" : key)}
-                style={{ width: "100%", border: 0, background: isOpen ? "#eefbf4" : "#fff", padding: "15px 18px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, cursor: "pointer", textAlign: "left" }}
-              >
-                <span><b style={{ fontSize: 17 }}>{label}</b><small style={{ display: "block", color: "#64748b", marginTop: 4 }}>{groupRows.length} {t.transactions} · {activeCount} {t.active.toLowerCase()}</small></span>
-                <span style={{ color: "#087a42", fontWeight: 800 }}>{isOpen ? `− ${t.collapse}` : `＋ ${t.expand}`}</span>
-              </button>
-              {isOpen && <div style={{ display: "grid", gap: 10, padding: 12, background: "#f8faf9" }}>
-                {groupRows.map((row) => <Surface key={row.id}><div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}><b>{row.requestCode}</b><StatusBadge tone={["rejected", "cancelled"].includes(row.status) ? "orange" : "green"}>{statusLabels[locale][row.status] || row.status}</StatusBadge></div><h3>{row.serviceName || row.title}</h3><p>{row.customerName} · {row.customerPhone}</p><p style={{ color: "#64748b" }}>{row.addressText || t.noAddress}</p><p><b>{localizeOrganizationName(locale, row.organizationCode, row.organizationName) || t.noPartner}</b></p>{row.details && <p style={{ display: "flex", gap: 16, flexWrap: "wrap", color: "#475569" }}><span>{t.quantity}: <b>{String(row.details.quantity || 1)}</b></span>{row.details.deliveryFee != null && <span>{t.delivery}: <b>{Number(row.details.deliveryFee).toLocaleString("vi-VN")} VND</b></span>}{row.details.totalAmount != null && <span>{t.totalAmount}: <b style={{ color: "#07a856" }}>{Number(row.details.totalAmount).toLocaleString("vi-VN")} VND</b></span>}{Boolean(row.details.paymentStatus) && <span><Mark kind="card" /><b>{paymentMethodLabel(String(row.details.paymentMethod || "cash_on_delivery"), locale)}</b>{paymentStatusLabel(String(row.details.paymentStatus), locale) !== paymentMethodLabel(String(row.details.paymentMethod || "cash_on_delivery"), locale) && <> · {paymentStatusLabel(String(row.details.paymentStatus), locale)}</>}</span>}</p>}{Boolean(row.details?.deliveryJobId)&&<LiveDeliveryPanel requestId={row.id} locale={locale} compact/>}{!["completed", "cancelled", "rejected"].includes(row.status) && <ActionButton tone="danger" disabled={busy === row.id} onClick={() => cancel(row.id)}>{t.cancel}</ActionButton>}</Surface>)}
-              </div>}
-            </section>
-          );
-        })}
-      </div>}
-    </section>
+    <Drawer
+      open={Boolean(row)}
+      onClose={close}
+      title={row?.serviceName || row?.title || ""}
+      badge={row && <Badge tone={STAGE_TONE[stage]}>{statusLabels[locale][row.status] || t[stage]}</Badge>}
+      subtitle={row ? `${moduleLabel} · ${formatTime(row.createdAt, locale)}` : undefined}
+      footer={row && OPEN.has(row.status) ? (
+        <>
+          {result !== null && <InlineStatus tone={result ? "ok" : "error"}>{result ? t.cancelled : t.failed}</InlineStatus>}
+          <span className="zx-grow" />
+          <Button tone="danger" disabled={busy} onClick={() => void cancel()}>{t.cancel}</Button>
+        </>
+      ) : undefined}
+    >
+      {row && (
+        <>
+          <DrawerSection title={t.order}>
+            <DetailList
+              items={[
+                [t.orderCode, row.requestCode],
+                [t.amount, amount === null ? "—" : formatMoney(amount, locale)],
+                [t.customer, <>{row.customerName}<br /><span className="zx-muted">{row.customerPhone}</span></>],
+                [t.partner, partner || t.noPartner],
+                d.quantity != null && [t.quantity, String(d.quantity)],
+                d.deliveryFee != null && [t.deliveryFee, formatMoney(Number(d.deliveryFee), locale)],
+                Boolean(d.paymentStatus) && [t.payment, `${paymentMethodLabel(method, locale)}${paymentStatusLabel(String(d.paymentStatus), locale) !== paymentMethodLabel(method, locale) ? ` · ${paymentStatusLabel(String(d.paymentStatus), locale)}` : ""}`],
+              ]}
+            />
+            <DetailList items={[[t.address, row.addressText || t.noAddress], row.description ? [t.note, row.description] : null]} />
+          </DrawerSection>
+          {Boolean(d.deliveryJobId) && (
+            <DrawerSection title={t.delivery}>
+              <LiveDeliveryPanel requestId={row.id} locale={locale} compact />
+            </DrawerSection>
+          )}
+        </>
+      )}
+    </Drawer>
   );
 }

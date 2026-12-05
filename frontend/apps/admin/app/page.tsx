@@ -22,7 +22,6 @@ const SettlementPanel = dynamic(() => import("./SettlementPanel"), { loading: Pa
 const HousingOversightPanel = dynamic(() => import("./HousingOversightPanel"), { loading: PanelLoading });
 const TravelOversightPanel = dynamic(() => import("./TravelOversightPanel"), { loading: PanelLoading });
 const CustomerRelationshipHub = dynamic(() => import("./CustomerRelationshipHub"), { loading: PanelLoading });
-const CustomerOperationsHub = dynamic(() => import("./CustomerOperationsHub"), { loading: PanelLoading });
 const OperationsCommandCenter = dynamic(() => import("./OperationsCommandCenter"), { loading: PanelLoading });
 const OperationsRoutingPanel = dynamic(() => import("./OperationsRoutingPanel"), { loading: PanelLoading });
 const OperationsWorkflowCenter = dynamic(() => import("./OperationsWorkflowCenter"), { loading: PanelLoading });
@@ -42,20 +41,24 @@ const MiniAppRegistryPanel = dynamic(() => import("./MiniAppRegistryPanel"), { l
 type Tab =
   | "overview" | "services" | "payments" | "paymentGateways" | "paymentSupport" | "trust"
   | "carRental" | "visa" | "translation" | "otherServices" | "module"
-  | "command" | "routing" | "workflow" | "analytics" | "operations" | "customer" | "customerOps" | "support"
-  | "restaurants" | "housing" | "travel" | "settlements" | "delivery" | "relationships" | "miniapps";
+  | "command" | "routing" | "workflow" | "analytics" | "operations" | "customer" | "customers" | "support"
+  | "restaurants" | "housing" | "travel" | "settlements" | "delivery" | "miniapps";
 
 type Icon = { art: Art3DKind } | { service: ServiceArtCode };
 type NavItem = [Tab, Icon, string];
 
 /** Tabs kept in the address bar (?view=...), so a reload or a shared link opens the same screen. */
-const URL_TABS: readonly Tab[] = ["services", "payments", "paymentGateways", "paymentSupport", "trust", "command", "routing", "workflow", "analytics", "operations", "customer", "customerOps", "support", "restaurants", "housing", "travel", "settlements", "delivery", "relationships", "miniapps", "carRental", "visa", "translation", "otherServices"];
+const URL_TABS: readonly Tab[] = ["services", "payments", "paymentGateways", "paymentSupport", "trust", "command", "routing", "workflow", "analytics", "operations", "customer", "customers", "support", "restaurants", "housing", "travel", "settlements", "delivery", "miniapps", "carRental", "visa", "translation", "otherServices"];
 /** Service modules that have a tab; any other module opens the generic module view. */
 const MODULE_TAB: Record<string, Tab> = { food: "restaurants", housing: "housing", travel: "travel", "car-rental": "carRental", visa: "visa", translation: "translation" };
 
+const LEGACY_TABS: Record<string, Tab> = { relationships: "customers", customerOps: "customers" };
+
 function initialTab(): Tab {
   if (typeof window === "undefined") return "overview";
-  const view = new URLSearchParams(window.location.search).get("view") as Tab | null;
+  const raw = new URLSearchParams(window.location.search).get("view");
+  // "Quan hệ khách hàng" and "Chăm sóc khách" became the one "Khách hàng" screen; old links still open it.
+  const view = (raw && LEGACY_TABS[raw]) || (raw as Tab | null);
   return view && URL_TABS.includes(view) && adminTabEnabled(view) ? view : "overview";
 }
 
@@ -76,12 +79,11 @@ function allNavGroups(t: AdminCopy): [string, NavItem[]][] {
       ["command", { art: "attention" }, t.command],
       ["routing", { art: "compass" }, t.routing],
       ["workflow", { art: "clipboard" }, t.workflow],
-      ["analytics", { art: "medal" }, t.analytics],
       ["operations", { art: "orders" }, t.operations],
-      ["customerOps", { art: "people" }, t.customerOps],
-      ["customer", { art: "push" }, t.customer],
+      ["customers", { art: "people" }, t.customers],
       ["support", { art: "help" }, t.support],
       ["trust", { art: "security" }, t.trust],
+      ["analytics", { art: "medal" }, t.analytics],
     ]],
     [t.groupServices, [
       ["services", { service: "market" }, t.services],
@@ -93,9 +95,11 @@ function allNavGroups(t: AdminCopy): [string, NavItem[]][] {
       ["payments", { service: "payment" }, t.payments],
       ["settlements", { art: "wallet" }, t.settlements],
       ["delivery", { art: "delivery" }, t.delivery],
-      ["relationships", { art: "heart" }, t.relationships],
     ]],
-    [t.groupPlatform, [["miniapps", { art: "gift" }, t.miniapps]]],
+    [t.groupPlatform, [
+      ["customer", { art: "push" }, t.customer],
+      ["miniapps", { art: "gift" }, t.miniapps],
+    ]],
   ];
 }
 
@@ -255,8 +259,7 @@ export default function AdminHome() {
         {pane("travel", <TravelOversightPanel />)}
         {pane("settlements", <SettlementPanel />)}
         {pane("customer", <CustomerExperiencePanel />)}
-        {pane("relationships", <CustomerRelationshipHub />)}
-        {pane("customerOps", <CustomerOperationsHub />)}
+        {pane("customers", <CustomerRelationshipHub />)}
         {pane("support", <CustomerSupportPanel />)}
         {pane("miniapps", <MiniAppRegistryPanel />)}
         {pane("delivery", <DeliveryPricingPanel />)}
