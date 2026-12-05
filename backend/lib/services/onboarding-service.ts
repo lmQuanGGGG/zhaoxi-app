@@ -1,7 +1,9 @@
-import crypto from "node:crypto";import {and,desc,eq,sql} from "drizzle-orm";import {getDb} from "@/db";import {onboardingApplications,organizationMembers,organizations,userRoles,users} from "@/db/schema";import {addressGeocodingService} from "@/lib/services/address-geocoding-service";
+import crypto from "node:crypto";import {and,desc,eq,sql} from "drizzle-orm";import {getDb} from "@/db";import {onboardingApplications,organizationMembers,organizations,userRoles,users} from "@/db/schema";import {addressGeocodingService} from "@/lib/services/address-geocoding-service";import {SERVICE_MODULES} from "@/lib/core/domain";
 const ROLES=new Set(["customer","partner","driver"]);
 /** Applications waiting for review per account; approved ones (live stores) do not count. */
 export const PARTNER_OPEN_APPLICATION_LIMIT=3;
+/** A store is created with `type` = the service it applied for, which decides its workspace (food kitchen, car fleet…). */
+const isServiceModule=(v:unknown):boolean=>SERVICE_MODULES.includes(v as (typeof SERVICE_MODULES)[number]);
 function clean(v:unknown,n=500){return String(v||"").trim().slice(0,n)||null}
 function coordinate(v:unknown,min:number,max:number){const n=Number(v);return Number.isFinite(n)&&n>=min&&n<=max?String(n):null}
 export class OnboardingService{
@@ -21,7 +23,7 @@ async status(userId:string){const db=getDb();const [rows,roles,partnerOrganizati
  */
 async submit(userId:string,input:any){const role=String(input.role||"customer");if(!ROLES.has(role))throw new Error("INVALID_ONBOARDING_ROLE");const status=role==="customer"?"approved":"submitted";const values={userId,role,status,displayName:clean(input.displayName,120),phone:clean(input.phone,30),city:clean(input.city,120),businessName:clean(input.businessName,180),businessType:clean(input.businessType,40),addressText:clean(input.addressText,1000),latitude:coordinate(input.latitude,-90,90),longitude:coordinate(input.longitude,-180,180),vehicleType:clean(input.vehicleType,40),plateNumber:clean(input.plateNumber,32),notes:clean(input.notes,1000),reviewNote:null,reviewedBy:null,reviewedAt:null,submittedAt:new Date(),updatedAt:new Date()};const db=getDb();
 if(role!=="partner"){const [row]=await db.insert(onboardingApplications).values(values).onConflictDoUpdate({target:[onboardingApplications.userId,onboardingApplications.role],targetWhere:sql`${onboardingApplications.role} <> 'partner'`,set:values}).returning();if(role==="customer"){await this.provision(row.id,userId,"customer");}return row}
-if(!values.businessName)throw new Error("PARTNER_BUSINESS_NAME_REQUIRED");
+if(!values.businessName)throw new Error("PARTNER_BUSINESS_NAME_REQUIRED");if(!isServiceModule(values.businessType))throw new Error("ONBOARDING_INVALID_SERVICE");
 const mine=await db.select({id:onboardingApplications.id,status:onboardingApplications.status}).from(onboardingApplications).where(and(eq(onboardingApplications.userId,userId),eq(onboardingApplications.role,"partner"))).orderBy(desc(onboardingApplications.updatedAt));
 const open=mine.filter(a=>a.status!=="approved");
 const requestedId=clean(input.applicationId,64);
