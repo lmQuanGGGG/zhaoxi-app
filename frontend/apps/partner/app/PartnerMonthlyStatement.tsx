@@ -10,7 +10,8 @@ type Channel = "payos" | "wechat_pay" | "cash" | "store_qr";
 type Totals = { orderCount: number; customerPaid: number; storeRevenue: number; commission: number; partnerShare: number; heldByPlatform: number; heldByPartner: number; netToPartner: number; direction: "platform_to_partner" | "partner_to_platform" | "none"; amountDue: number; excludedCount: number };
 type Line = { requestId: string; requestCode: string; title: string; completedAt: string; channel: Channel; customerPaid: number; storeRevenue: number; commission: number; netToPartner: number };
 type Payout = { status: "paid" | "unpaid"; paidOn: string | null; note: string | null; changedSinceMarked: boolean };
-type Statement = { month: string; closed: boolean; totals: Totals; lines: Line[]; payout: Payout; commissionPolicy: { enabled: boolean; percentageBps: number; fixedPerOrder: number } };
+type Statement = { month: string; closed: boolean; totals: Totals; lines: Line[]; payout: Payout; commissionPolicy: Policy; currentCommissionPolicy: Policy };
+type Policy = { enabled: boolean; mode: string; percentageBps: number; fixedPerOrder: number };
 
 const COPY = {
   "vi-VN": {
@@ -18,28 +19,28 @@ const COPY = {
     revenue: "Doanh thu (khách trả)", payos: "PayOS QR", wechat_pay: "WeChat Pay", cash: "Tiền mặt", store_qr: "QR cửa hàng", heldAdmin: "Khách trả qua PayOS (ZhaoXi giữ)", heldMine: "Bạn đã thu (tiền mặt / QR riêng)",
     commission: "Hoa hồng ZhaoXi", receive: "ZhaoXi trả cho bạn", pay: "Bạn nộp cho ZhaoXi", none: "Không phát sinh", paid: "Đã thanh toán", unpaid: "Chưa thanh toán", open: "Tháng đang chạy, số liệu còn thay đổi",
     paidOn: "Ngày chuyển", note: "Ghi chú", changed: "Có đơn thay đổi sau khi thanh toán, ZhaoXi sẽ đối soát lại.", code: "Mã đơn", completed: "Hoàn thành", method: "Thanh toán", net: "Ròng",
-    empty: "Chưa có đơn hoàn thành trong tháng này.", error: "Không tải được số liệu.", policy: "Hoa hồng", policyOff: "Không thu hoa hồng", perOrder: "/đơn", orders: "đơn",
+    empty: "Chưa có đơn hoàn thành trong tháng này.", error: "Không tải được số liệu.", policy: "Phí nền tảng", feeNow: "Phí nền tảng hiện tại: {fee}. Do ZhaoXi đặt, áp dụng cho đơn hoàn thành từ lúc đổi; tháng này vẫn tính {month}.", policyOff: "Không thu hoa hồng", perOrder: "/đơn", orders: "đơn",
   },
   "en-US": {
     title: "Monthly revenue", sub: "Computed by ZhaoXi from completed orders and payments. Read-only.", month: "Month", csv: "Export CSV",
     revenue: "Revenue (customer paid)", payos: "PayOS QR", wechat_pay: "WeChat Pay", cash: "Cash", store_qr: "Store QR", heldAdmin: "Paid via PayOS (held by ZhaoXi)", heldMine: "Collected by you (cash / own QR)",
     commission: "ZhaoXi commission", receive: "ZhaoXi pays you", pay: "You pay ZhaoXi", none: "Nothing due", paid: "Settled", unpaid: "Not settled", open: "Month in progress, figures may change",
     paidOn: "Transfer date", note: "Note", changed: "Orders changed after settlement; ZhaoXi will reconcile.", code: "Order", completed: "Completed", method: "Payment", net: "Net",
-    empty: "No completed orders this month.", error: "Could not load figures.", policy: "Commission", policyOff: "No commission", perOrder: "/order", orders: "orders",
+    empty: "No completed orders this month.", error: "Could not load figures.", policy: "Platform fee", feeNow: "Current platform fee: {fee}. Set by ZhaoXi, applies to orders completed after the change; this month still uses {month}.", policyOff: "No commission", perOrder: "/order", orders: "orders",
   },
   "zh-CN": {
     title: "月度营收", sub: "由 ZhaoXi 根据已完成订单和支付记录计算，仅供查看。", month: "月份", csv: "导出 CSV",
     revenue: "营收（顾客实付）", payos: "PayOS 扫码", wechat_pay: "微信支付", cash: "现金", store_qr: "商家收款码", heldAdmin: "PayOS 收款（ZhaoXi 代收）", heldMine: "您已自收（现金/自有收款码）",
     commission: "ZhaoXi 佣金", receive: "ZhaoXi 应付您", pay: "您应付 ZhaoXi", none: "无应付", paid: "已结清", unpaid: "未结清", open: "本月进行中，数据可能变化",
     paidOn: "转账日期", note: "备注", changed: "结清后有订单变动，ZhaoXi 将重新对账。", code: "订单号", completed: "完成时间", method: "支付方式", net: "净额",
-    empty: "本月暂无已完成订单。", error: "无法加载数据。", policy: "佣金", policyOff: "不收佣金", perOrder: "/单", orders: "单",
+    empty: "本月暂无已完成订单。", error: "无法加载数据。", policy: "平台费", feeNow: "当前平台费：{fee}。由 ZhaoXi 设定，从变更起对完成的订单生效；本月仍按 {month} 计算。", policyOff: "不收佣金", perOrder: "/单", orders: "单",
   },
   "zh-TW": {
     title: "月度營收", sub: "由 ZhaoXi 根據已完成訂單與支付紀錄計算，僅供查看。", month: "月份", csv: "匯出 CSV",
     revenue: "營收（顧客實付）", payos: "PayOS 掃碼", wechat_pay: "微信支付", cash: "現金", store_qr: "商家收款碼", heldAdmin: "PayOS 收款（ZhaoXi 代收）", heldMine: "您已自收（現金/自有收款碼）",
     commission: "ZhaoXi 佣金", receive: "ZhaoXi 應付您", pay: "您應付 ZhaoXi", none: "無應付", paid: "已結清", unpaid: "未結清", open: "本月進行中，資料可能變化",
     paidOn: "轉帳日期", note: "備註", changed: "結清後有訂單變動，ZhaoXi 將重新對帳。", code: "訂單號", completed: "完成時間", method: "支付方式", net: "淨額",
-    empty: "本月尚無已完成訂單。", error: "無法載入資料。", policy: "佣金", policyOff: "不收佣金", perOrder: "/單", orders: "單",
+    empty: "本月尚無已完成訂單。", error: "無法載入資料。", policy: "平台費", feeNow: "目前平台費：{fee}。由 ZhaoXi 設定，從變更起對完成的訂單生效；本月仍按 {month} 計算。", policyOff: "不收佣金", perOrder: "/單", orders: "單",
   },
 } satisfies Record<ZhaoXiLocale, Record<string, string>>;
 type Copy = (typeof COPY)["vi-VN"];
@@ -66,7 +67,9 @@ export default function PartnerMonthlyStatement({ organizationId }: { organizati
   }, [query]);
 
   const s = data?.month === month ? data : null;
-  const policy = s?.commissionPolicy;
+  const fee = (p: Policy) => p.enabled ? [p.mode !== "fixed_per_order" ? `${(p.percentageBps / 100).toLocaleString("vi-VN")}%` : "", p.mode !== "percentage" && p.fixedPerOrder ? `${vnd(p.fixedPerOrder)}${t.perOrder}` : ""].filter(Boolean).join(" + ") || "0%" : t.policyOff;
+  const monthFee = s ? fee(s.commissionPolicy) : "";
+  const currentFee = s ? fee(s.currentCommissionPolicy) : "";
   return (
     <section style={{ display: "grid", gap: 12, margin: "6px 0 22px" }}>
       <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
@@ -89,9 +92,10 @@ export default function PartnerMonthlyStatement({ organizationId }: { organizati
             <Tile icon={<Art3D kind="chart" size={24} />} label={t.revenue} value={vnd(s.totals.customerPaid)} note={`${s.totals.orderCount} ${t.orders}`} />
             <Tile icon={<ServiceArt3D code="payment" size={24} />} label={t.heldAdmin} value={vnd(s.totals.heldByPlatform)} />
             <Tile icon={<Art3D kind="store" size={24} />} label={t.heldMine} value={vnd(s.totals.heldByPartner)} />
-            <Tile icon={<Art3D kind="coupons" size={24} />} label={t.commission} value={vnd(s.totals.commission)} note={policy ? (policy.enabled ? [policy.percentageBps ? `${(policy.percentageBps / 100).toLocaleString("vi-VN")}%` : "", policy.fixedPerOrder ? `${vnd(policy.fixedPerOrder)}${t.perOrder}` : ""].filter(Boolean).join(" + ") : t.policyOff) : undefined} />
+            <Tile icon={<Art3D kind="coupons" size={24} />} label={t.commission} value={vnd(s.totals.commission)} note={`${t.policy} ${monthFee}`} />
             <Tile icon={<Art3D kind="wallet" size={24} />} label={s.totals.direction === "partner_to_platform" ? t.pay : s.totals.direction === "none" ? t.none : t.receive} value={vnd(s.totals.amountDue)} strong />
           </div>
+          {currentFee !== monthFee && <p style={{ margin: 0, color: "var(--zx-muted)", fontSize: 13 }}>{t.feeNow.replace("{fee}", currentFee).replace("{month}", monthFee)}</p>}
           <div style={{ ...card, display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
             <Art3D kind={s.payout.status === "paid" ? "check" : "hourglass"} size={28} />
             <div style={{ display: "grid", gap: 2 }}>

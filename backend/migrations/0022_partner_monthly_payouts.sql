@@ -4,6 +4,8 @@
 -- commission, and records it here: one row per store and month (Asia/Ho_Chi_Minh calendar month).
 -- The amounts are always recomputed from orders and payments; this row keeps who marked it paid,
 -- when the transfer happened, a note, and the totals seen at that moment.
+-- It also seeds the platform fee: a global commission policy of 25% of store revenue, enabled, for
+-- every module, only if no global policy exists yet (an existing one, even disabled, is kept).
 -- Additive and idempotent; nothing existing is changed.
 --   npm run db:apply:partner-payouts            (or --check to only report)
 CREATE TABLE IF NOT EXISTS "partner_monthly_payouts" (
@@ -27,3 +29,8 @@ CREATE TABLE IF NOT EXISTS "partner_monthly_payouts" (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS "partner_monthly_payouts_org_month_unique" ON "partner_monthly_payouts" USING btree ("organization_id","period_month");
 CREATE INDEX IF NOT EXISTS "partner_monthly_payouts_month_idx" ON "partner_monthly_payouts" USING btree ("period_month");
+
+-- Platform fee 25% (global, every module) unless a global policy was already saved.
+INSERT INTO "restaurant_commission_policies" ("scope", "organization_id", "mode", "percentage_bps", "fixed_per_order", "enabled", "note")
+SELECT 'global', NULL, 'percentage', 2500, 0, true, 'Phí nền tảng 25% (migration 0022)'
+WHERE NOT EXISTS (SELECT 1 FROM "restaurant_commission_policies" WHERE "scope" = 'global' AND "organization_id" IS NULL);

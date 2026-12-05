@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useZhaoXiLocale, type ZhaoXiLocale } from "@zhaoxi/i18n";
 import { EmptyState, ErrorState, SkeletonRows } from "./_components/ui";
 import { PanelHead, SectionTitle, Stat } from "./_components/panel-kit";
@@ -19,15 +19,15 @@ type Totals = {
 };
 type Payout = { status: "paid" | "unpaid"; paidOn: string | null; note: string | null; markedAt: string | null; recordedNetToPartner: number | null; changedSinceMarked: boolean };
 type Organization = { id: string; code: string; name: string; type: string; status: string };
-type SummaryRow = { organization: Organization; totals: Totals; payout: Payout };
+type Policy = { id: string | null; source: "organization" | "global" | "default"; mode: string; percentageBps: number; fixedPerOrder: number; enabled: boolean };
+type SummaryRow = { organization: Organization; totals: Totals; payout: Payout; commissionPolicy: Policy };
 type MonthSummary = {
-  month: string; closed: boolean; rows: SummaryRow[];
+  month: string; closed: boolean; rows: SummaryRow[]; platformPolicy: Policy; currentPlatformPolicy: Policy;
   totals: { stores: number; orderCount: number; customerPaid: number; storeRevenue: number; commission: number; heldByPlatform: number; heldByPartner: number; platformOwesOpen: number; partnersOweOpen: number; paidStores: number };
 };
 type Line = { requestId: string; requestCode: string; title: string; completedAt: string; channel: Channel; holder: "platform" | "partner"; customerPaid: number; storeRevenue: number; deliveryToStore: number; commission: number; partnerShare: number; netToPartner: number; collectedAmount: number | null };
 type Excluded = { requestId: string; requestCode: string; completedAt: string; channel: Channel; reason: "payment_not_received" | "refunded"; customerPaid: number };
-type Policy = { source: string; mode: string; percentageBps: number; fixedPerOrder: number; enabled: boolean };
-type StoreMonth = { month: string; closed: boolean; organization: Organization; commissionPolicy: Policy; totals: Totals; lines: Line[]; excluded: Excluded[]; payout: Payout };
+type StoreMonth = { month: string; closed: boolean; organization: Organization; commissionPolicy: Policy; currentCommissionPolicy: Policy; totals: Totals; lines: Line[]; excluded: Excluded[]; payout: Payout };
 type Envelope<T> = { ok: true; data: T } | { ok: false; error?: { code?: string } };
 
 const COPY = {
@@ -42,6 +42,11 @@ const COPY = {
     payout: "Thanh toán tháng", paidOn: "Ngày chuyển", note: "Ghi chú", notePlaceholder: "Mã giao dịch, ngân hàng…", markPaid: "Đánh dấu đã trả", unmark: "Bỏ đánh dấu",
     openMonth: "Tháng chưa kết thúc, chưa thể đánh dấu đã trả.", paidAt: "Ghi nhận lúc", recorded: "Số đã ghi khi trả", policy: "Chính sách hoa hồng", policyOff: "Không thu hoa hồng",
     perOrder: "/đơn", stores: "gian hàng", paidStores: "đã trả", collected: "PayOS báo nhận", saveError: "Không lưu được. Kiểm tra ngày chuyển.", saving: "Đang lưu…",
+    fee: "Phí nền tảng", feeSub: "Mức chung áp dụng cho mọi gian hàng (đồ ăn, thuê xe, nhà ở…). Mức mới tính cho đơn hoàn thành từ lúc lưu; các tháng trước giữ nguyên.",
+    feeGlobal: "Mức chung", feeSave: "Lưu", feeMonth: "Tháng đang xem", feeOwn: "Mức riêng", feeShared: "Mức chung", feeDefault: "Mặc định",
+    feeStore: "Phí nền tảng của gian hàng", feeStoreSub: "Đặt mức riêng nếu gian hàng này có thoả thuận khác mức chung. Áp dụng cho đơn hoàn thành từ lúc lưu.", feeOwnSave: "Lưu mức riêng",
+    feeUseShared: "Dùng mức chung", feeNow: "Đang áp dụng", feeError: "Không lưu được mức phí.", feePercent: "% doanh thu",
+    feeConfirm: "Đổi phí nền tảng thành {pct}%? Áp dụng cho đơn hoàn thành từ bây giờ.",
     rule: "Đơn PayOS: tiền về tài khoản admin, admin trả Partner phần của họ (doanh thu + phí ship − hoa hồng). Đơn tiền mặt/QR riêng: Partner đã giữ tiền, nộp lại hoa hồng.",
   },
   "en-US": {
@@ -55,6 +60,11 @@ const COPY = {
     payout: "Monthly payout", paidOn: "Transfer date", note: "Note", notePlaceholder: "Transaction ref, bank…", markPaid: "Mark as paid", unmark: "Undo",
     openMonth: "The month is not over yet; it cannot be marked paid.", paidAt: "Recorded at", recorded: "Amount recorded", policy: "Commission policy", policyOff: "No commission",
     perOrder: "/order", stores: "stores", paidStores: "paid", collected: "PayOS received", saveError: "Could not save. Check the transfer date.", saving: "Saving…",
+    fee: "Platform fee", feeSub: "The shared rate applies to every store (food, car rental, housing…). A new rate applies to orders completed after saving; past months keep theirs.",
+    feeGlobal: "Shared rate", feeSave: "Save", feeMonth: "Month shown", feeOwn: "Own rate", feeShared: "Shared rate", feeDefault: "Default",
+    feeStore: "Store platform fee", feeStoreSub: "Set an own rate when this store agreed to something other than the shared rate. Applies to orders completed after saving.", feeOwnSave: "Save own rate",
+    feeUseShared: "Use shared rate", feeNow: "In force", feeError: "Could not save the fee.", feePercent: "% of revenue",
+    feeConfirm: "Change the platform fee to {pct}%? It applies to orders completed from now on.",
     rule: "PayOS orders: money lands on the admin account, admin pays the partner its share (revenue + delivery − commission). Cash / own QR: the partner kept the money and pays the commission.",
   },
   "zh-CN": {
@@ -68,6 +78,11 @@ const COPY = {
     payout: "月度结算", paidOn: "转账日期", note: "备注", notePlaceholder: "交易号、银行…", markPaid: "标记已结清", unmark: "撤销",
     openMonth: "本月尚未结束，暂不能标记结清。", paidAt: "记录时间", recorded: "结清时金额", policy: "佣金政策", policyOff: "不收佣金",
     perOrder: "/单", stores: "家商家", paidStores: "已结清", collected: "PayOS 到账", saveError: "保存失败，请检查转账日期。", saving: "保存中…",
+    fee: "平台费", feeSub: "统一费率适用于所有商家（餐饮、租车、住房等）。新费率从保存起对完成的订单生效，以往月份不变。",
+    feeGlobal: "统一费率", feeSave: "保存", feeMonth: "所选月份", feeOwn: "专属费率", feeShared: "统一费率", feeDefault: "默认",
+    feeStore: "商家平台费", feeStoreSub: "如该商家另有约定，可设置专属费率，从保存起生效。", feeOwnSave: "保存专属费率",
+    feeUseShared: "改用统一费率", feeNow: "当前生效", feeError: "费率保存失败。", feePercent: "% 营收",
+    feeConfirm: "将平台费改为 {pct}%？从现在起对完成的订单生效。",
     rule: "PayOS 订单：款项进入平台账户，平台支付商家所得（营收+配送费−佣金）。现金/自有收款码：商家已收款，需缴纳佣金。",
   },
   "zh-TW": {
@@ -81,6 +96,11 @@ const COPY = {
     payout: "月度結算", paidOn: "轉帳日期", note: "備註", notePlaceholder: "交易號、銀行…", markPaid: "標記已結清", unmark: "撤銷",
     openMonth: "本月尚未結束，暫不能標記結清。", paidAt: "記錄時間", recorded: "結清時金額", policy: "佣金政策", policyOff: "不收佣金",
     perOrder: "/單", stores: "家商家", paidStores: "已結清", collected: "PayOS 到帳", saveError: "儲存失敗，請檢查轉帳日期。", saving: "儲存中…",
+    fee: "平台費", feeSub: "統一費率適用於所有商家（餐飲、租車、住房等）。新費率從儲存起對完成的訂單生效，以往月份不變。",
+    feeGlobal: "統一費率", feeSave: "儲存", feeMonth: "所選月份", feeOwn: "專屬費率", feeShared: "統一費率", feeDefault: "預設",
+    feeStore: "商家平台費", feeStoreSub: "如該商家另有約定，可設定專屬費率，從儲存起生效。", feeOwnSave: "儲存專屬費率",
+    feeUseShared: "改用統一費率", feeNow: "目前生效", feeError: "費率儲存失敗。", feePercent: "% 營收",
+    feeConfirm: "將平台費改為 {pct}%？從現在起對完成的訂單生效。",
     rule: "PayOS 訂單：款項進入平台帳戶，平台支付商家所得（營收+配送費−佣金）。現金/自有收款碼：商家已收款，需繳納佣金。",
   },
 } satisfies Record<ZhaoXiLocale, Record<string, string>>;
@@ -121,6 +141,60 @@ function PayoutStatus({ payout, t }: { payout: Payout; t: Copy }) {
   );
 }
 
+function policyText(policy: Policy, t: Copy) {
+  if (!policy.enabled) return t.policyOff;
+  const parts = [
+    policy.mode !== "fixed_per_order" ? `${(policy.percentageBps / 100).toLocaleString("vi-VN")}%` : "",
+    policy.mode !== "percentage" && policy.fixedPerOrder ? `${vnd(policy.fixedPerOrder)}${t.perOrder}` : "",
+  ].filter(Boolean);
+  return parts.join(" + ") || "0%";
+}
+function sourceText(policy: Policy, t: Copy) {
+  return policy.source === "organization" ? t.feeOwn : policy.source === "global" ? t.feeShared : t.feeDefault;
+}
+
+/** Saves a platform fee version (the shared rate when organizationId is null), keeping that scope's fixed fee per order. */
+async function saveFee(organizationId: string | null, percent: number, sameScope: Policy | null, enabled = true) {
+  const percentageBps = Math.round(Math.min(100, Math.max(0, percent)) * 100);
+  const fixedPerOrder = sameScope && sameScope.mode !== "percentage" ? sameScope.fixedPerOrder : 0;
+  const mode = fixedPerOrder ? (percentageBps ? "hybrid" : "fixed_per_order") : "percentage";
+  const response = await fetch("/api/admin-commission-policies", {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ organizationId, mode, percentageBps, fixedPerOrder, enabled }),
+  });
+  return (await readJson<unknown>(response)).ok;
+}
+
+function FeeForm({ initial, label, submit, t, onSave, children }: { initial: Policy; label: string; submit: string; t: Copy; onSave: (percent: number) => Promise<boolean>; children?: ReactNode }) {
+  const [value, setValue] = useState(String(initial.percentageBps / 100));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    const percent = Number(value);
+    if (!Number.isFinite(percent) || percent < 0 || percent > 100) { setError(true); return; }
+    if (!window.confirm(t.feeConfirm.replace("{pct}", percent.toLocaleString("vi-VN")))) return;
+    setBusy(true);
+    setError(false);
+    try { if (!(await onSave(percent))) setError(true); } catch { setError(true); } finally { setBusy(false); }
+  }
+  return (
+    <form className={styles.payForm} onSubmit={(e) => void onSubmit(e)}>
+      <label className={styles.percent}>
+        <span>{label} ({t.feePercent})</span>
+        <span className={styles.percentInput}>
+          <input type="number" inputMode="decimal" min={0} max={100} step={0.1} required value={value} onChange={(e) => setValue(e.target.value)} />
+          <b>%</b>
+        </span>
+      </label>
+      <button type="submit" className="zx-admin-action" disabled={busy}>{busy ? t.saving : submit}</button>
+      {children}
+      {error && <p className={styles.error}>{t.feeError}</p>}
+    </form>
+  );
+}
+
 async function readJson<T>(response: Response): Promise<Envelope<T>> {
   return (await response.json().catch(() => ({ ok: false }))) as Envelope<T>;
 }
@@ -158,6 +232,38 @@ export default function PartnerRevenuePanel() {
         </div>
       } />
       <p className={styles.rule}>{t.rule}</p>
+      {data?.month === month && (
+        <div className={`zx-admin-card ${styles.fee}`}>
+          <SectionTitle icon="coupons">{t.fee}</SectionTitle>
+          <p className={styles.muted}>{t.feeSub}</p>
+          <div className={styles.feeRow}>
+            <div className={styles.feeNow}>
+              <span>{t.feeNow}</span>
+              <b>{policyText(data.currentPlatformPolicy, t)}</b>
+              <small>{sourceText(data.currentPlatformPolicy, t)}</small>
+            </div>
+            {policyText(data.platformPolicy, t) !== policyText(data.currentPlatformPolicy, t) && (
+              <div className={styles.feeNow}>
+                <span>{t.feeMonth} {data.month.slice(5)}/{data.month.slice(0, 4)}</span>
+                <b>{policyText(data.platformPolicy, t)}</b>
+              </div>
+            )}
+            <FeeForm
+              key={`${data.currentPlatformPolicy.id}:${data.currentPlatformPolicy.percentageBps}`}
+              initial={data.currentPlatformPolicy}
+              label={t.feeGlobal}
+              submit={t.feeSave}
+              t={t}
+              onSave={async (percent) => {
+                const current = data.currentPlatformPolicy;
+                const ok = await saveFee(null, percent, current.source === "global" ? current : null);
+                if (ok) reload();
+                return ok;
+              }}
+            />
+          </div>
+        </div>
+      )}
       {s && (
         <div className={styles.kpis}>
           <Stat icon="chart" label={t.revenue} value={vnd(s.customerPaid)} note={`${s.orderCount} ${t.orders.toLowerCase()} · ${s.stores} ${t.stores}`} />
@@ -176,7 +282,7 @@ export default function PartnerRevenuePanel() {
           <div className={styles.scroll}>
             <table className={styles.table}>
               <thead>
-                <tr><th>{t.store}</th><th>{t.orders}</th><th>{t.revenue}</th><th>{t.payos}</th><th>{t.selfCollected}</th><th>{t.commission}</th><th>{t.net}</th><th>{t.status}</th></tr>
+                <tr><th>{t.store}</th><th>{t.orders}</th><th>{t.revenue}</th><th>{t.payos}</th><th>{t.selfCollected}</th><th>{t.fee}</th><th>{t.commission}</th><th>{t.net}</th><th>{t.status}</th></tr>
               </thead>
               <tbody>
                 {data.rows.map((r) => (
@@ -186,6 +292,7 @@ export default function PartnerRevenuePanel() {
                     <td>{vnd(r.totals.customerPaid)}</td>
                     <td>{vnd(r.totals.heldByPlatform)}</td>
                     <td>{vnd(r.totals.heldByPartner)}</td>
+                    <td>{policyText(r.commissionPolicy, t)}<small>{sourceText(r.commissionPolicy, t)}</small></td>
                     <td>{vnd(r.totals.commission)}</td>
                     <td><Direction totals={r.totals} t={t} /></td>
                     <td><PayoutStatus payout={r.payout} t={t} /></td>
@@ -239,15 +346,28 @@ function StoreSheet({ organizationId, month, t, onClose, onChanged }: { organiza
     } catch { setSaveError(t.saveError); } finally { setBusy(false); }
   }
 
+  // A disabled store rate falls back to the shared rate (from now on, past months keep theirs).
+  async function fallBackToShared() {
+    if (!data) return;
+    setBusy(true);
+    setSaveError("");
+    try {
+      const current = data.currentCommissionPolicy;
+      if (await saveFee(organizationId, current.percentageBps / 100, current, false)) { load(); onChanged(); }
+      else setSaveError(t.feeError);
+    } catch { setSaveError(t.feeError); } finally { setBusy(false); }
+  }
+
   const channelName = (c: Channel) => t[c];
   const policy = data?.commissionPolicy;
+  const current = data?.currentCommissionPolicy;
   return (
     <div className={styles.backdrop} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <aside className={styles.sheet} role="dialog" aria-modal="true" aria-label={data?.organization.name || t.store}>
         <button type="button" className={`zx-admin-icon-button ${styles.close}`} onClick={onClose} aria-label={t.close}>×</button>
         {error && <ErrorState message={t.loadError} retryLabel={t.retry} onRetry={() => void load()} />}
         {!data && !error && <SkeletonRows rows={5} height={48} />}
-        {data && (
+        {data && policy && current && (
           <>
             <PanelHead icon="store" level={2} title={data.organization.name} sub={`${data.organization.code} · ${t.month} ${data.month.slice(5)}/${data.month.slice(0, 4)}`} actions={
               <a className="zx-admin-action zx-admin-action--quiet" href={`${base}?month=${month}&format=csv`}>{t.csv}</a>
@@ -259,11 +379,40 @@ function StoreSheet({ organizationId, month, t, onClose, onChanged }: { organiza
               <Stat icon="coupons" label={t.commission} value={vnd(data.totals.commission)} />
               <Stat icon="wallet" label={data.totals.direction === "partner_to_platform" ? t.partnerPays : t.payPartner} value={vnd(data.totals.amountDue)} />
             </div>
-            {policy && (
-              <p className={styles.rule}>
-                {t.policy}: {policy.enabled ? [policy.percentageBps ? `${(policy.percentageBps / 100).toLocaleString("vi-VN")}%` : "", policy.fixedPerOrder ? `${vnd(policy.fixedPerOrder)}${t.perOrder}` : ""].filter(Boolean).join(" + ") || "0" : t.policyOff}
-              </p>
-            )}
+            <div className={`zx-admin-card ${styles.fee}`}>
+              <SectionTitle icon="coupons">{t.feeStore}</SectionTitle>
+              <p className={styles.muted}>{t.feeStoreSub}</p>
+              <div className={styles.feeRow}>
+                <div className={styles.feeNow}>
+                  <span>{t.feeNow}</span>
+                  <b>{policyText(current, t)}</b>
+                  <small>{sourceText(current, t)}</small>
+                </div>
+                {policyText(policy, t) !== policyText(current, t) && (
+                  <div className={styles.feeNow}>
+                    <span>{t.feeMonth} {data.month.slice(5)}/{data.month.slice(0, 4)}</span>
+                    <b>{policyText(policy, t)}</b>
+                    <small>{sourceText(policy, t)}</small>
+                  </div>
+                )}
+                <FeeForm
+                  key={`${current.id}:${current.percentageBps}`}
+                  initial={current}
+                  label={t.feeOwn}
+                  submit={t.feeOwnSave}
+                  t={t}
+                  onSave={async (percent) => {
+                    const ok = await saveFee(organizationId, percent, current.source === "organization" ? current : null);
+                    if (ok) { load(); onChanged(); }
+                    return ok;
+                  }}
+                >
+                  {current.source === "organization" && (
+                    <button type="button" className="zx-admin-action zx-admin-action--quiet" disabled={busy} onClick={() => void fallBackToShared()}>{t.feeUseShared}</button>
+                  )}
+                </FeeForm>
+              </div>
+            </div>
 
             <div className={`zx-admin-card ${styles.payout}`}>
               <SectionTitle icon="check">{t.payout}</SectionTitle>

@@ -33,12 +33,24 @@ và `payos_payment_links`. Không dùng số do app gửi lên.
 - `storeRevenue`: tiền món/dịch vụ sau giảm giá, chưa gồm ship. Hoa hồng tính trên số này.
 - `deliveryToStore`: phí ship khách trả. Cửa hàng tự gọi Xanh SM/Grab (`external_manual`), nên khoản này thuộc cửa hàng.
   Nếu đơn có `driverDispatchRequired: true` (nền tảng điều tài xế) thì ngược lại: trừ phần trợ giá ship của cửa hàng.
-- `commission`: theo chính sách hoa hồng của gian hàng (hoặc chính sách chung) **đang hiệu lực lúc đơn hoàn thành**.
+- `commission`: phí nền tảng **đang hiệu lực lúc đơn hoàn thành** (xem mục "Phí nền tảng").
 - `partnerShare = storeRevenue + deliveryToStore − commission`: phần của Partner.
 - Đơn PayOS: admin nợ Partner `partnerShare`.
 - Đơn tiền mặt / QR riêng: Partner đã giữ `customerPaid`, nên nợ admin `customerPaid − partnerShare`. Với đơn cửa hàng tự giao, khoản này chính là hoa hồng.
 
 Ròng của tháng = tổng phần admin nợ − tổng phần Partner nợ. Số dương thì admin chuyển cho Partner, số âm thì Partner nộp cho admin.
+
+## Phí nền tảng (hoa hồng)
+
+- Một **mức chung** cho mọi gian hàng, mọi loại (đồ ăn, thuê xe, nhà ở…), và tuỳ chọn **mức riêng** cho từng gian hàng.
+- Hiện tại: **25%** doanh thu gian hàng. Nếu chưa từng lưu mức chung nào, hệ thống cũng tính 25% (`DEFAULT_PLATFORM_COMMISSION_BPS`).
+- Thứ tự chọn: mức riêng đang bật → mức chung (tắt mức chung = không thu) → mặc định 25%.
+- Chỗ chỉnh: admin, tab **Đối soát & phí** → khối **Doanh thu Partner theo tháng** → ô **Phí nền tảng** (mức chung).
+  Mức riêng: bấm một gian hàng → **Phí nền tảng của gian hàng** → "Lưu mức riêng" hoặc "Dùng mức chung".
+- **Không sửa lịch sử.** Mỗi lần đổi, phiên bản đang hiệu lực được đóng (`effective_to` = lúc đổi) và một phiên bản mới bắt đầu từ lúc đó.
+  Không lùi ngày được. Nhờ vậy các tháng đã tính hoặc đã trả giữ nguyên số. Đơn dùng mức phí của thời điểm hoàn thành.
+- Partner thấy mức phí của tháng đang xem (và mức hiện tại nếu đã đổi), chỉ xem. API `PUT /api/admin-commission-policies` chỉ cho admin.
+- `GET /api/admin-commission-policies` chỉ trả các phiên bản đang/ sắp hiệu lực; các phiên bản đã đóng vẫn nằm trong bảng để tính tháng cũ.
 
 ## Ghi nhận đã trả
 
@@ -63,10 +75,11 @@ API của Partner chỉ có `GET`. Mọi API ghi đều kiểm tra vai trò `adm
 ```bash
 cd backend
 npm run db:apply:partner-payouts -- --check   # chỉ xem trạng thái
-npm run db:apply:partner-payouts              # tạo bảng partner_monthly_payouts (idempotent)
+npm run db:apply:partner-payouts              # tạo bảng partner_monthly_payouts + mức phí chung 25% nếu chưa có (idempotent)
 ```
 
-File: `migrations/0022_partner_monthly_payouts.sql`. Migration chỉ thêm bảng mới, không sửa bảng cũ. Phải chạy **trước** khi deploy backend có màn này.
+File: `migrations/0022_partner_monthly_payouts.sql`. Migration chỉ thêm: bảng mới, và một dòng mức phí chung 25% đang bật
+**chỉ khi** chưa có chính sách chung nào (đã có thì không đụng). Không sửa bảng cũ. Phải chạy **trước** khi deploy backend có màn này.
 Nếu chưa chạy migration thì màn doanh thu báo lỗi tải.
 
 ## Test

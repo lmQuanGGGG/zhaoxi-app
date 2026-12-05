@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { buildPartnerStatement, classifyOrder, resolveStatementMonth, type StatementOrderInput } from "@/lib/services/partner-monthly-statement";
-import type { ResolvedCommissionPolicy } from "@/lib/services/restaurant-commission-policy-service";
+import { calculateCommission, pickCommissionPolicy, type ResolvedCommissionPolicy } from "@/lib/services/restaurant-commission-policy-service";
 
 const NOW = new Date("2026-12-06T05:00:00Z");
 const november = resolveStatementMonth("2026-11", NOW);
@@ -118,5 +118,34 @@ describe("monthly statement", () => {
   it("flags a PayOS amount different from the order total", () => {
     const s = buildPartnerStatement({ orders: [order({ method: "payos_qr", payosLinks: [{ status: "paid", amount: 100_000, amountPaid: 120_000 }] })], month: november, policyAt: () => tenPercent });
     assert.equal(s.lines[0].collectedAmount, 120_000);
+  });
+});
+
+describe("platform commission policy", () => {
+  type Row = Parameters<typeof pickCommissionPolicy>[0][number];
+  const base = { id: "x", scope: "global", organizationId: null, mode: "percentage", percentageBps: 0, fixedPerOrder: 0, enabled: true, effectiveFrom: null, effectiveTo: null, note: null, updatedByUserId: null, createdAt: new Date("2026-01-01T00:00:00Z"), updatedAt: new Date("2026-01-01T00:00:00Z") } satisfies Row;
+  const at = new Date("2026-11-10T00:00:00Z");
+
+  it("charges 25% when no global policy was ever saved", () => {
+    const p = pickCommissionPolicy([], "org", at);
+    assert.equal(p.source, "default");
+    assert.equal(calculateCommission(p, 200_000, 1), 50_000);
+  });
+  it("a disabled global policy means no fee; a disabled store rate falls back to the global one", () => {
+    assert.equal(calculateCommission(pickCommissionPolicy([{ ...base, enabled: false, percentageBps: 2500 }], "org", at), 100_000, 1), 0);
+    const rows: Row[] = [{ ...base, percentageBps: 2000 }, { ...base, id: "o", scope: "organization", organizationId: "org", percentageBps: 500, enabled: false }];
+    assert.equal(pickCommissionPolicy(rows, "org", at).percentageBps, 2000);
+    rows[1] = { ...rows[1], enabled: true };
+    assert.equal(pickCommissionPolicy(rows, "org", at).source, "organization");
+  });
+  it("uses the version in force at the instant, so a later change keeps past months", () => {
+    const change = new Date("2026-12-01T00:00:00Z");
+    const rows: Row[] = [
+      { ...base, id: "old", percentageBps: 2500, effectiveTo: change },
+      { ...base, id: "new", percentageBps: 1500, effectiveFrom: change, createdAt: change },
+    ];
+    assert.equal(pickCommissionPolicy(rows, "org", at).percentageBps, 2500);
+    assert.equal(pickCommissionPolicy(rows, "org", new Date("2026-12-02T00:00:00Z")).percentageBps, 1500);
+    assert.equal(pickCommissionPolicy(rows, "org", change).percentageBps, 1500, "the boundary belongs to the new version");
   });
 });

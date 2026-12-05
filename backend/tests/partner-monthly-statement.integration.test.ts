@@ -80,6 +80,8 @@ describe("partner monthly statements", { skip: isLocal ? false : "set TEST_DATAB
     orgId = org.id;
     otherOrgId = other.id;
     await sql`insert into organization_members (organization_id, user_id, role, is_active) values (${orgId}, ${owner.id}, 'owner', true), (${otherOrgId}, ${otherOwner.id}, 'owner', true)`;
+    // A clean slate for the platform fee (throwaway local DB): no global policy → the 25% default.
+    await sql`delete from restaurant_commission_policies where scope = 'global'`;
     // 10% commission on this store.
     await sql`insert into restaurant_commission_policies (scope, organization_id, mode, percentage_bps, enabled) values ('organization', ${orgId}, 'percentage', 1000, true)`;
 
@@ -98,7 +100,7 @@ describe("partner monthly statements", { skip: isLocal ? false : "set TEST_DATAB
     // Completed in the current month: not part of the statement month.
     const nextMonthStart = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 1) - 7 * 3_600_000);
     await seedOrder("later", { method: "cash_on_delivery", paymentStatus: "cash_due", total: 40_000, completedAt: new Date(nextMonthStart.getTime() + 60_000) });
-    // Another store, paid by PayOS 30k, no commission policy.
+    // Another store, paid by PayOS 30k, no own policy → platform default 25%.
     await seedOrder("other", { org: otherOrgId, method: "payos_qr", paymentStatus: "paid", total: 30_000 });
 
     adminToken = (await sessionService.issue({ userId: admin.id, role: "admin" })).accessToken;
@@ -131,8 +133,11 @@ describe("partner monthly statements", { skip: isLocal ? false : "set TEST_DATAB
     assert.equal(mine.totals.excludedCount, 2);
     assert.equal(mine.payout.status, "unpaid");
     const other = data.rows.find((r) => r.organization.id === otherOrgId)!;
-    assert.equal(other.totals.commission, 0);
-    assert.equal(other.totals.netToPartner, 30_000);
+    assert.equal(other.commissionPolicy.source, "default");
+    assert.equal(other.totals.commission, 7_500);
+    assert.equal(other.totals.netToPartner, 22_500);
+    assert.equal(data.platformPolicy.percentageBps, 2500);
+    assert.equal(mine.commissionPolicy.percentageBps, 1000);
   });
 
   it("shows one store's orders and exports them as CSV", async () => {
@@ -173,6 +178,9 @@ describe("partner monthly statements", { skip: isLocal ? false : "set TEST_DATAB
     const { data } = await res.json() as Ok<StoreMonth>;
     assert.equal(data.totals.netToPartner, 185_000);
     assert.equal(data.lines.length, 3);
+    // The store sees the rate applied to it, read-only.
+    assert.equal(data.commissionPolicy.percentageBps, 1000);
+    assert.equal(data.commissionPolicy.source, "organization");
     // Someone else's store.
     const forbidden = await route.GET(call(partnerToken, "GET", `/api/partner-revenue-statements?organizationId=${otherOrgId}&month=${month}`));
     assert.equal(forbidden.status, 403);
@@ -224,5 +232,62 @@ describe("partner monthly statements", { skip: isLocal ? false : "set TEST_DATAB
     const [row] = await sql`select status, paid_on from partner_monthly_payouts where organization_id = ${orgId} and period_month = ${month}`;
     assert.equal(row.status, "unpaid");
     assert.equal(row.paid_on, null);
+  });
+});
+
+describe("platform fee changes", { skip: isLocal ? false : "set TEST_DATABASE_URL to a local Postgres" }, () => {
+  it("applies a new rate from now on and leaves past months as they were", async () => {
+    const postgres = (await import("postgres")).default;
+    const sql = postgres(testUrl, { max: 1, onnotice: () => undefined });
+    try {
+      const { sessionService } = await import("@/lib/services/session-service");
+      const month = previousMonth();
+      const runId = crypto.randomUUID().slice(0, 8);
+      const digits = runId.replace(/\D/g, "").padEnd(7, "6").slice(0, 7);
+      const [admin] = await sql`insert into users (nickname, phone) values ('Admin phí', ${"+8471" + digits}) returning id`;
+      const [owner] = await sql`insert into users (nickname, phone) values ('Chủ xe', ${"+8472" + digits}) returning id`;
+      await sql`insert into user_roles (user_id, role, is_active) values (${admin.id}, 'admin', true), (${owner.id}, 'partner', true)`;
+      await sql`insert into modules (code, route) values ('car-rental', '/car-rental') on conflict (code) do nothing`;
+      const [org] = await sql`insert into organizations (code, type, name, status) values (${"ZX-FEE-" + runId}, 'car-rental', 'Xe thử phí', 'active') returning id`;
+      await sql`insert into organization_members (organization_id, user_id, role, is_active) values (${org.id}, ${owner.id}, 'owner', true)`;
+      const moduleId = (await sql`select id from modules where code = 'car-rental'`)[0].id;
+      const at = new Date(`${month}-12T03:00:00Z`);
+      const [order] = await sql`insert into service_requests (request_code, module_id, assigned_organization_id, customer_name, customer_phone, title, status, details, created_at, updated_at)
+        values (${"ZX-FEE-" + runId}, ${moduleId}, ${org.id}, 'Khách', '+84900000000', 'Thuê xe', 'completed', ${sql.json({ totalAmount: 1_000_000, paymentMethod: "payos_qr" })}, ${at}, ${at})
+        returning id`;
+      await sql`insert into service_request_status_history (request_id, from_status, to_status, created_at) values (${order.id}, 'in_progress', 'completed', ${at})`;
+      await sql`insert into payment_transactions (request_id, method, provider, status, amount, idempotency_key) values (${order.id}, 'payos_qr', 'payos', 'paid', '1000000', ${"fee:" + runId})`;
+      const adminToken = (await sessionService.issue({ userId: admin.id, role: "admin" })).accessToken;
+      const partnerToken = (await sessionService.issue({ userId: owner.id, role: "partner", organizationId: org.id })).accessToken;
+      const call = (token: string, method: string, url: string, body?: Json) =>
+        new Request(`http://localhost${url}`, { method, headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+      const statement = async () => (await (await (await import("@/app/api/partner-revenue-statements/route")).GET(call(partnerToken, "GET", `/api/partner-revenue-statements?organizationId=${org.id}&month=${month}`))).json() as Ok<StoreMonth>).data;
+
+      const before = await statement();
+      const rateBefore = before.commissionPolicy.percentageBps;
+      const commissionBefore = before.totals.commission;
+      assert.equal(commissionBefore, Math.round(1_000_000 * rateBefore / 10_000));
+
+      // The admin changes the global fee and gives this store its own rate (back-dating is ignored).
+      const policies = await import("@/app/api/admin-commission-policies/route");
+      const saveGlobal = await policies.PUT(call(adminToken, "PUT", "/api/admin-commission-policies", { organizationId: null, mode: "percentage", percentageBps: 1500, enabled: true, effectiveFrom: "2020-01-01" }));
+      assert.equal(saveGlobal.status, 200);
+      const saveOwn = await policies.PUT(call(adminToken, "PUT", "/api/admin-commission-policies", { organizationId: org.id, mode: "percentage", percentageBps: 500, enabled: true }));
+      assert.equal(saveOwn.status, 200);
+      // A store cannot change the fee.
+      assert.equal((await policies.PUT(call(partnerToken, "PUT", "/api/admin-commission-policies", { organizationId: org.id, percentageBps: 0, enabled: true }))).status, 403);
+
+      const after = await statement();
+      assert.equal(after.totals.commission, commissionBefore, "a past month keeps its rate");
+      assert.equal(after.currentCommissionPolicy.percentageBps, 500);
+      assert.equal(after.currentCommissionPolicy.source, "organization");
+      // The admin list shows only the versions in force, not the closed ones.
+      const list = await (await policies.GET(call(adminToken, "GET", "/api/admin-commission-policies"))).json() as Ok<Array<{ scope: string; organizationId: string | null; percentageBps: number }>>;
+      const globals = list.data.filter((p) => p.scope === "global" && !p.organizationId);
+      assert.equal(globals.length, 1);
+      assert.equal(globals[0].percentageBps, 1500);
+    } finally {
+      await sql.end();
+    }
   });
 });

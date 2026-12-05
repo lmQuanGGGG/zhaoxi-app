@@ -42,12 +42,17 @@ export type PayoutView = {
   changedSinceMarked: boolean;
 };
 
-export type StatementSummaryRow = { organization: OrganizationInfo; totals: StatementTotals; payout: PayoutView };
+export type StatementSummaryRow = { organization: OrganizationInfo; totals: StatementTotals; payout: PayoutView; commissionPolicy: ResolvedCommissionPolicy };
 
 function chunks<T>(items: readonly T[]): T[][] {
   const out: T[][] = [];
   for (let i = 0; i < items.length; i += CHUNK) out.push(items.slice(i, i + CHUNK));
   return out;
+}
+
+/** The instant whose commission policy describes the month: its last moment, or now while it runs. */
+function policyMoment(m: StatementMonth) {
+  return m.closed ? new Date(m.end.getTime() - 1) : new Date();
 }
 
 function monthView(m: StatementMonth) {
@@ -186,8 +191,9 @@ export class PartnerMonthlyStatementService {
       ? await getDb().select({ id: organizations.id, code: organizations.code, name: organizations.name, type: organizations.type, status: organizations.status }).from(organizations).where(inArray(organizations.id, orgIds))
       : [];
     const rows: StatementSummaryRow[] = orgs.map((organization) => {
-      const { totals } = buildPartnerStatement({ orders: orders.get(organization.id) || [], month, policyAt: policyFor(organization.id) });
-      return { organization, totals, payout: payoutView(payouts.get(organization.id), totals) };
+      const policyAt = policyFor(organization.id);
+      const { totals } = buildPartnerStatement({ orders: orders.get(organization.id) || [], month, policyAt });
+      return { organization, totals, payout: payoutView(payouts.get(organization.id), totals), commissionPolicy: policyAt(policyMoment(month)) };
     }).filter((r) => r.totals.orderCount > 0 || r.totals.excludedCount > 0 || r.payout.status === "paid");
     rows.sort((a, b) => b.totals.amountDue - a.totals.amountDue || a.organization.name.localeCompare(b.organization.name));
     const add = (pick: (t: StatementTotals) => number) => rows.reduce((s, r) => s + pick(r.totals), 0);
@@ -195,6 +201,10 @@ export class PartnerMonthlyStatementService {
     return {
       ...monthView(month),
       currency: "VND",
+      /** Global platform rate for this month (what a store without its own rate pays). */
+      platformPolicy: policyFor("")(policyMoment(month)),
+      /** Global platform rate in force now (what the admin edits). */
+      currentPlatformPolicy: policyFor("")(new Date()),
       rows,
       totals: {
         stores: rows.length,
@@ -227,7 +237,9 @@ export class PartnerMonthlyStatementService {
       ...monthView(month),
       currency: "VND",
       organization,
-      commissionPolicy: policyAt(month.closed ? new Date(month.end.getTime() - 1) : new Date()),
+      commissionPolicy: policyAt(policyMoment(month)),
+      /** This store's rate in force now (what the admin edits). */
+      currentCommissionPolicy: policyAt(new Date()),
       ...statement,
       payout: payoutView(payouts.get(organizationId), statement.totals),
     };

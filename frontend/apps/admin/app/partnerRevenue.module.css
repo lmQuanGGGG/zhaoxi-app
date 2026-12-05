@@ -252,3 +252,72 @@
     padding: 56px 14px 32px;
   }
 }
+
+/* Platform fee: the rate in force, the month's rate when it differs, and the editor. */
+.fee {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.fee > p {
+  margin: 0;
+}
+
+.feeRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 22px;
+  flex-wrap: wrap;
+}
+
+.feeNow {
+  display: grid;
+  gap: 2px;
+  min-width: 120px;
+}
+
+.feeNow span {
+  color: var(--zx-subtle);
+  font-size: 12px;
+}
+
+.feeNow b {
+  color: var(--zx-green-strong);
+  font-size: 26px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.feeNow small {
+  color: var(--zx-muted);
+  font-size: 12px;
+}
+
+.percent {
+  min-width: 150px;
+}
+
+.percentInput {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.percentInput input {
+  width: 110px;
+}
+
+.percentInput b {
+  color: var(--zx-muted);
+  font-size: 14px;
+}
+
+.fee .payForm {
+  flex: 1 1 320px;
+}
+
+.fee .error {
+  flex-basis: 100%;
+}
