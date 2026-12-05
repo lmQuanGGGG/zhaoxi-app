@@ -41,7 +41,8 @@
     "@zhaoxi/onboarding": "*",
     "@zhaoxi/account": "15.6.0",
     "@zhaoxi/feature-flags": "15.8.0",
-    "@zhaoxi/runtime-control": "15.9.0"
+    "@zhaoxi/runtime-control": "15.9.0",
+    "@zhaoxi/store-signup": "*"
   },
   "devDependencies": {
     "@types/node": "22.19.19",

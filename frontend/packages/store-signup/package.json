@@ -10,7 +10,8 @@
     ".": "./src/index.ts",
     "./modules": "./src/modules.ts",
     "./form": "./src/form.ts",
-    "./copy": "./src/copy.ts"
+    "./copy": "./src/copy.ts",
+    "./platform-fee": "./src/platform-fee.ts"
   },
   "scripts": {
     "test": "tsx --test tests/*.test.ts",
