@@ -14,6 +14,16 @@ import { queryClient } from "./query";
 const TOKEN_KEY = "zhaoxi.push.token.v1";
 const PROMO_KEY = "zhaoxi.push.promotions.v1";
 
+/**
+ * Kênh Android của push đơn mới / báo chuyển khoản gian hàng (mini app Quản lý gian hàng), chuông `order_alert.wav`
+ * đóng gói trong app (`app.config.ts`). Host báo kênh này cho backend khi đăng ký token (`miniapps/push.ts`), mini
+ * app Partner cũng dùng nó cho chuông cục bộ khi thấy kênh đã có.
+ * Kênh mới thay vì `new-orders`: Android giữ âm của kênh từ lần tạo đầu, xoá rồi tạo lại cùng id thì máy khôi phục
+ * cài đặt cũ, nên kênh `new-orders` (âm mặc định) của bản host cũ không đổi sang chuông được.
+ */
+export const PARTNER_ORDER_CHANNEL = "new-orders-loud";
+export const PARTNER_ORDER_SOUND = "order_alert.wav";
+
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
 });
@@ -24,10 +34,21 @@ export async function configureNotificationChannels() {
     Notifications.setNotificationChannelAsync("orders", { name: "Đơn hàng & thanh toán", importance: Notifications.AndroidImportance.HIGH, vibrationPattern: [0, 250, 120, 250], lightColor: "#0FAF7A" }),
     Notifications.setNotificationChannelAsync("messages", { name: "Tin nhắn", importance: Notifications.AndroidImportance.HIGH, lightColor: "#0FAF7A" }),
     Notifications.setNotificationChannelAsync("promotions", { name: "Khuyến mãi", importance: Notifications.AndroidImportance.DEFAULT }),
-    // Push đơn mới / báo chuyển khoản của gian hàng (mini app Quản lý gian hàng) gửi `channelId: "new-orders"`.
-    // Host chưa có order_alert.wav nên dùng âm mặc định, rung mạnh để phân biệt.
-    Notifications.setNotificationChannelAsync("new-orders", {
+    // Push đơn mới / báo chuyển khoản của gian hàng (mini app Quản lý gian hàng): chuông to dài ~14 giây, ưu tiên cao
+    // nhất (banner nổi), hiện trên màn khoá.
+    Notifications.setNotificationChannelAsync(PARTNER_ORDER_CHANNEL, {
       name: "Đơn hàng mới của gian hàng",
+      importance: Notifications.AndroidImportance.MAX,
+      sound: PARTNER_ORDER_SOUND,
+      vibrationPattern: [0, 500, 180, 500, 180, 900],
+      enableVibrate: true,
+      lightColor: "#16a36a",
+      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+    }),
+    // Kênh cũ (âm mặc định) của bản host trước khi có chuông: backend vẫn gửi vào đây cho token chưa báo kênh mới
+    // (ví dụ mini app đăng ký token trước khi host kịp báo), nên vẫn tạo để push đó không bị Android bỏ.
+    Notifications.setNotificationChannelAsync("new-orders", {
+      name: "Đơn hàng mới của gian hàng (âm mặc định)",
       importance: Notifications.AndroidImportance.MAX,
       vibrationPattern: [0, 500, 180, 500, 180, 900],
       lightColor: "#16a36a",

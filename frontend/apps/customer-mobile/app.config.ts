@@ -51,7 +51,9 @@ const config: ExpoConfig = {
     // (palette.background), so frame one matches it. The image is a transparent placeholder — without
     // one the plugin leaves the storyboard background white.
     ["expo-splash-screen", { image: "./assets/splash-blank.png", imageWidth: 64, backgroundColor: "#00323A" }],
-    ["expo-notifications", { color: "#0FAF7A", defaultChannel: "orders" }],
+    // order_alert.wav: store alerts of the Partner mini app (channel `new-orders-loud`, src/notifications.ts). A sound
+    // file is native: it reaches users only with a new build, never over the air.
+    ["expo-notifications", { color: "#0FAF7A", defaultChannel: "orders", sounds: ["./assets/order_alert.wav"] }],
     ["expo-location", { locationWhenInUsePermission: "ZhaoXi dùng vị trí để tìm nhà hàng, dịch vụ gần bạn và tính phí giao hàng." }],
     ["expo-image-picker", { photosPermission: "ZhaoXi cần truy cập ảnh để bạn gửi ảnh trong tin nhắn đơn hàng.", cameraPermission: "ZhaoXi cần dùng camera để bạn chụp và gửi ảnh trong tin nhắn đơn hàng.", microphonePermission: false }],
     "./plugins/with-ios-scene-lifecycle",

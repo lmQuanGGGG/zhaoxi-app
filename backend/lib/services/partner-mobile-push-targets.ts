@@ -16,13 +16,41 @@ import { partnerPushLanguageOfDevice, type PartnerPushLanguage } from "@/lib/ser
 //   shared by apps of the same vendor). The registration refreshed last wins, i.e. the app the owner
 //   opened most recently. Android ids differ per signing key, so there both apps still ring.
 // Each target carries the language its app registered with, so the alerts the backend words itself
-// (new order, payment reported) read in the language that device shows.
+// (new order, payment reported) read in the language that device shows, and the Android channel its app rings
+// store alerts on (see PARTNER_ORDER_CHANNELS).
 
 /** Mini app the host opens when a partner push is tapped. Old Partner apps ignore the extra field. */
 export const PARTNER_PUSH_MINIAPP_ID = "zhaoxi.partner";
 
-export type PartnerPushDeviceRow = { id: string; token: string; deviceId: string | null; updatedAt: Date; language?: string | null };
-export type PartnerPushTarget = { id: string; token: string; language: PartnerPushLanguage };
+/**
+ * Android notification channels of new-order / payment alerts. Android fixes a channel's sound when the app first
+ * creates it, so a louder sound needs a new channel id, and a push naming a channel the app never created is not
+ * shown at all. Each app therefore says which one it has when it registers its token:
+ * - `new-orders`: the standalone Partner app (its channel already plays order_alert.wav; a new build only swaps the
+ *   file) and ZhaoXi hosts built before they shipped the sound (channel with the default sound). Also every device
+ *   that never said, i.e. every app version before this field.
+ * - `new-orders-loud`: ZhaoXi hosts that ship order_alert.wav.
+ * iOS ignores the channel: `sound: "order_alert.wav"` plays the file when the app ships it, the default sound otherwise.
+ */
+export const PARTNER_ORDER_CHANNELS = ["new-orders", "new-orders-loud"] as const;
+export type PartnerOrderChannel = (typeof PARTNER_ORDER_CHANNELS)[number];
+export const DEFAULT_PARTNER_ORDER_CHANNEL: PartnerOrderChannel = "new-orders";
+
+const isPartnerOrderChannel = (value: unknown): value is PartnerOrderChannel =>
+  typeof value === "string" && (PARTNER_ORDER_CHANNELS as readonly string[]).includes(value);
+
+/** `orderChannel` of a registration: a known channel, or null when absent or unknown (the device keeps its own). */
+export function partnerOrderChannelFromRequest(value: unknown): PartnerOrderChannel | null {
+  return isPartnerOrderChannel(value) ? value : null;
+}
+
+/** Channel a stored device rings on; anything unexpected falls back to the channel every app version has. */
+export function partnerOrderChannelOfDevice(value: string | null | undefined): PartnerOrderChannel {
+  return isPartnerOrderChannel(value) ? value : DEFAULT_PARTNER_ORDER_CHANNEL;
+}
+
+export type PartnerPushDeviceRow = { id: string; token: string; deviceId: string | null; updatedAt: Date; language?: string | null; orderChannel?: string | null };
+export type PartnerPushTarget = { id: string; token: string; language: PartnerPushLanguage; orderChannel: PartnerOrderChannel };
 
 /** Fallback ids an app writes when the OS gave none (`partner-ios`): not unique, never used to merge devices. */
 const GENERIC_DEVICE_ID = /^(partner|ios|android)(-(ios|android))?$/i;
@@ -39,7 +67,7 @@ export function pickPartnerPushTargets(rows: readonly PartnerPushDeviceRow[]): P
     if (deviceKey && devices.has(deviceKey)) continue;
     tokens.add(row.token);
     if (deviceKey) devices.add(deviceKey);
-    picked.push({ id: row.id, token: row.token, language: partnerPushLanguageOfDevice(row.language) });
+    picked.push({ id: row.id, token: row.token, language: partnerPushLanguageOfDevice(row.language), orderChannel: partnerOrderChannelOfDevice(row.orderChannel) });
   }
   return picked;
 }
@@ -52,6 +80,7 @@ export async function partnerMobilePushTargets(organizationId: string): Promise<
       deviceId: partnerMobilePushDevices.deviceId,
       updatedAt: partnerMobilePushDevices.updatedAt,
       language: partnerMobilePushDevices.language,
+      orderChannel: partnerMobilePushDevices.orderChannel,
     })
     .from(partnerMobilePushDevices)
     .innerJoin(organizationMembers, and(
