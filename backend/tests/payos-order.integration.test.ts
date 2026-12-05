@@ -144,6 +144,12 @@ describe("PayOS QR orders", { skip: isLocal ? false : "set TEST_DATABASE_URL to 
     const queue = await (await GET(call(partnerToken, "GET", `/api/service-requests?scope=operations&organizationId=${orgId}`))).json() as { data: Array<{ id: string }> };
     assert.ok(Array.isArray(queue.data), JSON.stringify(queue));
     assert.equal(queue.data.some((row) => row.id === orderId), false);
+    // The kitchen screen lists orders the store prepares for its own courier.
+    await sql`update service_requests set details = details || '{"deliveryFulfillmentMode":"external_manual"}'::jsonb where id = ${orderId}`;
+    const kitchen = await import("@/app/api/partner-kitchen/route");
+    const cooking = await (await kitchen.GET(call(partnerToken, "GET", `/api/partner-kitchen?organizationId=${orgId}`))).json() as { data: { items: Array<{ requestId: string }> } };
+    assert.ok(Array.isArray(cooking.data?.items), JSON.stringify(cooking));
+    assert.equal(cooking.data.items.some((row) => row.requestId === orderId), false, "not on the kitchen screen before payment");
     const { PATCH } = await import("@/app/api/service-requests/[id]/status/route");
     const blocked = await PATCH(call(partnerToken, "PATCH", `/api/service-requests/${orderId}/status`, { status: "accepted" }), params(orderId));
     assert.equal(blocked.status, 409);

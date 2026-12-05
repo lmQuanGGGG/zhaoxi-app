@@ -1,4 +1,5 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { visibleToStore } from "@/lib/payments/payos/store-visibility";
 import { after } from "next/server";
 import { getDb } from "@/db";
 import {
@@ -78,7 +79,7 @@ export async function GET(request: Request) {
       if (organizationId) filters.push(eq(serviceRequests.assignedOrganizationId, organizationId));
       // A PayOS QR order reaches the store only once it is paid (the store is alerted then).
       if (session.role === "partner") {
-        filters.push(sql`(coalesce(${serviceRequests.details}->>'paymentMethod', '') <> 'payos_qr' or coalesce(${serviceRequests.details}->>'paymentStatus', '') in ('paid', 'refunded'))`);
+        filters.push(visibleToStore());
       }
       const allowed: ReadonlySet<string> = new Set(["new","reviewing","assigned","accepted","in_progress","waiting_customer","completed","cancelled","rejected"]);
       if (status && allowed.has(status)) filters.push(eq(serviceRequests.status, status as "new" | "reviewing" | "assigned" | "accepted" | "in_progress" | "waiting_customer" | "completed" | "cancelled" | "rejected"));

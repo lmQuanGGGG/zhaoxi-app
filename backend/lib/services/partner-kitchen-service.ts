@@ -1,6 +1,7 @@
 import {and,asc,desc,eq,inArray} from "drizzle-orm";
 import {getDb} from "@/db";
 import {organizationMembers,serviceRequests,services,serviceTranslations} from "@/db/schema";
+import {visibleToStore} from "@/lib/payments/payos/store-visibility";
 
 type QueueStage="assigned"|"preparing"|"ready_for_pickup"|"courier_booked"|"handed_off";
 const STAGES=new Set<QueueStage>(["assigned","preparing","ready_for_pickup","courier_booked","handed_off"]);
@@ -24,7 +25,7 @@ export class PartnerKitchenService{
   }).from(serviceRequests)
     .leftJoin(services,eq(serviceRequests.serviceId,services.id))
     .leftJoin(serviceTranslations,and(eq(serviceTranslations.serviceId,services.id),eq(serviceTranslations.locale,locale)))
-    .where(and(eq(serviceRequests.assignedOrganizationId,organizationId),inArray(serviceRequests.status,["assigned","accepted","in_progress"])))
+    .where(and(eq(serviceRequests.assignedOrganizationId,organizationId),inArray(serviceRequests.status,["assigned","accepted","in_progress"]),visibleToStore()))
     .orderBy(asc(serviceRequests.createdAt)).limit(120);
 
   const items=rows.map(row=>{
