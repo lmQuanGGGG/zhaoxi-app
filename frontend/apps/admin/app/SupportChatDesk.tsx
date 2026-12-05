@@ -141,6 +141,7 @@ export default function SupportChatDesk() {
   const seenRef = useRef<Map<string, string> | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const deskRef = useRef<HTMLDivElement>(null);
+  const fitDesk = useRef<(() => void) | null>(null);
   // The desk fills exactly what is left of the screen below the header, so the reply box never drops below the fold.
   useEffect(() => {
     const desk = deskRef.current;
@@ -155,12 +156,16 @@ export default function SupportChatDesk() {
       desk.style.setProperty("--desk-top", `${Math.round(desk.getBoundingClientRect().top + window.scrollY)}px`);
       desk.style.setProperty("--desk-bottom", `${Math.max(12, Math.round(below))}px`);
     };
+    fitDesk.current = fit;
     fit();
     const watch = new ResizeObserver(fit);
     if (desk.parentElement) watch.observe(desk.parentElement);
+    void document.fonts?.ready.then(fit);
     window.addEventListener("resize", fit);
-    return () => { watch.disconnect(); window.removeEventListener("resize", fit); };
+    return () => { fitDesk.current = null; watch.disconnect(); window.removeEventListener("resize", fit); };
   }, []);
+  // The header above the desk grows once counts load (unread badge), so measure again after every render.
+  useEffect(() => { fitDesk.current?.(); });
   const fileRef = useRef<HTMLInputElement>(null);
   const baseTitle = useRef("");
   const selectedRef = useRef<string | null>(null);

@@ -1543,6 +1543,9 @@ button.zx-admin-card {
 .zx-table td.zx-num { white-space: nowrap; }
 
 /* ---- support desk: list beside the conversation; one at a time on a phone ---- */
+/* The page grid must not stretch the header row when the desk is shorter than the page: the desk would move down after it was measured. */
+.zx-support-page { align-content: start; }
+
 .zx-support-desk {
   display: grid;
   grid-template-columns: minmax(300px, 400px) minmax(0, 1fr);
