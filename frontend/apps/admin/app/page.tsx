@@ -133,13 +133,28 @@ export default function AdminHome() {
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
 
-  const choose = (id: Tab) => {
+  const show = (id: Tab) => {
     setTab(id);
     setVisited((prev) => new Set(prev).add(id));
     setMenuOpen(false);
-    if (id === "overview" || URL_TABS.includes(id)) window.history.replaceState({}, "", id === "overview" ? "/" : `/?view=${id}`);
     window.scrollTo({ top: 0 });
   };
+  /** Each screen change is a history entry, so the browser's Back button returns to the previous screen. */
+  const choose = (id: Tab) => {
+    if (id !== tab) {
+      const url = id === "overview" ? "/" : URL_TABS.includes(id) ? `/?view=${id}` : window.location.pathname + window.location.search;
+      window.history.pushState({ zxTab: id }, "", url);
+    }
+    show(id);
+  };
+  useEffect(() => {
+    window.history.replaceState({ zxTab: initialTab() }, "");
+    const onPop = (e: PopStateEvent) => show((e.state as { zxTab?: Tab } | null)?.zxTab ?? initialTab());
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+    // show only calls state setters, which never change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const openModule = (code: string) => {
     const known = MODULE_TAB[code];
     if (known) return choose(known);
@@ -193,6 +208,11 @@ export default function AdminHome() {
           <button type="button" className={styles.menuButton} onClick={() => setMenuOpen(true)} aria-label={t.menu} aria-expanded={menuOpen}>
             <span aria-hidden="true" />
           </button>
+          {tab !== "overview" && (
+            <button type="button" className={styles.backButton} onClick={() => choose("overview")} aria-label={t.back} title={t.back}>
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </button>
+          )}
           <b>{tab === "overview" ? t.title : tab === "module" ? t.services : label(tab)}</b>
         </header>
         <Activity mode={tab === "overview" ? "visible" : "hidden"}>

@@ -720,12 +720,17 @@ button.zx-admin-card {
   min-width: 0;
 }
 .zx-admin-stat__body small {
+  /* Up to two lines, so long labels ("Tạm ngưng nhận đơn") read in full instead of "Tạm ngưng nhậ…". */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
   color: var(--zx-muted);
   font-size: 12px;
   font-weight: 650;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 .zx-admin-stat__body b {
   color: var(--zx-ink);
