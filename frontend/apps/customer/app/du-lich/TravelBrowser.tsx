@@ -6,6 +6,7 @@ import MiniTabBar from "../_components/MiniTabBar";
 import VerifiedPartnerIdentity from "../_components/VerifiedPartnerIdentity";
 import { CustomerServiceIcon } from "../_components/CustomerServiceIcon";
 import { getCached, setCached } from "../_lib/client-cache";
+import { CustomerIcon } from "../_components/CustomerIcon";
 type Item = {
   id: string;
   code: string;
@@ -247,7 +248,7 @@ export default function TravelBrowser() {
                         fontWeight: 900,
                       }}
                     >
-                      ✓ {t.verified}
+                      <CustomerIcon name="check" size={12} style={{verticalAlign:"-2px"}}/> {t.verified}
                     </small>
                   )}
                   {x.organizationId && (
@@ -284,7 +285,7 @@ export default function TravelBrowser() {
                         color: "var(--zx-text-secondary)",
                       }}
                     >
-                      👥 {String(m.maxGuests)} {t.guests}
+                      <CustomerIcon name="community" size={13} style={{verticalAlign:"-2px"}}/> {String(m.maxGuests)} {t.guests}
                     </small>
                   )}
                 </div>

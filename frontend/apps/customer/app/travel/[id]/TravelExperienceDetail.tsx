@@ -9,6 +9,7 @@ import CrossModuleRecommendations from "../../_components/CrossModuleRecommendat
 import FavoriteServiceButton from "../../_components/FavoriteServiceButton";
 import { CustomerServiceIcon } from "../../_components/CustomerServiceIcon";
 import { getCached, setCached } from "../../_lib/client-cache";
+import { CustomerIcon } from "../../_components/CustomerIcon";
 type Listing = {
   id: string;
   code: string;
@@ -456,7 +457,7 @@ export default function TravelExperienceDetail({ id }: { id: string }) {
                 color: "#067647",
               }}
             >
-              ✓ {t.sent}
+              <CustomerIcon name="check" size={14} style={{verticalAlign:"-2px"}}/> {t.sent}
             </p>
           ) : (
             <div style={grid}>

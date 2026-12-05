@@ -9,6 +9,7 @@
     "react-dom": ">=19"
   },
   "dependencies": {
-    "@zhaoxi/i18n": "1.0.0"
+    "@zhaoxi/i18n": "1.0.0",
+    "@zhaoxi/ui": "1.0.0"
   }
 }

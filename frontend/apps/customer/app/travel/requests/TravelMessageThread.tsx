@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { useZhaoXiAppLocale } from "@zhaoxi/i18n";
+import { CustomerIcon } from "../../_components/CustomerIcon";
 type M = {
   id: string;
   senderRole: "customer" | "partner";
@@ -88,7 +89,7 @@ export default function TravelMessageThread({
   return (
     <section style={box}>
       <div style={{ display: "flex", justifyContent: "space-between" }}>
-        <b style={{ fontSize: 9 }}>💬 {t.title}</b>
+        <b style={{ fontSize: 9 }}><CustomerIcon name="messages" size={12} style={{verticalAlign:"-2px"}}/> {t.title}</b>
         {unread > 0 && (
           <span style={badge}>
             {t.new} {unread}

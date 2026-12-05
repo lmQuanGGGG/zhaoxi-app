@@ -6,6 +6,8 @@ import MiniTabBar from "../_components/MiniTabBar";
 import { thumbnailSrc } from "../_lib/image";
 import { CustomerServiceIcon } from "../_components/CustomerServiceIcon";
 import SavedSearchControls from "./SavedSearchControls";
+import { CustomerIcon } from "../_components/CustomerIcon";
+import { Art3D } from "@zhaoxi/ui/art3d";
 const C = {
   "zh-CN": {
     title: "发现赵喜服务",
@@ -104,7 +106,7 @@ export default function UnifiedServiceDiscovery() {
     <main style={shell}>
       <header style={{ ...header, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 14px", borderBottom: "1px solid #EEF2F6" }}>
         <Link href="/" style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:36,height:36,borderRadius:12,background:"#FFF",border:"1px solid #E2E8F0",textDecoration:"none",color:"#1E293B",fontSize:20,lineHeight:1,boxShadow:"none"}}>‹</Link>
-        <b style={{fontSize: 16, fontWeight: 750, color: "#1E293B"}}>⌕ {t.title}</b>
+        <b style={{fontSize: 16, fontWeight: 750, color: "#1E293B"}}><CustomerIcon name="search" size={17} style={{verticalAlign:"-3px"}}/> {t.title}</b>
         <Link
           href="/discover"
           style={{
@@ -122,7 +124,7 @@ export default function UnifiedServiceDiscovery() {
             fontWeight: 850,
           }}
         >
-          ♥
+          <CustomerIcon name="heart" size={18} filled />
         </Link>
       </header>
       <section style={{ padding: "14px 14px calc(90px + env(safe-area-inset-bottom))" }}>
@@ -155,14 +157,14 @@ export default function UnifiedServiceDiscovery() {
             <div style={partnerRow}>
               {d.partners.map((x: any) => (
                 <Link key={x.organizationId} href={x.href} style={partner}>
-                  <div style={{ fontSize: 22 }}>🏪</div>
+                  <div><Art3D kind="store" size={30}/></div>
                   <b>{x.name}</b>
                   <small>
                     {x.serviceCount} {t.services.toLowerCase()}
                   </small>
                   {x.badgeCount > 0 && (
                     <small style={{ color: "#067647", fontWeight: 850 }}>
-                      ✓ {t.verified}
+                      <CustomerIcon name="check" size={11} style={{verticalAlign:"-2px"}}/> {t.verified}
                     </small>
                   )}
                   <small style={{ color: "#078343" }}>{t.store} ›</small>
@@ -203,7 +205,7 @@ export default function UnifiedServiceDiscovery() {
                       fontWeight: 850,
                     }}
                   >
-                    ✓ {t.verified}
+                    <CustomerIcon name="check" size={11} style={{verticalAlign:"-2px"}}/> {t.verified}
                   </small>
                 )}
                 {x.priceFrom > 0 && (

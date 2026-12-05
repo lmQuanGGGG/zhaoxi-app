@@ -5,6 +5,7 @@ import {apiLocale,useZhaoXiAppLocale,statusLabels} from "@zhaoxi/i18n";
 import {useVisiblePolling} from "@zhaoxi/hooks";
 import {playCustomerOrderChime,registerAudioUnlock,type OrderStageType} from "./_lib/customer-audio";
 import {loadNotificationPreferences,type NotificationPreferences} from "./_lib/notification-preferences";
+import { Art3D } from "@zhaoxi/ui/art3d";
 type Alert={id:string;requestId:string;requestCode:string;status:string;note?:string;serviceName?:string;moduleName?:string;createdAt:string};
 const housingEvent=(x:Alert)=>String(x.note||"").startsWith("HOUSING_MESSAGE:")||String(x.note||"").startsWith("HOUSING_APPOINTMENT_REMINDER:");
 const travelEvent=(x:Alert)=>String(x.note||"").startsWith("TRAVEL_MESSAGE:")||String(x.note||"").startsWith("TRAVEL_DEPARTURE_REMINDER:")||String(x.note||"").startsWith("TRAVEL_BOOKING_");
@@ -84,7 +85,7 @@ export default function CustomerOrderAlerts(){
         style={{cursor:"pointer",userSelect:"none"}}
         onClick={() => playCustomerOrderChime(getAlertStageType(item))}
       >
-        🔔
+        <Art3D kind="notifications" size={30}/>
       </div>
       <b>{item.serviceName||item.moduleName||item.requestCode}</b>
       <p>{label}</p>
