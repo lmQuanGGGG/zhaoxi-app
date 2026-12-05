@@ -47,7 +47,7 @@ async function responsePayload(response: Response) {
   }
 }
 
-async function upstream(path: string, method: string, body?: unknown, access?: string) {
+async function upstream(path: string, method: string, body?: unknown, access?: string, extra?: Record<string, string>) {
   const primaryUrl = backend();
   const request = (baseUrl: string) =>
     fetch(`${baseUrl}/api/auth/${path}`, {
@@ -55,6 +55,7 @@ async function upstream(path: string, method: string, body?: unknown, access?: s
       headers: {
         ...(body !== undefined ? { "content-type": "application/json" } : {}),
         ...(access ? { authorization: `Bearer ${access}` } : {}),
+        ...(extra || {}),
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
       cache: "no-store",
@@ -72,6 +73,16 @@ async function upstream(path: string, method: string, body?: unknown, access?: s
     }
     throw err;
   }
+}
+
+/**
+ * The backend limits OTP sends per client IP. Requests reach it from this server, so pass
+ * the browser's IP along; the backend only believes it with the shared secret.
+ */
+function clientHeaders(request: NextRequest): Record<string, string> {
+  const secret = (process.env.AUTH_PROXY_SHARED_SECRET || "").trim();
+  const ip = (request.headers.get("x-forwarded-for") || "").split(",")[0]?.trim() || request.headers.get("x-real-ip") || "";
+  return secret && ip ? { "x-zhaoxi-proxy-secret": secret, "x-zhaoxi-client-ip": ip.slice(0, 64) } : {};
 }
 
 function clearAuthCookies(response: NextResponse) {
@@ -148,7 +159,7 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
   let r: Response;
   let payload: any;
   try {
-    r = await upstream(path, method, body, access);
+    r = await upstream(path, method, body, access, clientHeaders(request));
     payload = await responsePayload(r);
   } catch (err) {
     return NextResponse.json(
@@ -166,13 +177,14 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
   if (
     r.status === 401 &&
     ((method === "GET" && (path === "session/me" || path === "session/devices")) ||
-      path.startsWith("identity/otp/"))
+      path.startsWith("identity/otp/") ||
+      path === "identity/google")
   ) {
     const refreshed = await refreshWithCookie(request);
     if (refreshed) {
       access = String(refreshed.accessToken || "");
       try {
-        r = await upstream(path, method, method === "POST" ? body : undefined, access);
+        r = await upstream(path, method, method === "POST" ? body : undefined, access, clientHeaders(request));
         payload = await responsePayload(r);
       } catch (err) {
         return NextResponse.json(
@@ -192,9 +204,18 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
         headers: { "cache-control": "no-store" },
       });
       setAuthCookies(response, refreshed);
-      if (path === "identity/otp/verify" && payload?.ok) {
+      if ((path === "identity/otp/verify" || path === "identity/google") && payload?.ok) {
         const verified = NextResponse.json(
-          { ok: true, data: payload.data.session },
+          {
+            ok: true,
+            data: {
+              ...payload.data.session,
+              needsProfileCompletion: payload.data.needsProfileCompletion,
+              isNewUser: payload.data.isNewUser,
+              mergedGuest: payload.data.mergedGuest,
+              linked: payload.data.linked,
+            },
+          },
           { status: r.status, headers: { "cache-control": "no-store" } }
         );
         setAuthCookies(verified, payload.data);
@@ -219,6 +240,7 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
     path === "admin/card" ||
     path === "session/refresh" ||
     path === "identity/otp/verify" ||
+    path === "identity/google" ||
     path === "identity/pin/login" ||
     path === "identity/account/login"
   ) {
@@ -230,6 +252,8 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
               ...payload.data.session,
               needsProfileCompletion: payload.data.needsProfileCompletion,
               isNewUser: payload.data.isNewUser,
+              mergedGuest: payload.data.mergedGuest,
+              linked: payload.data.linked,
             },
           }
         : payload,
