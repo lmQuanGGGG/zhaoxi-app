@@ -2,7 +2,7 @@
 import {useEffect,useMemo,useRef,useState} from "react";
 import {useZhaoXiLocale} from "@zhaoxi/i18n";
 import {getCached,setCached} from "./_lib/client-cache";
-import {IconArt,Mark,PanelHead,Segmented,SectionTitle} from "./_components/panel-kit";
+import {Badge as KitBadge,Button,CellTitle,DataTable,Drawer,FilterBar,FilterSelect,IconArt,Mark,Notice,Page,PageHeader,RefreshButton,Segmented,SectionTitle,matchesQuery,type Column} from "./_components/panel-kit";
 
 type Locale="vi-VN"|"en-US"|"zh-CN"|"zh-TW";
 type Platform="ios"|"android";
@@ -26,7 +26,7 @@ const PLATFORMS:Platform[]=["ios","android"];
 const MAX_UPLOAD_BYTES=4*1024*1024;
 
 const copy={
- "vi-VN":{title:"Mini app",subtitle:"Kho lưu và phát hành mini app cho app ZhaoXi: upload bản build đã ký, phát hành theo % người dùng, rollback.",refresh:"Làm mới",upload:"Upload bản build",uploadHint:"Chọn thư mục dist/ (hoặc file .zip của nó) do zhaoxi-miniapp build tạo. Server kiểm lại hash và chữ ký Ed25519 trước khi lưu; bản mới ở trạng thái nháp.",pickFolder:"Chọn thư mục dist",pickZip:"Chọn file .zip",notes:"Ghi chú phát hành (tuỳ chọn)",send:"Kiểm tra & lưu",uploading:"Đang kiểm tra…",selected:"Đã chọn",files:"file",tooBig:"Gói quá 4 MB, không upload qua web được.",uploaded:"Đã lưu",duplicate:"đã có, bỏ qua",newApp:"Mini app mới đã được tạo, hãy chỉnh tên, icon, nhóm người dùng.",apps:"Mini app",empty:"Chưa có mini app nào. Upload bản build đầu tiên ở trên.",open:"Quản lý",enabled:"Đang bật",disabled:"Đã tắt",everyone:"Mọi người",members:"Đã đăng nhập",partner:"Đối tác",internal:"Nội bộ (admin)",stable:"Ổn định",rollout:"Đang rollout",none:"Chưa phát hành",info:"Thông tin hiển thị",name:"Tên",desc:"Mô tả",icon:"Icon (Ionicons)",tint:"Màu",chrome:"Nút kính",chromeLight:"Sáng (đầu trang tối)",chromeDark:"Tối (đầu trang sáng)",audience:"Ai thấy",sort:"Thứ tự",save:"Lưu thông tin",saved:"Đã lưu",kill:"Tắt mini app (kill switch)",revive:"Bật lại mini app",confirmKill:"Tắt mini app này? Nó biến mất khỏi app ZhaoXi và mọi bản đã phát hành ngừng tải được.",releases:"Phiên bản",draft:"Nháp",published:"Đã phát hành",rolled_back:"Đã rollback",publish:"Phát hành",percent:"% người dùng",setRollout:"Đặt %",rollback:"Rollback",confirmRollback:"Rollback bản này? Người dùng quay về bản phát hành trước đó.",reason:"Lý do rollback (ghi vào audit log)",manifest:"Xem manifest",hide:"Ẩn manifest",size:"Dung lượng",key:"Khoá ký",created:"Tạo lúc",publishedAt:"Phát hành lúc",noReleases:"Chưa có bản build cho nền tảng này.",close:"Đóng",live:"Người dùng đang nhận"},
+ "vi-VN":{title:"Mini app",subtitle:"Các mini app trong app ZhaoXi: tải bản mới lên, phát hành cho người dùng hoặc quay về bản cũ.",refresh:"Làm mới",upload:"Upload bản build",uploadHint:"Chọn thư mục dist (hoặc file .zip) của bản build đã ký. Hệ thống kiểm tra chữ ký trước khi lưu; bản mới chỉ là nháp cho tới khi bạn phát hành.",pickFolder:"Chọn thư mục dist",pickZip:"Chọn file .zip",notes:"Ghi chú phát hành (tuỳ chọn)",send:"Kiểm tra & lưu",uploading:"Đang kiểm tra…",selected:"Đã chọn",files:"file",tooBig:"Gói quá 4 MB, không upload qua web được.",uploaded:"Đã lưu",duplicate:"đã có, bỏ qua",newApp:"Mini app mới đã được tạo, hãy chỉnh tên, icon, nhóm người dùng.",apps:"Mini app",empty:"Chưa có mini app nào. Upload bản build đầu tiên ở trên.",open:"Quản lý",enabled:"Đang bật",disabled:"Đã tắt",everyone:"Mọi người",members:"Đã đăng nhập",partner:"Đối tác",internal:"Nội bộ (admin)",stable:"Ổn định",rollout:"Đang rollout",none:"Chưa phát hành",info:"Thông tin hiển thị",name:"Tên",desc:"Mô tả",icon:"Icon (Ionicons)",tint:"Màu",chrome:"Nút kính",chromeLight:"Sáng (đầu trang tối)",chromeDark:"Tối (đầu trang sáng)",audience:"Ai thấy",sort:"Thứ tự",save:"Lưu thông tin",saved:"Đã lưu",kill:"Tắt mini app (kill switch)",revive:"Bật lại mini app",confirmKill:"Tắt mini app này? Nó biến mất khỏi app ZhaoXi và mọi bản đã phát hành ngừng tải được.",releases:"Phiên bản",draft:"Nháp",published:"Đã phát hành",rolled_back:"Đã rollback",publish:"Phát hành",percent:"% người dùng",setRollout:"Đặt %",rollback:"Rollback",confirmRollback:"Rollback bản này? Người dùng quay về bản phát hành trước đó.",reason:"Lý do rollback (ghi vào audit log)",manifest:"Xem manifest",hide:"Ẩn manifest",size:"Dung lượng",key:"Khoá ký",created:"Tạo lúc",publishedAt:"Phát hành lúc",noReleases:"Chưa có bản build cho nền tảng này.",close:"Đóng",live:"Người dùng đang nhận"},
  "en-US":{title:"Mini apps",subtitle:"Storage and release of mini apps for the ZhaoXi app: upload signed builds, release to a % of users, roll back.",refresh:"Refresh",upload:"Upload a build",uploadHint:"Pick the dist/ folder (or a .zip of it) made by zhaoxi-miniapp build. The server re-checks hash and Ed25519 signature before storing; new builds start as drafts.",pickFolder:"Pick dist folder",pickZip:"Pick .zip file",notes:"Release note (optional)",send:"Verify & store",uploading:"Verifying…",selected:"Selected",files:"files",tooBig:"Package is over 4 MB and cannot go through the web upload.",uploaded:"Stored",duplicate:"already stored, skipped",newApp:"A new mini app was created; set its name, icon and audience.",apps:"Mini apps",empty:"No mini apps yet. Upload the first build above.",open:"Manage",enabled:"Enabled",disabled:"Disabled",everyone:"Everyone",members:"Signed-in users",partner:"Partners",internal:"Internal (admins)",stable:"Stable",rollout:"Rolling out",none:"Not released",info:"Display",name:"Name",desc:"Description",icon:"Icon (Ionicons)",tint:"Colour",chrome:"Glass button",chromeLight:"Light (dark header)",chromeDark:"Dark (light header)",audience:"Audience",sort:"Order",save:"Save",saved:"Saved",kill:"Disable mini app (kill switch)",revive:"Enable mini app",confirmKill:"Disable this mini app? It disappears from the ZhaoXi app and no release can be downloaded.",releases:"Versions",draft:"Draft",published:"Published",rolled_back:"Rolled back",publish:"Publish",percent:"% of users",setRollout:"Set %",rollback:"Roll back",confirmRollback:"Roll back this release? Users return to the previous release.",reason:"Rollback reason (goes to the audit log)",manifest:"View manifest",hide:"Hide manifest",size:"Size",key:"Signing key",created:"Created",publishedAt:"Published",noReleases:"No builds for this platform yet.",close:"Close",live:"Users get"},
  "zh-CN":{title:"小程序",subtitle:"赵喜 App 的小程序存储与发布：上传已签名的构建，按用户比例发布，回滚。",refresh:"刷新",upload:"上传构建",uploadHint:"选择 zhaoxi-miniapp build 生成的 dist/ 文件夹（或其 .zip）。服务器保存前会重新校验哈希和 Ed25519 签名；新版本为草稿。",pickFolder:"选择 dist 文件夹",pickZip:"选择 .zip 文件",notes:"发布说明（可选）",send:"校验并保存",uploading:"校验中…",selected:"已选择",files:"个文件",tooBig:"包超过 4 MB，无法通过网页上传。",uploaded:"已保存",duplicate:"已存在，跳过",newApp:"已创建新小程序，请设置名称、图标和可见用户。",apps:"小程序",empty:"还没有小程序。请先上传第一个构建。",open:"管理",enabled:"已启用",disabled:"已停用",everyone:"所有人",members:"已登录用户",partner:"商家",internal:"内部（管理员）",stable:"稳定版",rollout:"灰度中",none:"未发布",info:"展示信息",name:"名称",desc:"描述",icon:"图标 (Ionicons)",tint:"颜色",chrome:"玻璃按钮",chromeLight:"浅色（深色顶部）",chromeDark:"深色（浅色顶部）",audience:"可见用户",sort:"排序",save:"保存",saved:"已保存",kill:"停用小程序（紧急开关）",revive:"重新启用小程序",confirmKill:"停用该小程序？它将从赵喜 App 消失，所有已发布版本都无法下载。",releases:"版本",draft:"草稿",published:"已发布",rolled_back:"已回滚",publish:"发布",percent:"用户比例 %",setRollout:"设置 %",rollback:"回滚",confirmRollback:"回滚该版本？用户将回到上一个已发布版本。",reason:"回滚原因（写入审计日志）",manifest:"查看 manifest",hide:"收起 manifest",size:"大小",key:"签名密钥",created:"创建于",publishedAt:"发布于",noReleases:"该平台还没有构建。",close:"关闭",live:"用户获得"},
  "zh-TW":{title:"小程式",subtitle:"趙喜 App 的小程式儲存與發佈：上傳已簽名的建置，按使用者比例發佈，回滾。",refresh:"重新整理",upload:"上傳建置",uploadHint:"選擇 zhaoxi-miniapp build 產生的 dist/ 資料夾（或其 .zip）。伺服器儲存前會重新驗證雜湊與 Ed25519 簽名；新版本為草稿。",pickFolder:"選擇 dist 資料夾",pickZip:"選擇 .zip 檔",notes:"發佈說明（選填）",send:"驗證並儲存",uploading:"驗證中…",selected:"已選擇",files:"個檔案",tooBig:"套件超過 4 MB，無法透過網頁上傳。",uploaded:"已儲存",duplicate:"已存在，略過",newApp:"已建立新小程式，請設定名稱、圖示與可見使用者。",apps:"小程式",empty:"尚無小程式。請先上傳第一個建置。",open:"管理",enabled:"已啟用",disabled:"已停用",everyone:"所有人",members:"已登入使用者",partner:"商家",internal:"內部（管理員）",stable:"穩定版",rollout:"灰度中",none:"未發佈",info:"顯示資訊",name:"名稱",desc:"描述",icon:"圖示 (Ionicons)",tint:"顏色",chrome:"玻璃按鈕",chromeLight:"淺色（深色頂部）",chromeDark:"深色（淺色頂部）",audience:"可見使用者",sort:"排序",save:"儲存",saved:"已儲存",kill:"停用小程式（緊急開關）",revive:"重新啟用小程式",confirmKill:"停用此小程式？它將從趙喜 App 消失，所有已發佈版本都無法下載。",releases:"版本",draft:"草稿",published:"已發佈",rolled_back:"已回滾",publish:"發佈",percent:"使用者比例 %",setRollout:"設定 %",rollback:"回滾",confirmRollback:"回滾此版本？使用者將回到上一個已發佈版本。",reason:"回滾原因（寫入稽核紀錄）",manifest:"檢視 manifest",hide:"收起 manifest",size:"大小",key:"簽名金鑰",created:"建立於",publishedAt:"發佈於",noReleases:"此平台尚無建置。",close:"關閉",live:"使用者取得"},
@@ -47,33 +47,46 @@ async function api<T>(url:string,init?:RequestInit):Promise<T>{
  return j.data as T;
 }
 
+const LIST = {
+  "vi-VN": { search: "Tìm mini app", filter: "Lọc", all: "Tất cả", status: "Trạng thái", audience: "Ai thấy", versions: "Phiên bản" },
+  "en-US": { search: "Search mini apps", filter: "Filter", all: "All", status: "Status", audience: "Who sees it", versions: "Versions" },
+  "zh-CN": { search: "搜索小程序", filter: "筛选", all: "全部", status: "状态", audience: "可见范围", versions: "版本" },
+  "zh-TW": { search: "搜尋小程式", filter: "篩選", all: "全部", status: "狀態", audience: "可見範圍", versions: "版本" },
+} as const;
+type Show = "all" | "enabled" | "disabled";
+
 export default function MiniAppRegistryPanel(){
- const{locale}=useZhaoXiLocale();const loc=(LOCALES.includes(locale as Locale)?locale:"en-US") as Locale;const t=copy[loc];
+ const{locale}=useZhaoXiLocale();const loc=(LOCALES.includes(locale as Locale)?locale:"en-US") as Locale;const t=copy[loc];const l=LIST[loc];
  const[apps,setApps]=useState<MiniApp[]|null>(()=>getCached<MiniApp[]>("admin_miniapps"));
- const[error,setError]=useState("");const[selected,setSelected]=useState("");
+ const[error,setError]=useState("");const[selected,setSelected]=useState("");const[uploadOpen,setUploadOpen]=useState(false);
+ const[query,setQuery]=useState("");const[show,setShow]=useState<Show>("all");const[loading,setLoading]=useState(false);
  const apply=(data:MiniApp[])=>{setApps(data);setCached("admin_miniapps",data);setError("")};
  const fail=(e:unknown)=>setError(e instanceof Error?e.message:"LOAD_FAILED");
- async function load(){try{apply(await api<MiniApp[]>("/api/admin-miniapps"))}catch(e){fail(e)}}
+ async function load(){setLoading(true);try{apply(await api<MiniApp[]>("/api/admin-miniapps"))}catch(e){fail(e)}finally{setLoading(false)}}
  useEffect(()=>{let live=true;api<MiniApp[]>("/api/admin-miniapps").then(d=>{if(live)apply(d)},e=>{if(live)fail(e)});return()=>{live=false}},[]);
  const app=apps?.find(x=>x.id===selected)||null;
- return <section style={{display:"grid",gap:14}}>
-  <PanelHead icon="gift" title={t.title} sub={t.subtitle} actions={<button type="button" onClick={()=>void load()} className="zx-admin-action zx-admin-action--quiet">↻ {t.refresh}</button>}/>
-  <UploadCard t={t} onUploaded={async(result)=>{await load();if(result.createdApp)setSelected(result.miniappId)}}/>
-  <section style={card}>
-   <SectionTitle icon="push">{t.apps}</SectionTitle>
-   {error&&<p style={{color:"#b42318",fontSize:12}}>{error}</p>}
-   <div style={{display:"grid",gap:8,marginTop:10}}>{apps&&!apps.length?<small style={{color:"#64748b"}}>{t.empty}</small>:(apps||[]).map(x=><article key={x.id} style={row}>
-    <i style={{...appIcon,background:x.tint}}>{nameOf(x,loc).slice(0,1)}</i>
-    <div style={{minWidth:0}}>
-     <div style={{display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}><b style={{fontSize:13}}>{nameOf(x,loc)}</b><Badge text={x.enabled?t.enabled:t.disabled} tone={x.enabled?"good":"bad"}/><Badge text={audienceLabel(t,x.audience)} tone="info"/></div>
-     <small style={{display:"block",color:"#64748b",marginTop:4,fontFamily:"ui-monospace,monospace"}}>{x.id}</small>
-     <div style={{display:"flex",gap:10,flexWrap:"wrap",marginTop:5}}>{PLATFORMS.map(p=><small key={p} style={{fontSize:12}}><b>{p==="ios"?"iOS":"Android"}</b> {x.live[p].stable?`${t.stable} ${x.live[p].stable}`:t.none}{x.live[p].rollout?` · ${t.rollout} ${x.live[p].rollout!.version} (${x.live[p].rollout!.percent}%)`:""}</small>)}</div>
-    </div>
-    <button onClick={()=>setSelected(x.id)} style={openBtn}>{t.open}</button>
-   </article>)}</div>
-  </section>
+ const rows=(apps||[]).filter(x=>(show==="all"||(show==="enabled")===x.enabled)&&matchesQuery(query,nameOf(x,loc),x.id));
+ const liveText=(x:MiniApp,p:Platform)=>x.live[p].stable?`${t.stable} ${x.live[p].stable}${x.live[p].rollout?` · ${t.rollout} ${x.live[p].rollout!.percent}%`:""}`:t.none;
+ const columns:Column<MiniApp>[]=[
+  {key:"name",header:t.apps,label:t.apps,primary:true,sortValue:x=>nameOf(x,loc),render:x=><span style={{display:"inline-flex",alignItems:"center",gap:10}}><i style={{...appIcon,background:x.tint}}>{nameOf(x,loc).slice(0,1)}</i><CellTitle title={nameOf(x,loc)} sub={x.subtitle[loc]||undefined}/></span>},
+  {key:"status",header:l.status,label:l.status,sortValue:x=>x.enabled?1:0,render:x=><KitBadge tone={x.enabled?"green":"red"}>{x.enabled?t.enabled:t.disabled}</KitBadge>},
+  {key:"audience",header:l.audience,label:l.audience,hideOnPhone:true,sortValue:x=>audienceLabel(t,x.audience),render:x=>audienceLabel(t,x.audience)},
+  {key:"ios",header:"iOS",label:"iOS",render:x=>liveText(x,"ios")},
+  {key:"android",header:"Android",label:"Android",render:x=>liveText(x,"android")},
+  {key:"sort",header:l.versions,label:l.versions,align:"end",sortValue:x=>x.sortOrder,render:x=>x.releases.length},
+ ];
+ return <Page>
+  <PageHeader icon="gift" title={t.title} purpose={t.subtitle} aside={<RefreshButton onClick={()=>void load()} busy={loading}/>} primary={<Button tone="primary" onClick={()=>setUploadOpen(true)}>{t.upload}</Button>}/>
+  {error&&apps&&<Notice tone="red">{error}</Notice>}
+  <FilterBar query={query} onQuery={setQuery} placeholder={l.search} count={rows.length} total={apps?.length} onClear={query||show!=="all"?()=>{setQuery("");setShow("all")}:undefined}>
+   <FilterSelect label={l.filter} value={show} onChange={setShow} options={[{value:"all",label:l.all},{value:"enabled",label:t.enabled},{value:"disabled",label:t.disabled}]}/>
+  </FilterBar>
+  <DataTable rows={rows} columns={columns} rowKey={x=>x.id} onRowClick={x=>setSelected(x.id)} selectedKey={selected||null} initialSort={{key:"sort",dir:"asc"}} loading={apps===null&&!error} error={apps===null&&Boolean(error)} onRetry={()=>void load()} emptyMessage={t.empty} emptyIcon="gift" filtered={Boolean(query)||show!=="all"} rowTone={x=>x.enabled?undefined:"muted"}/>
+  <Drawer open={uploadOpen} onClose={()=>setUploadOpen(false)} title={t.upload} subtitle={t.uploadHint}>
+   <UploadCard t={t} onUploaded={async(result)=>{await load();if(result.createdApp){setUploadOpen(false);setSelected(result.miniappId)}}}/>
+  </Drawer>
   {app&&<AppModal key={app.id} app={app} t={t} loc={loc} onClose={()=>setSelected("")} reload={load}/>}
- </section>
+ </Page>
 }
 
 function UploadCard({t,onUploaded}:{t:Copy;onUploaded:(r:UploadResult)=>Promise<void>}){
@@ -103,9 +116,7 @@ function UploadCard({t,onUploaded}:{t:Copy;onUploaded:(r:UploadResult)=>Promise<
   }catch(e){setMessage({ok:false,text:e instanceof Error?e.message:"UPLOAD_FAILED"})}finally{setBusy(false)}
  }
  const ready=(zip||files.length)&&!busy;
- return <section style={card}>
-  <SectionTitle icon="orders">{t.upload}</SectionTitle>
-  <p style={{margin:"5px 0 10px",color:"#64748b",fontSize:12}}>{t.uploadHint}</p>
+ return <section style={{display:"grid",gap:10}}>
   <div style={{display:"flex",gap:7,flexWrap:"wrap"}}>
    <button type="button" onClick={()=>folderRef.current?.click()} className={`zx-admin-tag${files.length>0?" is-on":""}`}><IconArt icon="clipboard" size={18}/>{t.pickFolder}</button>
    <button type="button" onClick={()=>zipRef.current?.click()} className={`zx-admin-tag${zip?" is-on":""}`}><IconArt icon="orders" size={18}/>{t.pickZip}</button>
@@ -134,12 +145,8 @@ function AppModal({app,t,loc,onClose,reload}:{app:MiniApp;t:Copy;loc:Locale;onCl
  }
  async function toggle(){if(app.enabled&&!window.confirm(t.confirmKill))return;await run("toggle",()=>patchApp({enabled:!app.enabled}))}
  const live=app.live[platform];
- return <div style={overlay} onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}><section style={modal}>
-  <header style={{display:"flex",justifyContent:"space-between",gap:10,alignItems:"center"}}>
-   <div style={{display:"flex",gap:10,alignItems:"center",minWidth:0}}><i style={{...appIcon,background:draft.tint}}>{(draft.title[loc]||app.id).slice(0,1)}</i><div style={{minWidth:0}}><h2 style={{margin:"0 0 3px"}}>{nameOf(app,loc)}</h2><small style={{fontFamily:"ui-monospace,monospace",color:"#64748b"}}>{app.id}</small></div></div>
-   <button onClick={onClose} style={close} aria-label={t.close}>×</button>
-  </header>
-  {error&&<p style={{margin:0,color:"#b42318",fontSize:12,wordBreak:"break-word"}}>{error}</p>}
+ return <Drawer open wide onClose={onClose} title={nameOf(app,loc)} subtitle={app.id} badge={<KitBadge tone={app.enabled?"green":"red"}>{app.enabled?t.enabled:t.disabled}</KitBadge>}>
+  {error&&<Notice tone="red">{error}</Notice>}
 
   <section style={card}>
    <SectionTitle icon="pencil">{t.info}</SectionTitle>
@@ -167,7 +174,7 @@ function AppModal({app,t,loc,onClose,reload}:{app:MiniApp;t:Copy;loc:Locale;onCl
    <small style={{display:"block",marginTop:7,fontSize:12,color:"#334155"}}>{t.live}: {live.stable?`${t.stable} ${live.stable}`:t.none}{live.rollout?` · ${t.rollout} ${live.rollout.version} → ${live.rollout.percent}%`:""}</small>
    <div style={{display:"grid",gap:8,marginTop:10}}>{!releases.length?<small style={{color:"#64748b"}}>{t.noReleases}</small>:releases.map(r=><ReleaseRow key={r.id} r={r} t={t} busy={busy} run={run} act={releaseAction}/>)}</div>
   </section>
- </section></div>
+ </Drawer>
 }
 
 function ReleaseRow({r,t,busy,run,act}:{r:Release;t:Copy;busy:string;run:(key:string,fn:()=>Promise<unknown>)=>Promise<boolean>;act:(id:string,body:Record<string,unknown>)=>Promise<unknown>}){
@@ -199,10 +206,6 @@ const row={padding:11,borderRadius:14,background:"#fff",boxShadow:"0 8px 24px rg
 const appIcon={width:38,height:38,borderRadius:12,display:"grid",placeItems:"center",color:"#fff",fontStyle:"normal",fontWeight:900,fontSize:15,flex:"0 0 auto"} as const;
 const label={display:"grid",gap:5,fontSize:12,color:"#64748b"} as const;
 const input={width:"100%",boxSizing:"border-box",border:"1px solid #dbe5df",borderRadius:10,padding:"9px 10px",background:"#fff",font:"inherit"} as const;
-const overlay={position:"fixed",inset:0,zIndex:100,background:"rgba(15,23,42,.48)",display:"grid",placeItems:"center",padding:12} as const;
-const modal={width:"min(100%,820px)",maxHeight:"92vh",overflowY:"auto",background:"#f8faf9",borderRadius:20,padding:14,display:"grid",gap:10} as const;
-const close={border:0,borderRadius:999,width:32,height:32,background:"#eef2f0",fontSize:18,cursor:"pointer"} as const;
-const openBtn={border:0,borderRadius:10,padding:"8px 10px",background:"#ecfdf5",color:"#067647",fontWeight:850,cursor:"pointer"} as const;
 const good={border:0,borderRadius:11,padding:"9px 12px",background:"#07c160",color:"#fff",fontWeight:850,cursor:"pointer"} as const;
 const soft={border:0,borderRadius:11,padding:"9px 12px",background:"#eef2f0",color:"#111827",fontWeight:800,cursor:"pointer"} as const;
 const danger={border:0,borderRadius:11,padding:"9px 12px",background:"#fff1f2",color:"#b42318",fontWeight:850,cursor:"pointer"} as const;

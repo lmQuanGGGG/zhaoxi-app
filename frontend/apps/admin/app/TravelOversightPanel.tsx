@@ -1,9 +1,351 @@
 "use client";
-import{useEffect,useMemo,useState}from"react";import{useZhaoXiLocale}from"@zhaoxi/i18n";import TravelPlatformFeePanel from"./TravelPlatformFeePanel";import{Mark,PanelHead,SectionTitle,Segmented,Stat,StatGrid}from"./_components/panel-kit";
-const C={"zh-CN":{title:"旅游平台监管与商业分析",sub:"审核体验与套餐，查看预约漏斗、预计交易额和合作伙伴表现。",days7:"7天",days30:"30天",days90:"90天",experiences:"体验",published:"已发布",verified:"已认证",hidden:"已隐藏",packages:"套餐",bookings:"预约",conversion:"确认率",completion:"完成率",quoted:"预计金额",confirmed:"已确认金额",completed:"已完成金额",partners:"旅行合作伙伴",quality:"质量",search:"搜索体验或合作伙伴",review:"审核",verify:"认证",unverify:"取消认证",hide:"隐藏",restore:"恢复",requested:"待确认",confirmedS:"已确认",completedS:"已完成",cancelled:"已取消",rejected:"已拒绝",pkg:"套餐",pkgHide:"隐藏套餐",pkgRestore:"恢复套餐",pkgVerify:"认证套餐",empty:"暂无数据"},"zh-TW":{title:"旅遊平台監管與商業分析",sub:"審核體驗與套餐，查看預約漏斗、預估交易額和合作夥伴表現。",days7:"7天",days30:"30天",days90:"90天",experiences:"體驗",published:"已發布",verified:"已認證",hidden:"已隱藏",packages:"套餐",bookings:"預約",conversion:"確認率",completion:"完成率",quoted:"預估金額",confirmed:"已確認金額",completed:"已完成金額",partners:"旅遊合作夥伴",quality:"品質",search:"搜尋體驗或合作夥伴",review:"審核",verify:"認證",unverify:"取消認證",hide:"隱藏",restore:"恢復",requested:"待確認",confirmedS:"已確認",completedS:"已完成",cancelled:"已取消",rejected:"已拒絕",pkg:"套餐",pkgHide:"隱藏套餐",pkgRestore:"恢復套餐",pkgVerify:"認證套餐",empty:"暫無資料"},"vi-VN":{title:"Giám sát du lịch & phân tích thương mại",sub:"Kiểm duyệt trải nghiệm/gói giá, theo dõi phễu booking, giá trị dự kiến và hiệu suất đối tác.",days7:"7 ngày",days30:"30 ngày",days90:"90 ngày",experiences:"Trải nghiệm",published:"Đang hiển thị",verified:"Đã xác thực",hidden:"Đã ẩn",packages:"Gói giá",bookings:"Booking",conversion:"Tỷ lệ xác nhận",completion:"Tỷ lệ hoàn tất",quoted:"Giá trị dự kiến",confirmed:"Giá trị đã xác nhận",completed:"Giá trị hoàn tất",partners:"Đối tác du lịch",quality:"Chất lượng",search:"Tìm trải nghiệm hoặc đối tác",review:"Đã kiểm tra",verify:"Xác thực",unverify:"Bỏ xác thực",hide:"Ẩn",restore:"Khôi phục",requested:"Chờ xác nhận",confirmedS:"Đã xác nhận",completedS:"Đã hoàn tất",cancelled:"Đã hủy",rejected:"Từ chối",pkg:"Gói",pkgHide:"Ẩn gói",pkgRestore:"Khôi phục gói",pkgVerify:"Xác thực gói",empty:"Chưa có dữ liệu"},"en-US":{title:"Travel oversight & commercial analytics",sub:"Moderate experiences/packages and monitor booking funnel, quoted value and Partner performance.",days7:"7 days",days30:"30 days",days90:"90 days",experiences:"Experiences",published:"Published",verified:"Verified",hidden:"Hidden",packages:"Packages",bookings:"Bookings",conversion:"Confirmation rate",completion:"Completion rate",quoted:"Quoted value",confirmed:"Confirmed value",completed:"Completed value",partners:"Travel Partners",quality:"Quality",search:"Search experience or Partner",review:"Mark reviewed",verify:"Verify",unverify:"Unverify",hide:"Hide",restore:"Restore",requested:"Requested",confirmedS:"Confirmed",completedS:"Completed",cancelled:"Cancelled",rejected:"Rejected",pkg:"Package",pkgHide:"Hide package",pkgRestore:"Restore package",pkgVerify:"Verify package",empty:"No data"}} as const;
-const money=(v:unknown)=>`${Number(v||0).toLocaleString("vi-VN")} VND`;
-export default function TravelOversightPanel(){const{locale}=useZhaoXiLocale(),t=C[locale];const[days,setDays]=useState<7|30|90>(30),[data,setData]=useState<any>(null),[q,setQ]=useState(""),[busy,setBusy]=useState("");async function load(){const r=await fetch(`/api/admin-travel?days=${days}&locale=${locale}`,{cache:"no-store"}),j=await r.json();if(j?.ok)setData(j.data)}useEffect(()=>{void load()},[days,locale]);
-const rows=useMemo(()=>{const z=q.trim().toLowerCase();return(data?.experiences||[]).filter((x:any)=>!z||`${x.name||""} ${x.code} ${x.organizationName||""}`.toLowerCase().includes(z))},[data,q]);
-async function act(id:string,action:string){setBusy(id+action);try{const r=await fetch(`/api/admin-travel/experiences/${id}`,{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({action})});if(r.ok)await load()}finally{setBusy("")}}async function pkgAct(id:string,pid:string,action:string){setBusy(pid+action);try{const r=await fetch(`/api/admin-travel/experiences/${id}/packages/${pid}`,{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({action})});if(r.ok)await load()}finally{setBusy("")}}
-const s=data?.summary;return <section style={{display:"grid",gap:13}}><TravelPlatformFeePanel/><PanelHead icon={{service:"travel"}} title={t.title} sub={t.sub} actions={<Segmented label={t.title} value={String(days) as "7"|"30"|"90"} onChange={v=>setDays(Number(v) as 7|30|90)} options={[{value:"7",label:t.days7},{value:"30",label:t.days30},{value:"90",label:t.days90}]}/>}/>{s&&<StatGrid min={150}><Stat icon={{service:"travel"}} label={t.experiences} value={s.experiences}/><Stat icon="play" label={t.published} value={s.published}/><Stat icon="check" label={t.verified} value={s.verified}/><Stat icon="cancel" label={t.hidden} value={s.hidden}/><Stat icon="gift" label={t.packages} value={s.packages}/><Stat icon="calendar" label={t.bookings} value={s.bookings}/><Stat icon="chart" label={t.conversion} value={`${s.bookingConversionRate}%`}/><Stat icon="medal" label={t.completion} value={`${s.completionRate}%`}/><Stat icon="receipt" label={t.quoted} value={money(s.quotedValue)}/><Stat icon="card" label={t.confirmed} value={money(s.confirmedValue)}/><Stat icon="wallet" label={t.completed} value={money(s.completedValue)}/></StatGrid>}<section style={card}><SectionTitle icon="people">{t.partners}</SectionTitle><div style={{display:"grid",gap:6,marginTop:7}}>{(data?.partners||[]).map((x:any)=><div key={x.organizationId} style={{padding:8,border:"1px solid #edf1ef",borderRadius:10,fontSize:12}}><b>{x.organizationName||x.organizationCode}</b><small style={{display:"block",color:"#64748b"}}>{x.experiences} {t.experiences} · {x.bookings} {t.bookings} · {t.conversion}: {x.conversionRate}% · {t.quality}: {x.averageQuality}</small><small>{t.quoted}: {money(x.quotedValue)} · {t.confirmed}: {money(x.confirmedValue)}</small></div>)}</div></section><input value={q} onChange={e=>setQ(e.target.value)} placeholder={t.search} style={input}/><div style={{display:"grid",gap:8}}>{!rows.length?<small>{t.empty}</small>:rows.map((x:any)=><article key={x.id} style={card}><div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}><div><b>{x.name||x.code}</b><small style={{display:"block",color:"#64748b"}}>{x.organizationName} · {t.quality}: {x.qualityScore} · {x.bookingCount} {t.bookings}</small></div><div style={{display:"flex",gap:4}}>{x.adminVerified&&<span style={{...tag("#ecfdf5","#067647"),display:"inline-flex",alignItems:"center"}}><Mark kind="check" size={12}/>{t.verified}</span>}{x.adminHidden&&<span style={tag("#fff1f2","#b42318")}>{t.hidden}</span>}</div></div><div style={{marginTop:7}}><StatGrid min={130}><Stat icon="hourglass" label={t.requested} value={x.funnel.requested}/><Stat icon="check" label={t.confirmedS} value={x.funnel.confirmed}/><Stat icon="medal" label={t.completedS} value={x.funnel.completed}/><Stat icon="cancel" label={t.cancelled} value={x.funnel.cancelled}/><Stat icon="attention" label={t.rejected} value={x.funnel.rejected}/><Stat icon="receipt" label={t.quoted} value={money(x.quotedValue)}/></StatGrid></div><div style={{display:"flex",gap:5,flexWrap:"wrap",marginTop:7}}><button disabled={!!busy} onClick={()=>void act(x.id,"review")} style={neutral}>{t.review}</button>{!x.adminVerified&&!x.adminHidden&&<button disabled={!!busy||x.qualityScore<80} onClick={()=>void act(x.id,"verify")} style={good}>{t.verify}</button>}{x.adminVerified&&<button disabled={!!busy} onClick={()=>void act(x.id,"unverify")} style={neutral}>{t.unverify}</button>}{!x.adminHidden?<button disabled={!!busy} onClick={()=>void act(x.id,"hide")} style={danger}>{t.hide}</button>:<button disabled={!!busy} onClick={()=>void act(x.id,"restore")} style={good}>{t.restore}</button>}</div>{x.packages?.length>0&&<details style={{marginTop:8}}><summary style={{fontSize:12,fontWeight:850}}>{t.packages} · {x.packages.length}</summary><div style={{display:"grid",gap:5,marginTop:6}}>{x.packages.map((p:any)=><div key={p.id} style={{padding:7,background:"#f8faf9",borderRadius:9,fontSize:12}}><b>{p.name}</b> · {p.pricingMode==="group"?money(p.groupPrice):`${money(p.adultPrice)} / ${money(p.childPrice)}`}<div style={{display:"flex",gap:4,marginTop:4}}>{p.adminVerified&&<span style={{...tag("#ecfdf5","#067647"),display:"inline-flex",alignItems:"center"}}><Mark kind="check" size={12}/>{t.verified}</span>}{p.adminHidden&&<span style={tag("#fff1f2","#b42318")}>{t.hidden}</span>}<button disabled={!!busy||p.adminHidden} onClick={()=>void pkgAct(x.id,p.id,"verify")} style={good}>{t.pkgVerify}</button>{!p.adminHidden?<button disabled={!!busy} onClick={()=>void pkgAct(x.id,p.id,"hide")} style={danger}>{t.pkgHide}</button>:<button disabled={!!busy} onClick={()=>void pkgAct(x.id,p.id,"restore")} style={good}>{t.pkgRestore}</button>}</div></div>)}</div></details>}</article>)}</div></section>}
-const card={padding:11,border:"1px solid #e3eae6",borderRadius:14,background:"#fff"} as const,input={width:"100%",boxSizing:"border-box",border:"1px solid #dbe5df",borderRadius:10,padding:"9px 10px"} as const,good={border:0,borderRadius:8,padding:"6px 8px",background:"#07c160",color:"#fff",fontWeight:850,fontSize:12} as const,neutral={border:"1px solid #dbe5df",borderRadius:8,padding:"6px 8px",background:"#fff",fontWeight:850,fontSize:12} as const,danger={border:0,borderRadius:8,padding:"6px 8px",background:"#fff1f2",color:"#b42318",fontWeight:850,fontSize:12} as const;const tag=(bg:string,color:string)=>({padding:"3px 6px",borderRadius:7,background:bg,color,fontSize:12,fontWeight:850});
+import { useCallback, useMemo, useState } from "react";
+import { useZhaoXiLocale, type ZhaoXiLocale } from "@zhaoxi/i18n";
+import { useClientSWR } from "./_lib/client-cache";
+import { formatMoney, formatNumber } from "./_lib/admin-copy";
+import TravelPlatformFeePanel, { useTravelFees } from "./TravelPlatformFeePanel";
+import {
+  Badge,
+  Button,
+  CellTitle,
+  DataTable,
+  DetailList,
+  Drawer,
+  DrawerSection,
+  FilterBar,
+  FilterSelect,
+  InlineStatus,
+  KpiRow,
+  Page,
+  PageHeader,
+  PeriodSwitch,
+  RefreshButton,
+  Segmented,
+  matchesQuery,
+  type BadgeTone,
+  type Column,
+  type Period,
+} from "./_components/panel-kit";
+
+/*
+ * The "Du lịch" screen: experience moderation and partner performance as two tabs, with the platform
+ * fee (formerly a block stacked above everything) moved into a side panel opened from the header.
+ */
+
+type Pkg = { id: string; name: string; pricingMode: string; groupPrice: number; adultPrice: number; childPrice: number; adminVerified?: boolean; adminHidden?: boolean };
+type Stage = "requested" | "confirmed" | "completed" | "cancelled" | "rejected";
+type Experience = {
+  id: string;
+  code: string;
+  name: string | null;
+  organizationName: string | null;
+  isEnabled: boolean;
+  qualityScore: number;
+  qualityIssues: string[];
+  moderationStatus: string;
+  adminVerified: boolean;
+  adminHidden: boolean;
+  packages: Pkg[];
+  bookingCount: number;
+  funnel: Record<Stage, number>;
+  quotedValue: number;
+  completedValue: number;
+};
+type Partner = { organizationId: string; organizationName: string; experiences: number; published: number; bookings: number; confirmedValue: number; conversionRate: number; averageQuality: number };
+type Data = { summary: { requested: number; bookings: number }; partners: Partner[]; experiences: Experience[] };
+type Tab = "experiences" | "partners";
+type Filter = "all" | "unreviewed" | "verified" | "hidden" | "low" | "booked";
+type ExpAction = "review" | "verify" | "unverify" | "hide" | "restore";
+
+const vi = {
+  title: "Du lịch",
+  purpose: "Duyệt trải nghiệm và gói giá, theo dõi booking và phí nền tảng của đối tác du lịch.",
+  fees: "Phí nền tảng",
+  tabExperiences: "Trải nghiệm",
+  tabPartners: "Đối tác",
+  needsReview: "Trải nghiệm chờ duyệt",
+  lowQuality: "Chất lượng thấp",
+  lowNote: "Dưới 80 điểm",
+  requested: "Booking chờ xác nhận",
+  feeDue: "Phí chưa thu",
+  search: "Tìm trải nghiệm hoặc đối tác",
+  searchPartners: "Tìm đối tác",
+  filter: "Lọc trải nghiệm",
+  all: "Mọi trải nghiệm",
+  unreviewed: "Chờ duyệt",
+  verified: "Đã xác minh",
+  hidden: "Đã ẩn",
+  booked: "Có booking trong kỳ",
+  experience: "Trải nghiệm",
+  partner: "Đối tác",
+  status: "Trạng thái",
+  quality: "Điểm chất lượng",
+  bookings: "Booking",
+  value: "Giá trị dự kiến",
+  published: "Đang hiển thị",
+  unpublished: "Chưa hiển thị",
+  empty: "Chưa có trải nghiệm nào.",
+  emptyPartners: "Chưa có đối tác du lịch.",
+  experiencesCol: "Trải nghiệm",
+  conversion: "Tỷ lệ xác nhận",
+  avgQuality: "Điểm TB",
+  confirmedValue: "Giá trị đã xác nhận",
+  fewBookings: "Chưa đủ booking để tính",
+  funnel: "Booking trong kỳ",
+  s_requested: "Chờ xác nhận",
+  s_confirmed: "Đã xác nhận",
+  s_completed: "Đã hoàn tất",
+  s_cancelled: "Đã hủy",
+  s_rejected: "Bị từ chối",
+  completedValue: "Giá trị hoàn tất",
+  issues: "Cần bổ sung",
+  noIssues: "Không có vấn đề.",
+  packages: "Gói giá",
+  noPackages: "Chưa có gói giá nào.",
+  pkg: "Gói",
+  price: "Giá",
+  perGroup: "{v} / nhóm",
+  perPerson: "{a} người lớn · {c} trẻ em",
+  review: "Đánh dấu đã kiểm tra",
+  verify: "Xác minh",
+  verifyHint: "Chỉ xác minh được trải nghiệm từ 80 điểm",
+  unverify: "Bỏ xác minh",
+  hide: "Ẩn khỏi khách",
+  restore: "Hiện lại",
+  confirmHide: "Ẩn trải nghiệm này khỏi khách hàng?",
+  done: "Đã cập nhật",
+  failed: "Không thực hiện được, thử lại sau.",
+  issue: {
+    missing_name: "Thiếu tên", missing_description: "Thiếu mô tả", missing_cover_image: "Thiếu ảnh đại diện", insufficient_gallery: "Dưới 3 ảnh",
+    missing_destination: "Thiếu điểm đến", missing_experience_type: "Thiếu loại trải nghiệm", missing_duration: "Thiếu thời lượng", missing_departure_point: "Thiếu điểm khởi hành",
+    missing_start_time: "Thiếu giờ khởi hành", missing_package: "Chưa có gói giá", invalid_package_capacity: "Số khách của gói không hợp lệ", invalid_package_price: "Giá gói không hợp lệ",
+  } as Record<string, string>,
+  issueOther: "Cần xem lại",
+};
+type Copy = typeof vi;
+const zhCN: Copy = {
+  title: "旅游", purpose: "审核体验和套餐，查看旅游合作伙伴的预约与平台费。", fees: "平台费", tabExperiences: "体验", tabPartners: "合作伙伴",
+  needsReview: "待审核体验", lowQuality: "质量偏低", lowNote: "低于 80 分", requested: "待确认预约", feeDue: "未收平台费",
+  search: "搜索体验或合作伙伴", searchPartners: "搜索合作伙伴", filter: "筛选体验", all: "全部体验", unreviewed: "待审核", verified: "已认证", hidden: "已隐藏", booked: "本期有预约",
+  experience: "体验", partner: "合作伙伴", status: "状态", quality: "质量分", bookings: "预约", value: "预计金额", published: "展示中", unpublished: "未展示", empty: "还没有体验。", emptyPartners: "还没有旅游合作伙伴。",
+  experiencesCol: "体验", conversion: "确认率", avgQuality: "平均分", confirmedValue: "已确认金额", fewBookings: "预约太少，暂不计算",
+  funnel: "本期预约", s_requested: "待确认", s_confirmed: "已确认", s_completed: "已完成", s_cancelled: "已取消", s_rejected: "已拒绝", completedValue: "已完成金额",
+  issues: "需补充", noIssues: "没有问题。", packages: "套餐", noPackages: "还没有套餐。", pkg: "套餐", price: "价格", perGroup: "{v} / 团", perPerson: "成人 {a} · 儿童 {c}",
+  review: "标记已审核", verify: "认证", verifyHint: "80 分以上才能认证", unverify: "取消认证", hide: "对客户隐藏", restore: "恢复展示", confirmHide: "确定对客户隐藏此体验？", done: "已更新", failed: "操作失败，请稍后重试。",
+  issue: { missing_name: "缺少名称", missing_description: "缺少说明", missing_cover_image: "缺少封面图片", insufficient_gallery: "图片少于3张", missing_destination: "缺少目的地", missing_experience_type: "缺少体验类型", missing_duration: "缺少时长", missing_departure_point: "缺少出发地点", missing_start_time: "缺少出发时间", missing_package: "还没有套餐", invalid_package_capacity: "套餐人数无效", invalid_package_price: "套餐价格无效" },
+  issueOther: "需复查",
+};
+const C: Record<ZhaoXiLocale, Copy> = {
+  "vi-VN": vi,
+  "zh-CN": zhCN,
+  "zh-TW": {
+    ...zhCN,
+    title: "旅遊", purpose: "審核體驗和套餐，查看旅遊合作夥伴的預約與平台費。", fees: "平台費", tabPartners: "合作夥伴", needsReview: "待審核體驗", lowQuality: "品質偏低", requested: "待確認預約", feeDue: "未收平台費",
+    search: "搜尋體驗或合作夥伴", searchPartners: "搜尋合作夥伴", filter: "篩選體驗", all: "全部體驗", verified: "已認證", hidden: "已隱藏", booked: "本期有預約",
+    partner: "合作夥伴", status: "狀態", quality: "品質分", value: "預估金額", empty: "還沒有體驗。", emptyPartners: "還沒有旅遊合作夥伴。", conversion: "確認率", confirmedValue: "已確認金額", fewBookings: "預約太少，暫不計算",
+    funnel: "本期預約", s_confirmed: "已確認", completedValue: "已完成金額", issues: "需補充", noIssues: "沒有問題。", noPackages: "還沒有套餐。", price: "價格", perGroup: "{v} / 團",
+    review: "標記已審核", verify: "認證", verifyHint: "80 分以上才能認證", unverify: "取消認證", hide: "對客戶隱藏", restore: "恢復展示", confirmHide: "確定對客戶隱藏此體驗？", failed: "操作失敗，請稍後重試。",
+    issue: { missing_name: "缺少名稱", missing_description: "缺少說明", missing_cover_image: "缺少封面圖片", insufficient_gallery: "圖片少於3張", missing_destination: "缺少目的地", missing_experience_type: "缺少體驗類型", missing_duration: "缺少時長", missing_departure_point: "缺少出發地點", missing_start_time: "缺少出發時間", missing_package: "還沒有套餐", invalid_package_capacity: "套餐人數無效", invalid_package_price: "套餐價格無效" },
+    issueOther: "需複查",
+  },
+  "en-US": {
+    title: "Travel", purpose: "Review experiences and packages, and follow travel partners' bookings and platform fees.", fees: "Platform fee", tabExperiences: "Experiences", tabPartners: "Partners",
+    needsReview: "Awaiting review", lowQuality: "Low quality", lowNote: "Below 80 points", requested: "Bookings to confirm", feeDue: "Fees not collected",
+    search: "Search experience or partner", searchPartners: "Search partner", filter: "Filter experiences", all: "All experiences", unreviewed: "Awaiting review", verified: "Verified", hidden: "Hidden", booked: "Booked this period",
+    experience: "Experience", partner: "Partner", status: "Status", quality: "Quality", bookings: "Bookings", value: "Expected value", published: "Live", unpublished: "Not live", empty: "No experiences yet.", emptyPartners: "No travel partners yet.",
+    experiencesCol: "Experiences", conversion: "Confirm rate", avgQuality: "Avg score", confirmedValue: "Confirmed value", fewBookings: "Too few bookings to rate",
+    funnel: "Bookings this period", s_requested: "To confirm", s_confirmed: "Confirmed", s_completed: "Completed", s_cancelled: "Cancelled", s_rejected: "Rejected", completedValue: "Completed value",
+    issues: "Missing", noIssues: "No issues.", packages: "Packages", noPackages: "No packages yet.", pkg: "Package", price: "Price", perGroup: "{v} / group", perPerson: "{a} adult · {c} child",
+    review: "Mark reviewed", verify: "Verify", verifyHint: "Only experiences with 80+ points can be verified", unverify: "Remove verification", hide: "Hide from customers", restore: "Show again", confirmHide: "Hide this experience from customers?", done: "Updated", failed: "That did not work, try again later.",
+    issue: { missing_name: "No name", missing_description: "No description", missing_cover_image: "No cover photo", insufficient_gallery: "Fewer than 3 photos", missing_destination: "No destination", missing_experience_type: "No experience type", missing_duration: "No duration", missing_departure_point: "No departure point", missing_start_time: "No start time", missing_package: "No package", invalid_package_capacity: "Package guest limits are wrong", invalid_package_price: "Package price is wrong" },
+    issueOther: "Needs a look",
+  },
+};
+
+const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ""));
+const scoreTone = (n: number): BadgeTone => (n >= 80 ? "green" : n >= 60 ? "amber" : "red");
+/** A confirm rate on fewer bookings than this says nothing; show a dash instead. */
+const MIN_BOOKINGS = 5;
+
+async function getJson<T>(url: string): Promise<T> {
+  const r = await fetch(url, { cache: "no-store" });
+  const j = await r.json().catch(() => null);
+  if (!r.ok || !j?.ok) throw new Error(j?.error?.code || `HTTP_${r.status}`);
+  return j.data as T;
+}
+
+export default function TravelOversightPanel() {
+  const { locale } = useZhaoXiLocale();
+  const t = C[locale] ?? vi;
+  const [days, setDays] = useState<Period>(30);
+  const [tab, setTab] = useState<Tab>("experiences");
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
+  const [selected, setSelected] = useState<string | null>(null);
+  const [feesOpen, setFeesOpen] = useState(false);
+  const fees = useTravelFees();
+
+  const data = useClientSWR<Data>(`admin-travel:${days}:${locale}`, useCallback(() => getJson<Data>(`/api/admin-travel?days=${days}&locale=${encodeURIComponent(locale)}`), [days, locale]), { ttlMs: 30000, keepPreviousData: true });
+  const exps = useMemo(() => data.data?.experiences ?? [], [data.data]);
+  const counts = useMemo(() => ({ unreviewed: exps.filter((x) => x.moderationStatus === "unreviewed").length, low: exps.filter((x) => x.qualityScore < 80).length }), [exps]);
+  const feeDue = (fees.rows ?? []).reduce((sum, x) => sum + (x.ledger.summary.platformFeeDue || 0), 0);
+  const switchTab = (next: Tab) => { setTab(next); setQuery(""); };
+  const show = (f: Filter) => { switchTab("experiences"); setFilter((cur) => (tab === "experiences" && cur === f ? "all" : f)); };
+
+  const rows = useMemo(
+    () => exps.filter((x) => {
+      if (filter === "unreviewed" && x.moderationStatus !== "unreviewed") return false;
+      if (filter === "verified" && !x.adminVerified) return false;
+      if (filter === "hidden" && !x.adminHidden) return false;
+      if (filter === "low" && x.qualityScore >= 80) return false;
+      if (filter === "booked" && x.bookingCount === 0) return false;
+      return matchesQuery(query, x.name, x.code, x.organizationName);
+    }),
+    [exps, filter, query],
+  );
+  const partnerRows = useMemo(() => (data.data?.partners ?? []).filter((p) => matchesQuery(query, p.organizationName)), [data.data, query]);
+
+  const status = (x: Experience) => (
+    <span style={{ display: "inline-flex", gap: 4, flexWrap: "wrap" }}>
+      {x.adminHidden ? <Badge tone="red">{t.hidden}</Badge> : x.isEnabled ? <Badge tone="green">{t.published}</Badge> : <Badge tone="grey">{t.unpublished}</Badge>}
+      {x.moderationStatus === "unreviewed" && <Badge tone="amber">{t.unreviewed}</Badge>}
+      {x.adminVerified && <Badge tone="blue">{t.verified}</Badge>}
+    </span>
+  );
+  const columns: Column<Experience>[] = [
+    { key: "name", header: t.experience, label: t.experience, primary: true, sortValue: (x) => x.name || "", render: (x) => <CellTitle title={x.name || t.experience} sub={x.organizationName || undefined} /> },
+    { key: "status", header: t.status, label: t.status, render: status },
+    { key: "score", header: t.quality, label: t.quality, align: "end", sortValue: (x) => x.qualityScore, render: (x) => <Badge tone={scoreTone(x.qualityScore)}>{x.qualityScore}</Badge> },
+    { key: "bookings", header: t.bookings, label: t.bookings, align: "end", sortValue: (x) => x.bookingCount, render: (x) => formatNumber(x.bookingCount, locale) },
+    { key: "value", header: t.value, label: t.value, align: "end", hideOnPhone: true, sortValue: (x) => x.quotedValue, render: (x) => (x.quotedValue ? formatMoney(x.quotedValue, locale) : <span className="zx-muted">—</span>) },
+  ];
+  const partnerColumns: Column<Partner>[] = [
+    { key: "name", header: t.partner, label: t.partner, primary: true, sortValue: (p) => p.organizationName, render: (p) => <b>{p.organizationName || "—"}</b> },
+    { key: "exp", header: t.experiencesCol, label: t.experiencesCol, align: "end", sortValue: (p) => p.experiences, render: (p) => `${p.published}/${p.experiences}` },
+    { key: "bookings", header: t.bookings, label: t.bookings, align: "end", sortValue: (p) => p.bookings, render: (p) => formatNumber(p.bookings, locale) },
+    { key: "conv", header: t.conversion, label: t.conversion, align: "end", hideOnPhone: true, sortValue: (p) => (p.bookings < MIN_BOOKINGS ? null : p.conversionRate), render: (p) => (p.bookings < MIN_BOOKINGS ? <span className="zx-muted" title={t.fewBookings}>—</span> : `${p.conversionRate}%`) },
+    { key: "quality", header: t.avgQuality, label: t.avgQuality, align: "end", sortValue: (p) => p.averageQuality, render: (p) => <Badge tone={scoreTone(p.averageQuality)}>{p.averageQuality}</Badge> },
+    { key: "value", header: t.confirmedValue, label: t.confirmedValue, align: "end", sortValue: (p) => p.confirmedValue, render: (p) => (p.confirmedValue ? formatMoney(p.confirmedValue, locale) : <span className="zx-muted">—</span>) },
+  ];
+
+  const tabs = <Segmented variant="underline" label={t.title} value={tab} onChange={switchTab} options={[{ value: "experiences", label: t.tabExperiences, count: counts.unreviewed || undefined }, { value: "partners", label: t.tabPartners }]} />;
+  const current = exps.find((x) => x.id === selected) ?? null;
+
+  return (
+    <Page>
+      <PageHeader
+        icon={{ service: "travel" }}
+        title={t.title}
+        purpose={t.purpose}
+        aside={<><PeriodSwitch value={days} onChange={setDays} /><RefreshButton onClick={() => { void data.revalidate(); void fees.reload(); }} busy={data.loading} /><Button onClick={() => setFeesOpen(true)}>{t.fees}</Button></>}
+      />
+      <KpiRow
+        items={[
+          { icon: "hourglass", label: t.needsReview, value: counts.unreviewed, alert: counts.unreviewed > 0, onClick: () => show("unreviewed"), active: tab === "experiences" && filter === "unreviewed" },
+          { icon: "attention", label: t.lowQuality, value: counts.low, note: t.lowNote, onClick: () => show("low"), active: tab === "experiences" && filter === "low" },
+          { icon: "calendar", label: t.requested, value: data.data?.summary.requested ?? 0, onClick: () => show("booked"), active: tab === "experiences" && filter === "booked" },
+          { icon: "wallet", label: t.feeDue, value: formatMoney(feeDue, locale), onClick: () => setFeesOpen(true) },
+        ]}
+      />
+      {tab === "experiences" ? (
+        <>
+          <FilterBar tabs={tabs} query={query} onQuery={setQuery} placeholder={t.search} count={rows.length} total={exps.length} onClear={query || filter !== "all" ? () => { setQuery(""); setFilter("all"); } : undefined}>
+            <FilterSelect label={t.filter} value={filter} onChange={setFilter} options={[{ value: "all", label: t.all }, { value: "unreviewed", label: t.unreviewed }, { value: "verified", label: t.verified }, { value: "hidden", label: t.hidden }, { value: "low", label: t.lowQuality }, { value: "booked", label: t.booked }]} />
+          </FilterBar>
+          <DataTable rows={rows} columns={columns} rowKey={(x) => x.id} onRowClick={(x) => setSelected(x.id)} selectedKey={selected} initialSort={{ key: "bookings", dir: "desc" }} loading={data.loading} error={Boolean(data.error)} onRetry={() => void data.revalidate()} emptyMessage={t.empty} emptyIcon="compass" filtered={Boolean(query) || filter !== "all"} />
+        </>
+      ) : (
+        <>
+          <FilterBar tabs={tabs} query={query} onQuery={setQuery} placeholder={t.searchPartners} count={partnerRows.length} onClear={query ? () => setQuery("") : undefined} />
+          <DataTable rows={partnerRows} columns={partnerColumns} rowKey={(p) => p.organizationId} initialSort={{ key: "bookings", dir: "desc" }} loading={data.loading} error={Boolean(data.error)} onRetry={() => void data.revalidate()} emptyMessage={t.emptyPartners} emptyIcon="store" filtered={Boolean(query)} />
+        </>
+      )}
+      <ExperienceDrawer experience={current} t={t} locale={locale} statusBadges={current ? status(current) : null} onClose={() => setSelected(null)} onChanged={() => void data.revalidate()} />
+      <TravelPlatformFeePanel open={feesOpen} onClose={() => setFeesOpen(false)} rows={fees.rows} reload={fees.reload} />
+    </Page>
+  );
+}
+
+function ExperienceDrawer({ experience: x, t, locale, statusBadges, onClose, onChanged }: { experience: Experience | null; t: Copy; locale: ZhaoXiLocale; statusBadges: React.ReactNode; onClose: () => void; onChanged: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<boolean | null>(null);
+
+  async function send(url: string, action: string) {
+    if (action === "hide" && !url.includes("/packages/") && !window.confirm(t.confirmHide)) return;
+    setBusy(true);
+    setResult(null);
+    try {
+      const r = await fetch(url, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ action }) });
+      const j = await r.json().catch(() => null);
+      if (!r.ok || j?.ok === false) throw new Error();
+      setResult(true);
+      onChanged();
+    } catch {
+      setResult(false);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const act = (action: ExpAction) => x && void send(`/api/admin-travel/experiences/${x.id}`, action);
+  const pkgAct = (p: Pkg, action: "verify" | "hide" | "restore") => x && void send(`/api/admin-travel/experiences/${x.id}/packages/${p.id}`, action);
+  const price = (p: Pkg) => (p.pricingMode === "group" ? fill(t.perGroup, { v: formatMoney(p.groupPrice, locale) }) : fill(t.perPerson, { a: formatMoney(p.adultPrice, locale), c: formatMoney(p.childPrice, locale) }));
+
+  return (
+    <Drawer
+      open={Boolean(x)}
+      wide
+      onClose={() => { setResult(null); onClose(); }}
+      title={x?.name || t.experience}
+      badge={statusBadges}
+      subtitle={x?.organizationName || undefined}
+      footer={x && (
+        <>
+          {result !== null && <InlineStatus tone={result ? "ok" : "error"}>{result ? t.done : t.failed}</InlineStatus>}
+          <span className="zx-grow" />
+          {x.adminHidden ? <Button tone="secondary" disabled={busy} onClick={() => act("restore")}>{t.restore}</Button> : <Button tone="danger" disabled={busy} onClick={() => act("hide")}>{t.hide}</Button>}
+          {x.adminVerified ? <Button tone="secondary" disabled={busy} onClick={() => act("unverify")}>{t.unverify}</Button> : !x.adminHidden && <Button tone="secondary" disabled={busy || x.qualityScore < 80} title={x.qualityScore < 80 ? t.verifyHint : undefined} onClick={() => act("verify")}>{t.verify}</Button>}
+          <Button tone="primary" disabled={busy} onClick={() => act("review")}>{t.review}</Button>
+        </>
+      )}
+    >
+      {x && (
+        <>
+          <DrawerSection title={t.funnel} aside={<b>{formatNumber(x.bookingCount, locale)}</b>}>
+            <DetailList
+              items={[
+                ...(["requested", "confirmed", "completed", "cancelled", "rejected"] as const).filter((s) => x.funnel[s] > 0 || s === "requested" || s === "confirmed").map((s): [string, string] => [t[`s_${s}`], formatNumber(x.funnel[s] ?? 0, locale)]),
+                [t.value, formatMoney(x.quotedValue, locale)],
+                x.completedValue ? [t.completedValue, formatMoney(x.completedValue, locale)] : null,
+              ]}
+            />
+          </DrawerSection>
+          <DrawerSection title={t.quality} aside={<Badge tone={scoreTone(x.qualityScore)}>{x.qualityScore}/100</Badge>}>
+            {x.qualityIssues.length ? (
+              <div className="zx-admin-tags">{x.qualityIssues.map((i) => <Badge key={i} tone="amber">{t.issue[i] ?? t.issueOther}</Badge>)}</div>
+            ) : <p style={{ margin: 0 }}>{t.noIssues}</p>}
+          </DrawerSection>
+          <DrawerSection title={t.packages} aside={<span className="zx-muted">{x.packages.length}</span>}>
+            {x.packages.length === 0 ? (
+              <p className="zx-muted" style={{ margin: 0 }}>{t.noPackages}</p>
+            ) : (
+              <ul className="zx-rows">
+                {x.packages.map((p) => (
+                  <li key={p.id}>
+                    <span>
+                      <b>{p.name || t.pkg}</b> {p.adminVerified && <Badge tone="blue">{t.verified}</Badge>} {p.adminHidden && <Badge tone="red">{t.hidden}</Badge>}
+                      <br /><span className="zx-muted">{price(p)}</span>
+                    </span>
+                    <span style={{ display: "inline-flex", gap: 6 }}>
+                      {!p.adminVerified && !p.adminHidden && <Button size="sm" disabled={busy} onClick={() => pkgAct(p, "verify")}>{t.verify}</Button>}
+                      {p.adminHidden ? <Button size="sm" disabled={busy} onClick={() => pkgAct(p, "restore")}>{t.restore}</Button> : <Button size="sm" tone="danger" disabled={busy} onClick={() => pkgAct(p, "hide")}>{t.hide}</Button>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </DrawerSection>
+        </>
+      )}
+    </Drawer>
+  );
+}

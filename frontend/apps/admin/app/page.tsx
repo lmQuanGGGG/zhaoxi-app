@@ -9,6 +9,7 @@ import { adminCopy, type AdminCopy } from "./_lib/admin-copy";
 import dynamic from "next/dynamic";
 import styles from "./adminGlass.module.css";
 import { adminTabEnabled } from "./_lib/feature-switches";
+import { Page, PageHeader } from "./_components/panel-kit";
 
 // Panels render only after their tab is opened; load each one on demand to keep the admin shell small.
 const PanelLoading = () => <div className={styles.module} aria-busy="true" />;
@@ -18,45 +19,39 @@ const CustomerExperiencePanel = dynamic(() => import("./CustomerExperiencePanel"
 const CustomerSupportPanel = dynamic(() => import("./CustomerSupportPanel"), { loading: PanelLoading });
 const DeliveryPricingPanel = dynamic(() => import("./DeliveryPricingPanel"), { loading: PanelLoading });
 const RestaurantOversightPanel = dynamic(() => import("./RestaurantOversightPanel"), { loading: PanelLoading });
-const SettlementPanel = dynamic(() => import("./SettlementPanel"), { loading: PanelLoading });
-const PartnerRevenuePanel = dynamic(() => import("./PartnerRevenuePanel"), { loading: PanelLoading });
+const SettlementsScreen = dynamic(() => import("./SettlementsScreen"), { loading: PanelLoading });
 const HousingOversightPanel = dynamic(() => import("./HousingOversightPanel"), { loading: PanelLoading });
 const TravelOversightPanel = dynamic(() => import("./TravelOversightPanel"), { loading: PanelLoading });
 const CustomerRelationshipHub = dynamic(() => import("./CustomerRelationshipHub"), { loading: PanelLoading });
-const CustomerOperationsHub = dynamic(() => import("./CustomerOperationsHub"), { loading: PanelLoading });
 const OperationsCommandCenter = dynamic(() => import("./OperationsCommandCenter"), { loading: PanelLoading });
 const OperationsRoutingPanel = dynamic(() => import("./OperationsRoutingPanel"), { loading: PanelLoading });
 const OperationsWorkflowCenter = dynamic(() => import("./OperationsWorkflowCenter"), { loading: PanelLoading });
-const PartnerPaymentGatewayOversight = dynamic(() => import("./PartnerPaymentGatewayOversight"), { loading: PanelLoading });
-const PaymentProviderHealthPanel = dynamic(() => import("./PaymentProviderHealthPanel"), { loading: PanelLoading });
-const PaymentProviderRuntimePanel = dynamic(() => import("./PaymentProviderRuntimePanel"), { loading: PanelLoading });
-const PaymentReconciliationPanel = dynamic(() => import("./PaymentReconciliationPanel"), { loading: PanelLoading });
-const PaymentExceptionPanel = dynamic(() => import("./PaymentExceptionPanel"), { loading: PanelLoading });
-const PaymentSupportEscalationPanel = dynamic(() => import("./PaymentSupportEscalationPanel"), { loading: PanelLoading });
-const PaymentSupportAnalyticsPanel = dynamic(() => import("./PaymentSupportAnalyticsPanel"), { loading: PanelLoading });
-const PartnerQualityRiskPanel = dynamic(() => import("./PartnerQualityRiskPanel"), { loading: PanelLoading });
-const PartnerComplianceCasePanel = dynamic(() => import("./PartnerComplianceCasePanel"), { loading: PanelLoading });
-const PartnerTrustCenter = dynamic(() => import("./PartnerTrustCenter"), { loading: PanelLoading });
-const PartnerTrustGovernancePanel = dynamic(() => import("./PartnerTrustGovernancePanel"), { loading: PanelLoading });
+const PaymentGatewaysScreen = dynamic(() => import("./PaymentGatewaysScreen"), { loading: PanelLoading });
+const PaymentSupportScreen = dynamic(() => import("./PaymentSupportScreen"), { loading: PanelLoading });
+const PartnerTrustScreen = dynamic(() => import("./PartnerTrustScreen"), { loading: PanelLoading });
 const MiniAppRegistryPanel = dynamic(() => import("./MiniAppRegistryPanel"), { loading: PanelLoading });
 
 type Tab =
   | "overview" | "services" | "payments" | "paymentGateways" | "paymentSupport" | "trust"
   | "carRental" | "visa" | "translation" | "otherServices" | "module"
-  | "command" | "routing" | "workflow" | "analytics" | "operations" | "customer" | "customerOps" | "support"
-  | "restaurants" | "housing" | "travel" | "settlements" | "delivery" | "relationships" | "miniapps";
+  | "command" | "routing" | "workflow" | "analytics" | "operations" | "customer" | "customers" | "support"
+  | "restaurants" | "housing" | "travel" | "settlements" | "delivery" | "miniapps";
 
 type Icon = { art: Art3DKind } | { service: ServiceArtCode };
 type NavItem = [Tab, Icon, string];
 
 /** Tabs kept in the address bar (?view=...), so a reload or a shared link opens the same screen. */
-const URL_TABS: readonly Tab[] = ["services", "payments", "paymentGateways", "paymentSupport", "trust", "command", "routing", "workflow", "analytics", "operations", "customer", "customerOps", "support", "restaurants", "housing", "travel", "settlements", "delivery", "relationships", "miniapps", "carRental", "visa", "translation", "otherServices"];
+const URL_TABS: readonly Tab[] = ["services", "payments", "paymentGateways", "paymentSupport", "trust", "command", "routing", "workflow", "analytics", "operations", "customer", "customers", "support", "restaurants", "housing", "travel", "settlements", "delivery", "miniapps", "carRental", "visa", "translation", "otherServices"];
 /** Service modules that have a tab; any other module opens the generic module view. */
 const MODULE_TAB: Record<string, Tab> = { food: "restaurants", housing: "housing", travel: "travel", "car-rental": "carRental", visa: "visa", translation: "translation" };
 
+const LEGACY_TABS: Record<string, Tab> = { relationships: "customers", customerOps: "customers" };
+
 function initialTab(): Tab {
   if (typeof window === "undefined") return "overview";
-  const view = new URLSearchParams(window.location.search).get("view") as Tab | null;
+  const raw = new URLSearchParams(window.location.search).get("view");
+  // "Quan hệ khách hàng" and "Chăm sóc khách" became the one "Khách hàng" screen; old links still open it.
+  const view = (raw && LEGACY_TABS[raw]) || (raw as Tab | null);
   return view && URL_TABS.includes(view) && adminTabEnabled(view) ? view : "overview";
 }
 
@@ -77,12 +72,11 @@ function allNavGroups(t: AdminCopy): [string, NavItem[]][] {
       ["command", { art: "attention" }, t.command],
       ["routing", { art: "compass" }, t.routing],
       ["workflow", { art: "clipboard" }, t.workflow],
-      ["analytics", { art: "medal" }, t.analytics],
       ["operations", { art: "orders" }, t.operations],
-      ["customerOps", { art: "people" }, t.customerOps],
-      ["customer", { art: "push" }, t.customer],
+      ["customers", { art: "people" }, t.customers],
       ["support", { art: "help" }, t.support],
       ["trust", { art: "security" }, t.trust],
+      ["analytics", { art: "medal" }, t.analytics],
     ]],
     [t.groupServices, [
       ["services", { service: "market" }, t.services],
@@ -94,9 +88,11 @@ function allNavGroups(t: AdminCopy): [string, NavItem[]][] {
       ["payments", { service: "payment" }, t.payments],
       ["settlements", { art: "wallet" }, t.settlements],
       ["delivery", { art: "delivery" }, t.delivery],
-      ["relationships", { art: "heart" }, t.relationships],
     ]],
-    [t.groupPlatform, [["miniapps", { art: "gift" }, t.miniapps]]],
+    [t.groupPlatform, [
+      ["customer", { art: "push" }, t.customer],
+      ["miniapps", { art: "gift" }, t.miniapps],
+    ]],
   ];
 }
 
@@ -134,13 +130,28 @@ export default function AdminHome() {
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
 
-  const choose = (id: Tab) => {
+  const show = (id: Tab) => {
     setTab(id);
     setVisited((prev) => new Set(prev).add(id));
     setMenuOpen(false);
-    if (id === "overview" || URL_TABS.includes(id)) window.history.replaceState({}, "", id === "overview" ? "/" : `/?view=${id}`);
     window.scrollTo({ top: 0 });
   };
+  /** Each screen change is a history entry, so the browser's Back button returns to the previous screen. */
+  const choose = (id: Tab) => {
+    if (id !== tab) {
+      const url = id === "overview" ? "/" : URL_TABS.includes(id) ? `/?view=${id}` : window.location.pathname + window.location.search;
+      window.history.pushState({ zxTab: id }, "", url);
+    }
+    show(id);
+  };
+  useEffect(() => {
+    window.history.replaceState({ zxTab: initialTab() }, "");
+    const onPop = (e: PopStateEvent) => show((e.state as { zxTab?: Tab } | null)?.zxTab ?? initialTab());
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+    // show only calls state setters, which never change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const openModule = (code: string) => {
     const known = MODULE_TAB[code];
     if (known) return choose(known);
@@ -194,11 +205,16 @@ export default function AdminHome() {
           <button type="button" className={styles.menuButton} onClick={() => setMenuOpen(true)} aria-label={t.menu} aria-expanded={menuOpen}>
             <span aria-hidden="true" />
           </button>
+          {tab !== "overview" && (
+            <button type="button" className={styles.backButton} onClick={() => choose("overview")} aria-label={t.back} title={t.back}>
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </button>
+          )}
           <b>{tab === "overview" ? t.title : tab === "module" ? t.services : label(tab)}</b>
         </header>
         <Activity mode={tab === "overview" ? "visible" : "hidden"}>
           <div className={styles.module}>
-            <AdminOverview onOpenModule={openModule} onOpenServices={() => choose("services")} />
+            <AdminOverview onOpenModule={openModule} onNavigate={(id) => choose(id as Tab)} />
           </div>
         </Activity>
         {pane("services", <Hub t={t} title={t.services} sub={t.hubServicesSub} choose={choose} items={[
@@ -216,9 +232,9 @@ export default function AdminHome() {
           ["paymentSupport", { art: "help" }, t.paymentSupport, t.hubPaymentSupport],
           ["delivery", { art: "delivery" }, t.delivery, t.hubDelivery],
         ]} />)}
-        {pane("paymentGateways", <><PartnerPaymentGatewayOversight /><PaymentProviderHealthPanel /><PaymentProviderRuntimePanel /></>)}
-        {pane("paymentSupport", <><PaymentReconciliationPanel /><PaymentExceptionPanel /><PaymentSupportEscalationPanel /><PaymentSupportAnalyticsPanel /></>)}
-        {pane("trust", <><PartnerQualityRiskPanel /><PartnerComplianceCasePanel /><PartnerTrustCenter /><PartnerTrustGovernancePanel /></>)}
+        {pane("paymentGateways", <PaymentGatewaysScreen />)}
+        {pane("paymentSupport", <PaymentSupportScreen />)}
+        {pane("trust", <PartnerTrustScreen />)}
         {pane("carRental", <ServiceModulePanel code="car-rental" title={t.carRental} />)}
         {pane("visa", <ServiceModulePanel code="visa" title={t.visa} />)}
         {pane("translation", <ServiceModulePanel code="translation" title={t.translation} />)}
@@ -234,10 +250,9 @@ export default function AdminHome() {
         {pane("restaurants", <RestaurantOversightPanel />)}
         {pane("housing", <HousingOversightPanel />)}
         {pane("travel", <TravelOversightPanel />)}
-        {pane("settlements", <><PartnerRevenuePanel /><SettlementPanel /></>)}
+        {pane("settlements", <SettlementsScreen />)}
         {pane("customer", <CustomerExperiencePanel />)}
-        {pane("relationships", <CustomerRelationshipHub />)}
-        {pane("customerOps", <CustomerOperationsHub />)}
+        {pane("customers", <CustomerRelationshipHub />)}
         {pane("support", <CustomerSupportPanel />)}
         {pane("miniapps", <MiniAppRegistryPanel />)}
         {pane("delivery", <DeliveryPricingPanel />)}
@@ -261,11 +276,8 @@ export default function AdminHome() {
 
 function Hub({ title, sub, items, choose }: { t: AdminCopy; title: string; sub: string; items: [Tab, Icon, string, string][]; choose: (id: Tab) => void }) {
   return (
-    <div className={styles.hub}>
-      <header className="zx-admin-card">
-        <h1>{title}</h1>
-        <p>{sub}</p>
-      </header>
+    <Page>
+      <PageHeader title={title} purpose={sub} />
       <div className={styles.hubGrid}>
         {items.map(([id, icon, name, note]) => (
           <button key={id} type="button" className="zx-admin-card" onClick={() => choose(id)}>
@@ -275,6 +287,6 @@ function Hub({ title, sub, items, choose }: { t: AdminCopy; title: string; sub: 
           </button>
         ))}
       </div>
-    </div>
+    </Page>
   );
 }

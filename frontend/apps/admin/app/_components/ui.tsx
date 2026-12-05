@@ -59,10 +59,16 @@ export function Sparkline({ values, label }: { values: number[]; label?: string 
   );
 }
 
-/** Change against the previous period, or nothing when there is no base to compare with. */
-export function Trend({ value, previous, title }: { value: number; previous: number; title: string }) {
-  if (previous <= 0) return null;
+/**
+ * Change against the previous period, or nothing when the base is too small to mean anything:
+ * 1 → 23 orders is "+2200%", which reads as news but is noise. `minBase` is the smallest previous
+ * value worth comparing with (10 by default; pass a money amount for revenue); changes beyond
+ * ±500% are hidden for the same reason.
+ */
+export function Trend({ value, previous, title, minBase = 10 }: { value: number; previous: number; title: string; minBase?: number }) {
+  if (previous <= 0 || previous < minBase) return null;
   const change = ((value - previous) / previous) * 100;
+  if (Math.abs(change) >= 500) return null;
   const tone = change > 0.05 ? "up" : change < -0.05 ? "down" : "flat";
   const text = `${change > 0 ? "+" : ""}${change.toFixed(1)}%`;
   return <em className={`zx-admin-trend zx-admin-trend--${tone}`} title={title}>{tone === "up" ? "▲" : tone === "down" ? "▼" : "•"} {text}</em>;

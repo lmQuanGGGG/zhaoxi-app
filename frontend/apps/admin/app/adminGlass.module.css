@@ -1,6 +1,7 @@
 /* Admin shell: frosted sidebar, workspace and drawer. Tokens come from admin-theme.css. */
 .shell {
-  min-height: 100dvh;
+  /* below the shared top bar (packages/auth), so a page that fits the screen does not scroll */
+  min-height: calc(100dvh - var(--zx-topbar-space, 0px));
   display: grid;
   grid-template-columns: 248px minmax(0, 1fr);
   background: var(--zx-page-bg);
@@ -10,8 +11,8 @@
 
 .sidebar {
   position: sticky;
-  top: 0;
-  height: 100dvh;
+  top: var(--zx-topbar-space, 0px);
+  height: calc(100dvh - var(--zx-topbar-space, 0px));
   overflow: auto;
   padding: 18px 12px 16px;
   display: flex;
@@ -185,6 +186,20 @@
   background: var(--zx-glass-strong);
   box-shadow: var(--zx-shadow-card), inset 0 1px 0 #fff;
 }
+.backButton {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--zx-r-pill);
+  background: var(--zx-glass-strong);
+  color: var(--zx-ink);
+  box-shadow: var(--zx-shadow-card), inset 0 1px 0 #fff;
+  cursor: pointer;
+}
+.backButton:hover { background: #fff; }
 .menuButton span,
 .menuButton span::before,
 .menuButton span::after {

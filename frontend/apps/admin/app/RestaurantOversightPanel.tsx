@@ -1,81 +1,463 @@
 "use client";
-import {useEffect,useMemo,useState} from "react";
-import {useZhaoXiLocale} from "@zhaoxi/i18n";
-import {getCached,setCached} from "./_lib/client-cache";
-import {PanelHead,SectionTitle,Segmented,Stat,StatGrid} from "./_components/panel-kit";
+import { useCallback, useMemo, useState } from "react";
+import { useZhaoXiLocale, type ZhaoXiLocale } from "@zhaoxi/i18n";
+import { useClientSWR } from "./_lib/client-cache";
+import { formatMoney, formatNumber } from "./_lib/admin-copy";
+import {
+  Badge,
+  Button,
+  CellTitle,
+  DataTable,
+  DetailList,
+  Drawer,
+  DrawerSection,
+  Field,
+  FilterBar,
+  FilterSelect,
+  InlineStatus,
+  KpiRow,
+  Page,
+  PageHeader,
+  PeriodSwitch,
+  RefreshButton,
+  matchesQuery,
+  type BadgeTone,
+  type Column,
+  type Period,
+} from "./_components/panel-kit";
+import { SkeletonRows } from "./_components/ui";
 
-type Restaurant={
- id:string;code:string;name:string;phone:string|null;addressText:string|null;status:"active"|"pending"|"suspended";
- platformControl:{paused:boolean;reason:string};
- restaurantOperations:{manualPaused:boolean;pauseReason:string;maxActiveKitchenOrders:number;autoPauseWhenCapacity:boolean;businessHoursEnabled:boolean;timezone:string};
- services:{total:number;enabled:number;soldOut:number};members:{total:number;active:number};coupons:{total:number;enabled:number;used:number};
- orders:{total:number;completed:number;cancelled:number;active:number};
- revenue:{gmv:number;foodRevenue:number;promotionDiscount:number;couponDiscount:number;deliverySubsidy:number};
+type Restaurant = {
+  id: string;
+  code: string;
+  name: string;
+  phone: string | null;
+  addressText: string | null;
+  status: "active" | "pending" | "suspended";
+  platformControl: { paused: boolean; reason: string };
+  restaurantOperations: { manualPaused: boolean; pauseReason: string; maxActiveKitchenOrders: number; autoPauseWhenCapacity: boolean; businessHoursEnabled: boolean; timezone: string };
+  services: { total: number; enabled: number; soldOut: number };
+  members: { total: number; active: number };
+  coupons: { total: number; enabled: number; used: number };
+  orders: { total: number; completed: number; cancelled: number; active: number };
+  revenue: { gmv: number; foodRevenue: number; promotionDiscount: number; couponDiscount: number; deliverySubsidy: number };
 };
-type ListData={periodDays:number;summary:{restaurants:number;active:number;suspended:number;platformPaused:number;orders:number;completed:number;gmv:number};restaurants:Restaurant[]};
-type Detail={restaurant:Restaurant;analytics:any;members:any[];coupons:any[];services:any[]};
+type ListData = {
+  periodDays: number;
+  summary: { restaurants: number; active: number; suspended: number; platformPaused: number; orders: number; completed: number; gmv: number };
+  restaurants: Restaurant[];
+};
+type TopItem = { serviceId: string; name: string; quantity: number; revenue: number };
+type Campaign = { id: string; code: string; title?: string | null; periodRedemptions: number; completedRevenue: number };
+type Detail = {
+  restaurant: Restaurant;
+  analytics: {
+    revenue: { gmv: number; foodRevenue: number; itemPromotionDiscount: number; couponDiscount: number; deliverySubsidy: number };
+    orders: { completed: number; cancelled: number; inProgress: number };
+    topItems?: TopItem[];
+    campaignPerformance?: Campaign[];
+  };
+};
+type State = "active" | "paused" | "suspended" | "pending";
+type Filter = "all" | State;
 
-const copy={
- "zh-CN":{title:"餐厅平台监管",subtitle:"集中查看所有餐厅、订单、收入、优惠活动和平台控制状态。",restaurants:"餐厅",active:"正常",suspended:"已停用",paused:"平台暂停",orders:"订单",gmv:"交易总额",search:"搜索餐厅、编号或电话",all:"全部",open:"查看",platformPause:"平台暂停接单",resume:"恢复接单",suspend:"停用餐厅",activate:"启用餐厅",reason:"平台操作原因",detail:"餐厅详情",foodRevenue:"餐品收入",promotion:"菜品促销",coupon:"优惠券优惠",shipSubsidy:"配送补贴",completed:"已完成",cancelled:"已取消",processing:"处理中",services:"菜品",soldOut:"售罄",members:"商家账号",campaigns:"优惠券",kitchen:"厨房容量",partnerPause:"商家自行暂停",businessHours:"营业时间控制",topItems:"热销菜品",campaignPerformance:"优惠券表现",refresh:"刷新",close:"关闭",days7:"7天",days30:"30天",days90:"90天",confirmSuspend:"确定停用这个餐厅吗？停用后将无法接收新订单。",empty:"暂无餐厅"},
- "zh-TW":{title:"餐廳平台監管",subtitle:"集中查看所有餐廳、訂單、收入、優惠活動與平台控制狀態。",restaurants:"餐廳",active:"正常",suspended:"已停用",paused:"平台暫停",orders:"訂單",gmv:"交易總額",search:"搜尋餐廳、編號或電話",all:"全部",open:"查看",platformPause:"平台暫停接單",resume:"恢復接單",suspend:"停用餐廳",activate:"啟用餐廳",reason:"平台操作原因",detail:"餐廳詳情",foodRevenue:"餐點收入",promotion:"餐點促銷",coupon:"優惠券優惠",shipSubsidy:"配送補貼",completed:"已完成",cancelled:"已取消",processing:"處理中",services:"餐點",soldOut:"售罄",members:"商家帳號",campaigns:"優惠券",kitchen:"廚房容量",partnerPause:"商家自行暫停",businessHours:"營業時間控制",topItems:"熱銷餐點",campaignPerformance:"優惠券表現",refresh:"重新整理",close:"關閉",days7:"7天",days30:"30天",days90:"90天",confirmSuspend:"確定停用這個餐廳嗎？停用後將無法接收新訂單。",empty:"暫無餐廳"},
- "vi-VN":{title:"Nhà hàng",subtitle:"Tình trạng, đơn hàng và doanh thu của từng nhà hàng.",restaurants:"Nhà hàng",active:"Đang hoạt động",suspended:"Đã khóa",paused:"Tạm ngưng nhận đơn",orders:"Đơn hàng",gmv:"Tổng giao dịch",search:"Tìm nhà hàng, mã hoặc số điện thoại",all:"Tất cả",open:"Xem",platformPause:"Tạm ngưng nhận đơn",resume:"Cho nhận đơn lại",suspend:"Khóa nhà hàng",activate:"Mở lại nhà hàng",reason:"Lý do",detail:"Chi tiết nhà hàng",foodRevenue:"Doanh thu món",promotion:"Ưu đãi món",coupon:"Giảm coupon",shipSubsidy:"Trợ giá giao hàng",completed:"Hoàn thành",cancelled:"Đã hủy",processing:"Đang xử lý",services:"Món",soldOut:"Hết món",members:"Tài khoản đối tác",campaigns:"Coupon",kitchen:"Công suất bếp",partnerPause:"Đối tác tự tạm dừng",businessHours:"Kiểm soát giờ mở cửa",topItems:"Món bán chạy",campaignPerformance:"Hiệu quả coupon",refresh:"Làm mới",close:"Đóng",days7:"7 ngày",days30:"30 ngày",days90:"90 ngày",confirmSuspend:"Khóa nhà hàng này? Sau khi khóa, nhà hàng sẽ không nhận được đơn mới.",empty:"Chưa có nhà hàng"},
- "en-US":{title:"Platform restaurant oversight",subtitle:"Centrally monitor restaurants, orders, revenue, promotions and operating controls.",restaurants:"Restaurants",active:"Active",suspended:"Suspended",paused:"Platform paused",orders:"Orders",gmv:"GMV",search:"Search restaurant, code or phone",all:"All",open:"View",platformPause:"Pause orders by platform",resume:"Resume orders",suspend:"Suspend restaurant",activate:"Activate restaurant",reason:"Platform action reason",detail:"Restaurant detail",foodRevenue:"Food revenue",promotion:"Item promotion",coupon:"Coupon discount",shipSubsidy:"Delivery subsidy",completed:"Completed",cancelled:"Cancelled",processing:"In progress",services:"Items",soldOut:"Sold out",members:"Partner accounts",campaigns:"Coupons",kitchen:"Kitchen capacity",partnerPause:"Partner paused",businessHours:"Business-hour control",topItems:"Top items",campaignPerformance:"Coupon performance",refresh:"Refresh",close:"Close",days7:"7 days",days30:"30 days",days90:"90 days",confirmSuspend:"Suspend this restaurant? It will stop receiving new orders.",empty:"No restaurants yet"}
-} as const;
-const money=(v:number)=>`${Math.round(v||0).toLocaleString("vi-VN")} VND`;
+const vi = {
+  title: "Nhà hàng",
+  purpose: "Đơn, doanh thu và tình trạng của từng nhà hàng; tạm ngưng hoặc khóa khi cần.",
+  active: "Đang hoạt động",
+  paused: "Tạm ngưng nhận đơn",
+  suspended: "Đã khóa",
+  pending: "Chờ duyệt",
+  gmv: "Tổng giao dịch",
+  gmvNote: "Trong {n} ngày",
+  search: "Tìm tên nhà hàng, số điện thoại, địa chỉ",
+  allStatus: "Mọi trạng thái",
+  status: "Trạng thái",
+  restaurant: "Nhà hàng",
+  orders: "Đơn",
+  cancelled: "Đã hủy",
+  foodRevenue: "Doanh thu món",
+  open: "Chi tiết",
+  empty: "Chưa có nhà hàng nào trên nền tảng.",
+  period: "Trong {n} ngày",
+  completed: "Hoàn thành",
+  inProgress: "Đang xử lý",
+  promotion: "Ưu đãi món",
+  coupon: "Giảm bằng mã",
+  shipSubsidy: "Trợ giá giao hàng",
+  operations: "Vận hành",
+  items: "Món đang bán",
+  soldOut: "Món hết",
+  members: "Tài khoản đối tác",
+  coupons: "Mã giảm giá đang bật",
+  kitchen: "Bếp nhận tối đa",
+  kitchenUnit: "{n} đơn cùng lúc",
+  partnerPause: "Đối tác tự tạm dừng",
+  yes: "Có",
+  no: "Không",
+  topItems: "Món bán chạy",
+  campaigns: "Mã giảm giá được dùng",
+  uses: "{n} lượt",
+  nothing: "Chưa có trong kỳ này.",
+  control: "Kiểm soát của nền tảng",
+  reason: "Lý do (đối tác sẽ thấy)",
+  pause: "Tạm ngưng nhận đơn",
+  resume: "Cho nhận đơn lại",
+  suspend: "Khóa nhà hàng",
+  activate: "Mở khóa",
+  confirmSuspend: "Khóa nhà hàng này? Nhà hàng sẽ không nhận được đơn mới.",
+  done: "Đã cập nhật",
+  failed: "Không thực hiện được, thử lại sau.",
+  pausedBecause: "Đang tạm ngưng: {r}",
+};
+type Copy = typeof vi;
+const C: Record<ZhaoXiLocale, Copy> = {
+  "vi-VN": vi,
+  "zh-CN": {
+    title: "餐厅",
+    purpose: "查看每家餐厅的订单、收入和状态；需要时暂停接单或停用。",
+    active: "正常营业",
+    paused: "暂停接单",
+    suspended: "已停用",
+    pending: "待审核",
+    gmv: "交易总额",
+    gmvNote: "近 {n} 天",
+    search: "搜索餐厅名称、电话、地址",
+    allStatus: "全部状态",
+    status: "状态",
+    restaurant: "餐厅",
+    orders: "订单",
+    cancelled: "已取消",
+    foodRevenue: "餐品收入",
+    open: "详情",
+    empty: "平台上还没有餐厅。",
+    period: "近 {n} 天",
+    completed: "已完成",
+    inProgress: "处理中",
+    promotion: "菜品优惠",
+    coupon: "优惠券抵扣",
+    shipSubsidy: "配送补贴",
+    operations: "运营",
+    items: "在售菜品",
+    soldOut: "售罄菜品",
+    members: "商家账号",
+    coupons: "启用中的优惠券",
+    kitchen: "厨房最多接",
+    kitchenUnit: "同时 {n} 单",
+    partnerPause: "商家自行暂停",
+    yes: "是",
+    no: "否",
+    topItems: "热销菜品",
+    campaigns: "被使用的优惠券",
+    uses: "{n} 次",
+    nothing: "本期暂无。",
+    control: "平台控制",
+    reason: "原因（商家可见）",
+    pause: "暂停接单",
+    resume: "恢复接单",
+    suspend: "停用餐厅",
+    activate: "解除停用",
+    confirmSuspend: "确定停用这家餐厅？停用后将无法接收新订单。",
+    done: "已更新",
+    failed: "操作失败，请稍后重试。",
+    pausedBecause: "暂停中：{r}",
+  },
+  "zh-TW": {
+    title: "餐廳",
+    purpose: "查看每家餐廳的訂單、收入和狀態；需要時暫停接單或停用。",
+    active: "正常營業",
+    paused: "暫停接單",
+    suspended: "已停用",
+    pending: "待審核",
+    gmv: "交易總額",
+    gmvNote: "近 {n} 天",
+    search: "搜尋餐廳名稱、電話、地址",
+    allStatus: "全部狀態",
+    status: "狀態",
+    restaurant: "餐廳",
+    orders: "訂單",
+    cancelled: "已取消",
+    foodRevenue: "餐點收入",
+    open: "詳情",
+    empty: "平台上還沒有餐廳。",
+    period: "近 {n} 天",
+    completed: "已完成",
+    inProgress: "處理中",
+    promotion: "餐點優惠",
+    coupon: "優惠券折抵",
+    shipSubsidy: "配送補貼",
+    operations: "營運",
+    items: "販售中餐點",
+    soldOut: "售罄餐點",
+    members: "商家帳號",
+    coupons: "啟用中的優惠券",
+    kitchen: "廚房最多接",
+    kitchenUnit: "同時 {n} 單",
+    partnerPause: "商家自行暫停",
+    yes: "是",
+    no: "否",
+    topItems: "熱銷餐點",
+    campaigns: "被使用的優惠券",
+    uses: "{n} 次",
+    nothing: "本期暫無。",
+    control: "平台控制",
+    reason: "原因（商家可見）",
+    pause: "暫停接單",
+    resume: "恢復接單",
+    suspend: "停用餐廳",
+    activate: "解除停用",
+    confirmSuspend: "確定停用這家餐廳？停用後將無法接收新訂單。",
+    done: "已更新",
+    failed: "操作失敗，請稍後重試。",
+    pausedBecause: "暫停中：{r}",
+  },
+  "en-US": {
+    title: "Restaurants",
+    purpose: "Orders, revenue and status of every restaurant; pause or suspend one when needed.",
+    active: "Active",
+    paused: "Orders paused",
+    suspended: "Suspended",
+    pending: "Pending review",
+    gmv: "Gross sales",
+    gmvNote: "Last {n} days",
+    search: "Search name, phone, address",
+    allStatus: "All statuses",
+    status: "Status",
+    restaurant: "Restaurant",
+    orders: "Orders",
+    cancelled: "Cancelled",
+    foodRevenue: "Food revenue",
+    open: "Details",
+    empty: "No restaurant on the platform yet.",
+    period: "Last {n} days",
+    completed: "Completed",
+    inProgress: "In progress",
+    promotion: "Item discounts",
+    coupon: "Coupon discounts",
+    shipSubsidy: "Delivery subsidy",
+    operations: "Operations",
+    items: "Items on sale",
+    soldOut: "Sold out",
+    members: "Partner accounts",
+    coupons: "Active coupons",
+    kitchen: "Kitchen takes up to",
+    kitchenUnit: "{n} orders at once",
+    partnerPause: "Paused by partner",
+    yes: "Yes",
+    no: "No",
+    topItems: "Best sellers",
+    campaigns: "Coupons used",
+    uses: "{n} uses",
+    nothing: "None in this period.",
+    control: "Platform controls",
+    reason: "Reason (shown to the partner)",
+    pause: "Pause orders",
+    resume: "Resume orders",
+    suspend: "Suspend restaurant",
+    activate: "Lift suspension",
+    confirmSuspend: "Suspend this restaurant? It will stop receiving new orders.",
+    done: "Updated",
+    failed: "That did not work, try again later.",
+    pausedBecause: "Paused: {r}",
+  },
+};
 
-export default function RestaurantOversightPanel(){
- const{locale}=useZhaoXiLocale();const t=copy[locale];
- const[days,setDays]=useState<7|30|90>(30);
- const cacheKey=`admin_restaurants_${days}`;
- const[data,setData]=useState<ListData|null>(()=>getCached<ListData>(cacheKey));
- const[query,setQuery]=useState("");const[filter,setFilter]=useState<"all"|"active"|"suspended"|"paused">("all");const[selected,setSelected]=useState<string>("");const[detail,setDetail]=useState<Detail|null>(null);const[reason,setReason]=useState("");const[busy,setBusy]=useState("");const[error,setError]=useState("");
- async function load(){
-  try{
-    const r=await fetch(`/api/admin-restaurants?days=${days}`,{cache:"no-store"});
-    const j=await r.json();
-    if(!r.ok||!j?.ok)throw new Error(j?.error?.code||"LOAD_FAILED");
-    setData(j.data);
-    setCached(cacheKey,j.data);
-    setError("");
-  }catch(e){
-    setError(e instanceof Error?e.message:"LOAD_FAILED");
-  }
- }
- async function loadDetail(id:string){setSelected(id);setDetail(null);const r=await fetch(`/api/admin-restaurants/${id}?days=${days}`,{cache:"no-store"});const j=await r.json();if(r.ok&&j?.ok)setDetail(j.data)}
- useEffect(()=>{void load()},[days,cacheKey]);
- useEffect(()=>{if(selected)void loadDetail(selected)},[days,selected]);
- const rows=useMemo(()=>{const q=query.trim().toLowerCase();return(data?.restaurants||[]).filter(x=>{if(filter==="active"&&x.status!=="active")return false;if(filter==="suspended"&&x.status!=="suspended")return false;if(filter==="paused"&&!x.platformControl.paused)return false;return!q||[x.name,x.code,x.phone||"",x.addressText||""].some(v=>v.toLowerCase().includes(q))})},[data,query,filter]);
- async function action(action:string){
-  if(!selected)return;if(action==="suspend"&&!window.confirm(t.confirmSuspend))return;
-  setBusy(action);setError("");
-  try{const r=await fetch(`/api/admin-restaurants/${selected}`,{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({action,reason})});const j=await r.json();if(!r.ok||!j?.ok)throw new Error(j?.error?.code||"UPDATE_FAILED");setReason("");await Promise.all([load(),loadDetail(selected)])}catch(e){setError(e instanceof Error?e.message:"UPDATE_FAILED")}finally{setBusy("")}
- }
- const summary=data?.summary;
- return <section style={{display:"grid",gap:14}}>
-  <PanelHead icon={{service:"food"}} title={t.title} sub={t.subtitle} actions={<><Segmented label={t.title} value={String(days) as "7"|"30"|"90"} onChange={v=>setDays(Number(v) as 7|30|90)} options={[{value:"7",label:t.days7},{value:"30",label:t.days30},{value:"90",label:t.days90}]}/><button type="button" onClick={()=>void load()} className="zx-admin-action zx-admin-action--quiet">↻ {t.refresh}</button></>}/>
-  {summary&&<StatGrid min={150}><Stat icon="store" label={t.restaurants} value={String(summary.restaurants)}/><Stat icon="check" label={t.active} value={String(summary.active)}/><Stat icon="cancel" label={t.suspended} value={String(summary.suspended)}/><Stat icon="hourglass" label={t.paused} value={String(summary.platformPaused)}/><Stat icon="orders" label={t.orders} value={String(summary.orders)}/><Stat icon="wallet" label={t.gmv} value={money(summary.gmv)}/></StatGrid>}
-  <section style={card}><div style={{display:"grid",gridTemplateColumns:"1fr auto",gap:8}}><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t.search} style={input}/><select value={filter} onChange={e=>setFilter(e.target.value as any)} style={input}><option value="all">{t.all}</option><option value="active">{t.active}</option><option value="suspended">{t.suspended}</option><option value="paused">{t.paused}</option></select></div>
-   {error&&<p style={{color:"#b42318",fontSize:12}}>{error}</p>}
-   <div style={{display:"grid",gap:8,marginTop:10}}>{!rows.length?<small>{t.empty}</small>:rows.map(x=><article key={x.id} style={{padding:"14px 16px",borderRadius:16,background:"#fff",boxShadow:"0 6px 22px rgba(15,23,42,.06)",display:"grid",gridTemplateColumns:"1fr auto",gap:12,alignItems:"center"}}>
-    <div style={{minWidth:0}}><div style={{display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}><b style={{fontSize:16}} title={x.code}>{x.name}</b><Badge text={x.status==="suspended"?t.suspended:x.platformControl.paused?t.paused:t.active} bad={x.status==="suspended"||x.platformControl.paused}/></div><div style={{display:"flex",flexWrap:"wrap",gap:"4px 18px",marginTop:6,fontSize:14,color:"#475569"}}><span>{x.phone||"—"}</span><span><b style={{color:"#0f172a"}}>{x.orders.total}</b> {t.orders.toLowerCase()}</span><span>{t.foodRevenue}: <b style={{color:"#0f172a"}}>{money(x.revenue.foodRevenue)}</b></span><span>{t.gmv}: <b style={{color:"#0f172a"}}>{money(x.revenue.gmv)}</b></span></div></div>
-    <button onClick={()=>void loadDetail(x.id)} style={{border:0,borderRadius:10,padding:"8px 10px",background:"#ecfdf5",color:"#067647",fontWeight:850}}>{t.open}</button>
-   </article>)}</div>
-  </section>
-  {selected&&<div style={overlay} onMouseDown={e=>{if(e.target===e.currentTarget)setSelected("")}}><section style={modal}>{!detail?<p>…</p>:<><header style={{display:"flex",justifyContent:"space-between",gap:10}}><div><h2 style={{margin:"0 0 4px"}}>{detail.restaurant.name}</h2><small>{detail.restaurant.code} · {detail.restaurant.status}</small></div><button onClick={()=>setSelected("")} style={close}>×</button></header>
-   <StatGrid min={150}><Stat icon="wallet" label={t.gmv} value={money(detail.analytics.revenue.gmv)}/><Stat icon="receipt" label={t.foodRevenue} value={money(detail.analytics.revenue.foodRevenue)}/><Stat icon="check" label={t.completed} value={String(detail.analytics.orders.completed)}/><Stat icon="cancel" label={t.cancelled} value={String(detail.analytics.orders.cancelled)}/><Stat icon="cooking" label={t.processing} value={String(detail.analytics.orders.inProgress)}/><Stat icon="promotions" label={t.promotion} value={`−${money(detail.analytics.revenue.itemPromotionDiscount)}`}/><Stat icon="coupons" label={t.coupon} value={`−${money(detail.analytics.revenue.couponDiscount)}`}/><Stat icon="delivery" label={t.shipSubsidy} value={`−${money(detail.analytics.revenue.deliverySubsidy)}`}/></StatGrid>
-   <section style={{...card,background:"#f8faf9"}}><StatGrid min={150}><Stat icon="clipboard" label={t.services} value={`${detail.restaurant.services.enabled}/${detail.restaurant.services.total}`}/><Stat icon="attention" label={t.soldOut} value={String(detail.restaurant.services.soldOut)}/><Stat icon="people" label={t.members} value={`${detail.restaurant.members.active}/${detail.restaurant.members.total}`}/><Stat icon="coupons" label={t.campaigns} value={`${detail.restaurant.coupons.enabled}/${detail.restaurant.coupons.total}`}/><Stat icon="cooking" label={t.kitchen} value={String(detail.restaurant.restaurantOperations.maxActiveKitchenOrders)}/><Stat icon="hourglass" label={t.partnerPause} value={detail.restaurant.restaurantOperations.manualPaused?"ON":"OFF"}/></StatGrid></section>
-   <section style={card}><SectionTitle icon="medal">{t.topItems}</SectionTitle><div style={{display:"grid",gap:5,marginTop:7}}>{detail.analytics.topItems?.slice(0,5).map((x:any,i:number)=><div key={x.serviceId} style={{display:"flex",justifyContent:"space-between",gap:8,fontSize:12}}><span>{i+1}. {x.name} · ×{x.quantity}</span><b>{money(x.revenue)}</b></div>)||null}</div></section>
-   <section style={card}><SectionTitle icon="chart">{t.campaignPerformance}</SectionTitle><div style={{display:"grid",gap:5,marginTop:7}}>{detail.analytics.campaignPerformance?.slice(0,5).map((x:any)=><div key={x.id} style={{display:"flex",justifyContent:"space-between",gap:8,fontSize:12}}><span>{x.code} · {x.periodRedemptions} redeem</span><b>{money(x.completedRevenue)}</b></div>)||null}</div></section>
-   <section style={card}><label style={{display:"grid",gap:5,fontSize:12,color:"#64748b"}}>{t.reason}<textarea value={reason} onChange={e=>setReason(e.target.value)} rows={2} style={input}/></label><div style={{display:"grid",gridTemplateColumns:"repeat(2,1fr)",gap:7,marginTop:8}}>{detail.restaurant.platformControl.paused?<button disabled={!!busy} onClick={()=>void action("resume")} style={good}>{t.resume}</button>:<button disabled={!!busy} onClick={()=>void action("pause")} style={warn}>{t.platformPause}</button>}{detail.restaurant.status==="suspended"?<button disabled={!!busy} onClick={()=>void action("activate")} style={good}>{t.activate}</button>:<button disabled={!!busy} onClick={()=>void action("suspend")} style={danger}>{t.suspend}</button>}</div></section>
-  </>}</section></div>}
- </section>
+const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ""));
+const stateOf = (r: Restaurant): State => (r.status === "suspended" ? "suspended" : r.status === "pending" ? "pending" : r.platformControl.paused ? "paused" : "active");
+const TONE: Record<State, BadgeTone> = { active: "green", paused: "amber", suspended: "red", pending: "blue" };
+
+async function getJson<T>(url: string): Promise<T> {
+  const r = await fetch(url, { cache: "no-store" });
+  const j = await r.json().catch(() => null);
+  if (!r.ok || !j?.ok) throw new Error(j?.error?.code || `HTTP_${r.status}`);
+  return j.data as T;
 }
-function Badge({text,bad}:{text:string;bad:boolean}){return <span style={{padding:"3px 10px",borderRadius:999,background:bad?"#fff1f2":"#ecfdf5",color:bad?"#b42318":"#067647",fontSize:12,fontWeight:700}}>{text}</span>}
-const card={padding:14,borderRadius:20,background:"#f8faf9"} as const;
-const input={width:"100%",boxSizing:"border-box",border:"1px solid #dbe5df",borderRadius:10,padding:"9px 10px",background:"#fff",font:"inherit"} as const;
-const overlay={position:"fixed",inset:0,zIndex:100,background:"rgba(15,23,42,.48)",display:"grid",placeItems:"center",padding:12} as const;
-const modal={width:"min(100%,760px)",maxHeight:"92vh",overflowY:"auto",background:"#f8faf9",borderRadius:20,padding:14,display:"grid",gap:10} as const;
-const close={border:0,borderRadius:999,width:32,height:32,background:"#eef2f0",fontSize:18} as const;
-const good={border:0,borderRadius:11,padding:10,background:"#07c160",color:"#fff",fontWeight:850} as const;
-const warn={border:0,borderRadius:11,padding:10,background:"#fff7ed",color:"#c2410c",fontWeight:850} as const;
-const danger={border:0,borderRadius:11,padding:10,background:"#fff1f2",color:"#b42318",fontWeight:850} as const;
+
+export default function RestaurantOversightPanel() {
+  const { locale } = useZhaoXiLocale();
+  const t = C[locale] ?? vi;
+  const [days, setDays] = useState<Period>(30);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
+  const [selected, setSelected] = useState<string | null>(null);
+
+  const list = useClientSWR<ListData>(`admin-restaurants:${days}`, useCallback(() => getJson<ListData>(`/api/admin-restaurants?days=${days}`), [days]), { ttlMs: 20000, keepPreviousData: true });
+  const all = useMemo(() => list.data?.restaurants ?? [], [list.data]);
+  const rows = useMemo(
+    () => all.filter((r) => (filter === "all" || stateOf(r) === filter) && matchesQuery(query, r.name, r.code, r.phone, r.addressText)),
+    [all, filter, query],
+  );
+  const counts = useMemo(() => {
+    const c: Record<State, number> = { active: 0, paused: 0, suspended: 0, pending: 0 };
+    for (const r of all) c[stateOf(r)] += 1;
+    return c;
+  }, [all]);
+  const toggle = (f: Filter) => setFilter((cur) => (cur === f ? "all" : f));
+  const money = (v: number) => formatMoney(v || 0, locale);
+
+  const columns: Column<Restaurant>[] = [
+    { key: "name", header: t.restaurant, label: t.restaurant, primary: true, sortValue: (r) => r.name, render: (r) => <CellTitle title={r.name} sub={r.phone || r.addressText || undefined} /> },
+    { key: "status", header: t.status, label: t.status, sortValue: (r) => stateOf(r), render: (r) => <Badge tone={TONE[stateOf(r)]}>{t[stateOf(r)]}</Badge> },
+    { key: "orders", header: t.orders, label: t.orders, align: "end", sortValue: (r) => r.orders.total, render: (r) => formatNumber(r.orders.total, locale) },
+    { key: "cancelled", header: t.cancelled, label: t.cancelled, align: "end", hideOnPhone: true, sortValue: (r) => r.orders.cancelled, render: (r) => <span className={r.orders.cancelled ? "" : "zx-muted"}>{formatNumber(r.orders.cancelled, locale)}</span> },
+    { key: "food", header: t.foodRevenue, label: t.foodRevenue, align: "end", sortValue: (r) => r.revenue.foodRevenue, render: (r) => <span className="zx-num">{money(r.revenue.foodRevenue)}</span> },
+    { key: "gmv", header: t.gmv, label: t.gmv, align: "end", sortValue: (r) => r.revenue.gmv, render: (r) => <b className="zx-num">{money(r.revenue.gmv)}</b> },
+  ];
+
+  return (
+    <Page>
+      <PageHeader icon={{ service: "food" }} title={t.title} purpose={t.purpose} aside={<><PeriodSwitch value={days} onChange={setDays} /><RefreshButton onClick={() => void list.revalidate()} busy={list.loading} /></>} />
+      <KpiRow
+        items={[
+          { icon: "check", label: t.active, value: formatNumber(counts.active, locale), onClick: () => toggle("active"), active: filter === "active" },
+          { icon: "hourglass", label: t.paused, value: formatNumber(counts.paused, locale), alert: counts.paused > 0, onClick: () => toggle("paused"), active: filter === "paused" },
+          { icon: "cancel", label: t.suspended, value: formatNumber(counts.suspended, locale), onClick: () => toggle("suspended"), active: filter === "suspended" },
+          { icon: "wallet", label: t.gmv, value: <span title={money(list.data?.summary.gmv ?? 0)}>{money(list.data?.summary.gmv ?? 0)}</span>, note: fill(t.gmvNote, { n: days }) },
+        ]}
+      />
+      <FilterBar
+        query={query}
+        onQuery={setQuery}
+        placeholder={t.search}
+        count={rows.length}
+        total={all.length}
+        onClear={query || filter !== "all" ? () => { setQuery(""); setFilter("all"); } : undefined}
+      >
+        <FilterSelect<Filter>
+          label={t.status}
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: "all", label: t.allStatus },
+            { value: "active", label: t.active },
+            { value: "paused", label: t.paused },
+            { value: "suspended", label: t.suspended },
+            ...(counts.pending ? [{ value: "pending" as const, label: t.pending }] : []),
+          ]}
+        />
+      </FilterBar>
+      <DataTable
+        rows={rows}
+        columns={columns}
+        rowKey={(r) => r.id}
+        onRowClick={(r) => setSelected(r.id)}
+        selectedKey={selected}
+        rowActions={(r) => <Button tone="quiet" size="sm" onClick={() => setSelected(r.id)}>{t.open} ›</Button>}
+        initialSort={{ key: "gmv", dir: "desc" }}
+        loading={list.loading}
+        error={Boolean(list.error)}
+        onRetry={() => void list.revalidate()}
+        emptyMessage={t.empty}
+        emptyIcon="store"
+        filtered={Boolean(query) || filter !== "all"}
+      />
+      <RestaurantDrawer id={selected} days={days} t={t} locale={locale} onClose={() => setSelected(null)} onChanged={() => void list.revalidate()} />
+    </Page>
+  );
+}
+
+function RestaurantDrawer({ id, days, t, locale, onClose, onChanged }: { id: string | null; days: Period; t: Copy; locale: ZhaoXiLocale; onClose: () => void; onChanged: () => void }) {
+  const detail = useClientSWR<Detail>(id ? `admin-restaurant:${id}:${days}` : null, useCallback(() => getJson<Detail>(`/api/admin-restaurants/${id}?days=${days}`), [id, days]), { ttlMs: 15000 });
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState("");
+  const [result, setResult] = useState<{ ok: boolean } | null>(null);
+  const money = (v: number) => formatMoney(v || 0, locale);
+  const minus = (v: number) => (Math.round(v || 0) ? `−${money(v)}` : money(0));
+  const d = detail.data;
+  const r = d?.restaurant;
+
+  async function act(action: "pause" | "resume" | "suspend" | "activate") {
+    if (!id) return;
+    if (action === "suspend" && !window.confirm(t.confirmSuspend)) return;
+    setBusy(action);
+    setResult(null);
+    try {
+      const res = await fetch(`/api/admin-restaurants/${id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, reason }) });
+      const j = await res.json().catch(() => null);
+      if (!res.ok || !j?.ok) throw new Error();
+      setReason("");
+      setResult({ ok: true });
+      await detail.revalidate();
+      onChanged();
+    } catch {
+      setResult({ ok: false });
+    } finally {
+      setBusy("");
+    }
+  }
+
+  const close = () => { setReason(""); setResult(null); onClose(); };
+  return (
+    <Drawer
+      open={Boolean(id)}
+      onClose={close}
+      title={r?.name ?? "…"}
+      badge={r && <Badge tone={TONE[stateOf(r)]}>{t[stateOf(r)]}</Badge>}
+      subtitle={r ? [r.phone, r.addressText].filter(Boolean).join(" · ") : undefined}
+    >
+      {!d || !r ? (
+        <SkeletonRows rows={5} height={56} />
+      ) : (
+        <>
+          {r.platformControl.paused && r.platformControl.reason && <p className="zx-muted" style={{ margin: 0 }}>{fill(t.pausedBecause, { r: r.platformControl.reason })}</p>}
+          <DrawerSection title={fill(t.period, { n: days })}>
+            <DetailList
+              items={[
+                [t.gmv, money(d.analytics.revenue.gmv)],
+                [t.foodRevenue, money(d.analytics.revenue.foodRevenue)],
+                [t.completed, formatNumber(d.analytics.orders.completed, locale)],
+                [t.cancelled, formatNumber(d.analytics.orders.cancelled, locale)],
+                [t.inProgress, formatNumber(d.analytics.orders.inProgress, locale)],
+                [t.promotion, minus(d.analytics.revenue.itemPromotionDiscount)],
+                [t.coupon, minus(d.analytics.revenue.couponDiscount)],
+                [t.shipSubsidy, minus(d.analytics.revenue.deliverySubsidy)],
+              ]}
+            />
+          </DrawerSection>
+          <DrawerSection title={t.operations}>
+            <DetailList
+              items={[
+                [t.items, `${r.services.enabled}/${r.services.total}`],
+                [t.soldOut, formatNumber(r.services.soldOut, locale)],
+                [t.members, `${r.members.active}/${r.members.total}`],
+                [t.coupons, `${r.coupons.enabled}/${r.coupons.total}`],
+                [t.kitchen, fill(t.kitchenUnit, { n: r.restaurantOperations.maxActiveKitchenOrders })],
+                [t.partnerPause, r.restaurantOperations.manualPaused ? t.yes : t.no],
+              ]}
+            />
+          </DrawerSection>
+          <DrawerSection title={t.topItems}>
+            {d.analytics.topItems?.length ? (
+              <ol className="zx-rows">
+                {d.analytics.topItems.slice(0, 5).map((x) => (
+                  <li key={x.serviceId}><span>{x.name} <span className="zx-muted">× {formatNumber(x.quantity, locale)}</span></span><b className="zx-num">{money(x.revenue)}</b></li>
+                ))}
+              </ol>
+            ) : <p className="zx-muted" style={{ margin: 0 }}>{t.nothing}</p>}
+          </DrawerSection>
+          <DrawerSection title={t.campaigns}>
+            {d.analytics.campaignPerformance?.some((x) => x.periodRedemptions > 0) ? (
+              <ul className="zx-rows">
+                {d.analytics.campaignPerformance.filter((x) => x.periodRedemptions > 0).slice(0, 5).map((x) => (
+                  <li key={x.id}><span>{x.title || x.code} <span className="zx-muted">· {fill(t.uses, { n: x.periodRedemptions })}</span></span><b className="zx-num">{money(x.completedRevenue)}</b></li>
+                ))}
+              </ul>
+            ) : <p className="zx-muted" style={{ margin: 0 }}>{t.nothing}</p>}
+          </DrawerSection>
+          <DrawerSection title={t.control}>
+            <Field label={t.reason}><textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+              {r.platformControl.paused
+                ? <Button tone="primary" disabled={Boolean(busy)} onClick={() => void act("resume")}>{t.resume}</Button>
+                : <Button tone="warning" disabled={Boolean(busy)} onClick={() => void act("pause")}>{t.pause}</Button>}
+              {r.status === "suspended"
+                ? <Button tone="secondary" disabled={Boolean(busy)} onClick={() => void act("activate")}>{t.activate}</Button>
+                : <Button tone="danger" disabled={Boolean(busy)} onClick={() => void act("suspend")}>{t.suspend}</Button>}
+              {result && <InlineStatus tone={result.ok ? "ok" : "error"}>{result.ok ? t.done : t.failed}</InlineStatus>}
+            </div>
+          </DrawerSection>
+        </>
+      )}
+    </Drawer>
+  );
+}

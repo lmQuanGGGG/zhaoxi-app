@@ -1,10 +1,10 @@
 "use client";
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import { useZhaoXiLocale } from "@zhaoxi/i18n";
 import { getCached, setCached } from "./_lib/client-cache";
-import { adminCopy } from "./_lib/admin-copy";
+import { adminCopy, formatMoney } from "./_lib/admin-copy";
 import { ErrorState, SkeletonRows } from "./_components/ui";
-import { IconArt, Mark, PanelHead, SectionTitle, Stat, StatGrid } from "./_components/panel-kit";
+import { Badge, Button, Field, FormGrid, InlineStatus, KpiRow, Notice, Page, PageHeader, Section } from "./_components/panel-kit";
 
 type Window = { start: string; end: string };
 type LiveWeather = {
@@ -120,7 +120,7 @@ const copy = {
   },
   "vi-VN": {
     title: "Chính sách phí giao hàng & Phụ phí thời tiết",
-    hint: "Quản lý tập trung phí giao đồ ăn, trợ giá đối tác và tự động tính phụ phí thời tiết theo Open-Meteo API.",
+    hint: "Phí giao đồ ăn, phần đối tác trợ giá và phụ phí khi trời mưa bão.",
     base: "Phí cơ bản đoạn đầu (VND)",
     baseKm: "Khoảng cách cơ bản (km)",
     perKm: "Phí mỗi km vượt mức (VND)",
@@ -184,20 +184,31 @@ const copy = {
   },
 } as const;
 
-const money = (n: number) => `${Math.round(n).toLocaleString("vi-VN")} VND`;
 
+const EXTRA = {
+  "vi-VN": { distanceTitle: "Cước theo khoảng cách", providerGoogle: "Google Maps (khuyến nghị)", providerGeo: "Đường chim bay", firstLeg: "{km} km đầu: {fee}", beyond: "Sau đó: thêm {fee} mỗi km", windowsLine: "Nhà hàng trợ giá tối đa {fee} trong khung {w}", weatherLine: "Mưa nhỏ +{a} · mưa vừa +{b} · mưa to +{c}", weatherOff: "Không cộng phụ phí thời tiết", example: "Ví dụ đơn 5 km lúc mưa vừa", distanceFee: "Cước 5 km", rainFee: "Phụ phí mưa vừa", courierPay: "Khách trả phí giao thẳng cho tài xế", noLive: "Chưa có số liệu thời tiết lúc này.", failed: "Không lưu được, thử lại sau.", windowN: "Khung {n}", from: "Từ", to: "Đến", weatherSource: "Số liệu thời tiết Đà Nẵng, cập nhật tự động", weatherTitle: "Phụ phí thời tiết" },
+  "en-US": { distanceTitle: "Distance pricing", providerGoogle: "Google Maps (recommended)", providerGeo: "Straight-line distance", firstLeg: "First {km} km: {fee}", beyond: "After that: {fee} per extra km", windowsLine: "Restaurants cover up to {fee} during {w}", weatherLine: "Light rain +{a} · moderate +{b} · heavy +{c}", weatherOff: "No weather surcharge", example: "Example: 5 km order in moderate rain", distanceFee: "5 km fare", rainFee: "Moderate rain", courierPay: "Customers pay the rider directly", noLive: "No weather reading right now.", failed: "Could not save, try again later.", windowN: "Window {n}", from: "From", to: "To", weatherSource: "Da Nang weather, updated automatically", weatherTitle: "Weather surcharge" },
+  "zh-CN": { distanceTitle: "按距离计费", providerGoogle: "Google 地图（推荐）", providerGeo: "直线距离", firstLeg: "前 {km} 公里：{fee}", beyond: "之后每公里加 {fee}", windowsLine: "{w} 期间商家最多补贴 {fee}", weatherLine: "小雨 +{a} · 中雨 +{b} · 大雨 +{c}", weatherOff: "不加天气附加费", example: "示例：中雨时 5 公里订单", distanceFee: "5 公里运费", rainFee: "中雨附加费", courierPay: "客户直接付配送费给骑手", noLive: "暂无天气数据。", failed: "保存失败，请稍后重试。", windowN: "时段 {n}", from: "从", to: "到", weatherSource: "岘港天气，自动更新", weatherTitle: "天气附加费" },
+  "zh-TW": { distanceTitle: "按距離計費", providerGoogle: "Google 地圖（推薦）", providerGeo: "直線距離", firstLeg: "前 {km} 公里：{fee}", beyond: "之後每公里加 {fee}", windowsLine: "{w} 期間商家最多補貼 {fee}", weatherLine: "小雨 +{a} · 中雨 +{b} · 大雨 +{c}", weatherOff: "不加天氣附加費", example: "範例：中雨時 5 公里訂單", distanceFee: "5 公里運費", rainFee: "中雨附加費", courierPay: "客戶直接付配送費給騎手", noLive: "暫無天氣資料。", failed: "儲存失敗，請稍後重試。", windowN: "時段 {n}", from: "從", to: "到", weatherSource: "峴港天氣，自動更新", weatherTitle: "天氣附加費" },
+} as const;
+const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ""));
+
+/** Food delivery fee, restaurant subsidy and weather surcharge. Paused while third-party couriers deliver. */
 export default function DeliveryPricingPanel() {
   const { locale } = useZhaoXiLocale();
   const t = copy[locale];
+  const x = EXTRA[locale] ?? EXTRA["vi-VN"];
+  const ui = adminCopy(locale);
+  const money = (n: number) => formatMoney(Math.round(n), locale);
   const cacheKey = "admin_delivery_policy";
   const [policy, setPolicy] = useState<Policy>(() => getCached<Policy>(cacheKey) || fallback);
   const [showConfig, setShowConfig] = useState(false);
-  const [msg, setMsg] = useState("");
+  const [result, setResult] = useState<boolean | null>(null);
+  const [saving, setSaving] = useState(false);
   // The form edits the stored policy only: the built-in defaults are never shown as if they were it.
   const [ready, setReady] = useState(() => getCached<Policy>(cacheKey) !== null);
   const [loadError, setLoadError] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const ui = adminCopy(locale);
 
   useEffect(() => {
     fetch("/api/delivery-pricing-policy", { cache: "no-store" })
@@ -218,399 +229,121 @@ export default function DeliveryPricingPanel() {
     const d = 5;
     const distanceGross = policy.baseFee + Math.max(0, Math.ceil(d - policy.baseDistanceKm)) * policy.perKmFee;
     const weatherSurcharge = policy.weatherSurchargeEnabled ? policy.weatherModerateRainFee : 0;
-    const gross = distanceGross + weatherSurcharge;
     const subsidy = Math.min(distanceGross, policy.partnerSubsidyAmount);
-    return {
-      d,
-      distanceGross,
-      weatherSurcharge,
-      gross,
-      subsidy,
-      customer: Math.max(0, gross - subsidy),
-    };
+    return { distanceGross, weatherSurcharge, subsidy, customer: Math.max(0, distanceGross + weatherSurcharge - subsidy) };
   }, [policy]);
 
+  const set = (patch: Partial<Policy>) => { setPolicy((v) => ({ ...v, ...patch })); setResult(null); };
+  const num = (key: keyof Policy) => (e: ChangeEvent<HTMLInputElement>) => set({ [key]: Number(e.target.value) } as Partial<Policy>);
   function setWindow(index: number, key: keyof Window, value: string) {
-    setPolicy((v) => ({
-      ...v,
-      subsidyWindows: v.subsidyWindows.map((w, i) => (i === index ? { ...w, [key]: value } : w)),
-    }));
+    setPolicy((v) => ({ ...v, subsidyWindows: v.subsidyWindows.map((w, i) => (i === index ? { ...w, [key]: value } : w)) }));
+    setResult(null);
   }
 
   async function save() {
-    setMsg("");
-    const r = await fetch("/api/delivery-pricing-policy", {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(policy),
-    });
-    const j = await r.json();
-    if (r.ok && j?.ok) {
+    setSaving(true);
+    setResult(null);
+    try {
+      const r = await fetch("/api/delivery-pricing-policy", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(policy) });
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j?.ok) throw new Error();
       const nextPolicy = { ...fallback, ...j.data };
       setPolicy(nextPolicy);
       setCached(cacheKey, nextPolicy);
-      setMsg(t.saved);
-      setTimeout(() => setMsg(""), 4000);
-    } else {
-      setMsg(j?.error?.message || j?.error?.code || "ERROR");
+      setResult(true);
+    } catch {
+      setResult(false);
+    } finally {
+      setSaving(false);
     }
   }
 
   const live = policy.liveWeather;
-  const isRain = (live?.surcharge || 0) > 0;
+  const hasLive = live != null && live.temperature !== undefined;
 
   return (
-    <section style={{ display: "grid", gap: 16, maxWidth: 980, margin: "0 auto" }}>
-      <PanelHead icon="delivery" title={t.title} sub={t.hint} />
-
-      {/* 3rd-Party Courier Mode Active Banner */}
-      <section
-        style={{
-          ...card,
-          border: "1px solid #00B092",
-          background: "linear-gradient(135deg, #F0FDF4 0%, #ECFDF5 100%)",
-          display: "grid",
-          gap: 12,
-        }}
-      >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 14 }}>
-          <div style={{ display: "grid", gap: 6, flex: 1, minWidth: 260 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <IconArt icon="scooter" size={30} />
-              <b style={{ fontSize: 16, color: "#065F46" }}>{t.courierNoticeTitle}</b>
-            </div>
-            <p style={{ margin: 0, fontSize: 13, color: "#047857", lineHeight: 1.5 }}>
-              {t.courierNoticeDesc}
-            </p>
-            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 4 }}>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 10px", borderRadius: 9, background: "#fff", border: "1px solid #00B092", boxShadow: "0 1px 2px rgba(0,0,0,0.04)" }}>
-                <img src="/couriers/green-sm.png" alt="Xanh SM" style={{ height: 16, width: "auto", objectFit: "contain" }} />
-                <strong style={{ color: "#065F46", fontSize: 12 }}>Xanh SM</strong>
-              </span>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 10px", borderRadius: 9, background: "#fff", border: "1px solid #00B14F", boxShadow: "0 1px 2px rgba(0,0,0,0.04)" }}>
-                <img src="/couriers/grab.png" alt="Grab" style={{ height: 16, width: "auto", objectFit: "contain" }} />
-                <strong style={{ color: "#00B14F", fontSize: 12 }}>Grab</strong>
-              </span>
-              <span style={{ display: "inline-flex", alignItems: "center", fontSize: 12, color: "#065F46", fontWeight: 700 }}><Mark kind="wallet" />Direct Pay (Khách trả trực tiếp tài xế)</span>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowConfig((v) => !v)}
-            className={showConfig ? "zx-admin-action zx-admin-action--quiet" : "zx-admin-action"}
-            aria-expanded={showConfig}
-          >
-            <IconArt icon="gear" size={18} />
-            {showConfig ? t.hideLegacyConfig : t.showLegacyConfig}
-            <span aria-hidden="true" style={{ display: "inline-block", transform: `rotate(${showConfig ? -90 : 90}deg)`, fontSize: 16, lineHeight: 1 }}>›</span>
-          </button>
-        </div>
-      </section>
+    <Page>
+      <PageHeader
+        icon="delivery"
+        title={t.title}
+        purpose={t.hint}
+        aside={<>{result !== null && <InlineStatus tone={result ? "ok" : "error"}>{result ? t.saved : x.failed}</InlineStatus>}<Button onClick={() => setShowConfig((v) => !v)} aria-expanded={showConfig}>{showConfig ? t.hideLegacyConfig : t.showLegacyConfig}</Button></>}
+        primary={showConfig && ready ? <Button tone="primary" disabled={saving} onClick={() => void save()}>{t.save}</Button> : undefined}
+      />
+      <Notice tone="green">
+        <b>{t.courierNoticeTitle}</b>
+        <br />
+        {t.courierNoticeDesc} <Badge tone="green">{x.courierPay}</Badge>
+      </Notice>
 
       {showConfig && !ready && (
-        <section style={card}>
-          {loadError ? <ErrorState message={ui.loadError} retryLabel={ui.retry} onRetry={() => { setLoadError(false); setAttempt((n) => n + 1); }} /> : <SkeletonRows rows={4} />}
-        </section>
+        <Section>
+          {loadError ? (
+            <ErrorState message={ui.loadError} retryLabel={ui.retry} onRetry={() => { setLoadError(false); setAttempt((n) => n + 1); }} />
+          ) : (
+            <SkeletonRows rows={4} />
+          )}
+        </Section>
       )}
       {showConfig && ready && (
         <>
-      {/* Live Weather Indicator Card */}
-      <section
-        style={{
-          ...card,
-          border: "1px solid #BAE6FD",
-          background: isRain ? "#FEF3C7" : "#F0F9FF",
-        }}
-      >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <IconArt icon={isRain ? "rain" : "sun"} size={34} />
-            <div>
-              <b style={{ fontSize: 14, color: isRain ? "#B45309" : "#0369A1" }}>{t.liveWeather}</b>
-              <p style={{ margin: "2px 0 0", fontSize: 12, color: "#475569" }}>
-                Nguồn: <b>Open-Meteo Live API (Đà Nẵng: 16.05°N, 108.20°E)</b>
-              </p>
-            </div>
-          </div>
-          <div style={{ display: "flex", gap: 8 }}>
-            <div style={badgeStyle}>
-              <span>{t.temp}:</span>
-              <b>{live?.temperature !== undefined ? `${live.temperature}°C` : "33°C"}</b>
-            </div>
-            <div style={badgeStyle}>
-              <span>{t.precip}:</span>
-              <b>{live?.precipitationMm !== undefined ? `${live.precipitationMm} mm` : "0.0 mm"}</b>
-            </div>
-            <div style={{ ...badgeStyle, background: isRain ? "#F59E0B" : "#10B981", color: "#fff" }}>
-              <span>{t.currentSurcharge}:</span>
-              <b>{money(live?.surcharge || 0)}</b>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Main Distance Pricing */}
-      <section style={card}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid #E2E8F0", paddingBottom: 10 }}>
-          <SectionTitle icon="pin">Cấu hình cước theo khoảng cách</SectionTitle>
-          <label style={check}>
-            <input
-              type="checkbox"
-              checked={policy.enabled}
-              onChange={(e) => setPolicy((v) => ({ ...v, enabled: e.target.checked }))}
-            />
-            {t.enabled}
-          </label>
-        </div>
-
-        <div style={grid3}>
-          <Field label={t.base}>
-            <input
-              style={inputStyle}
-              type="number"
-              min={0}
-              step={1000}
-              value={policy.baseFee}
-              onChange={(e) => setPolicy((v) => ({ ...v, baseFee: Number(e.target.value) }))}
-            />
-          </Field>
-          <Field label={t.baseKm}>
-            <input
-              style={inputStyle}
-              type="number"
-              min={0.1}
-              step="0.5"
-              value={policy.baseDistanceKm}
-              onChange={(e) => setPolicy((v) => ({ ...v, baseDistanceKm: Number(e.target.value) }))}
-            />
-          </Field>
-          <Field label={t.perKm}>
-            <input
-              style={inputStyle}
-              type="number"
-              min={0}
-              step={500}
-              value={policy.perKmFee}
-              onChange={(e) => setPolicy((v) => ({ ...v, perKmFee: Number(e.target.value) }))}
-            />
-          </Field>
-        </div>
-
-        <div style={grid2}>
-          <Field label={t.subsidy}>
-            <input
-              style={inputStyle}
-              type="number"
-              min={0}
-              step={1000}
-              value={policy.partnerSubsidyAmount}
-              onChange={(e) => setPolicy((v) => ({ ...v, partnerSubsidyAmount: Number(e.target.value) }))}
-            />
-          </Field>
-          <Field label={t.radius}>
-            <input
-              style={inputStyle}
-              type="number"
-              min={1}
-              step="0.5"
-              value={policy.maxDeliveryRadiusKm}
-              onChange={(e) => setPolicy((v) => ({ ...v, maxDeliveryRadiusKm: Number(e.target.value) }))}
-            />
-          </Field>
-        </div>
-
-        <Field label={t.windows}>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-            {policy.subsidyWindows.slice(0, 2).map((w, i) => (
-              <div key={i} style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-                <input
-                  style={inputStyle}
-                  type="time"
-                  value={w.start}
-                  onChange={(e) => setWindow(i, "start", e.target.value)}
-                />
-                <input
-                  style={inputStyle}
-                  type="time"
-                  value={w.end}
-                  onChange={(e) => setWindow(i, "end", e.target.value)}
-                />
-              </div>
-            ))}
-          </div>
-        </Field>
-
-        <div style={grid2}>
-          <Field label={t.provider}>
-            <select
-              style={inputStyle}
-              value={policy.distanceProvider}
-              onChange={(e) => setPolicy((v) => ({ ...v, distanceProvider: e.target.value }))}
-            >
-              <option value="google_routes">Google Routes (Khuyến nghị)</option>
-              <option value="geo_fallback">Đo khoảng cách địa lý (Haversine)</option>
-            </select>
-          </Field>
-          <Field label={t.timezone}>
-            <input
-              style={inputStyle}
-              value={policy.timezone}
-              onChange={(e) => setPolicy((v) => ({ ...v, timezone: e.target.value }))}
-            />
-          </Field>
-        </div>
-        <label style={check}>
-          <input
-            type="checkbox"
-            checked={policy.allowGeoFallback}
-            onChange={(e) => setPolicy((v) => ({ ...v, allowGeoFallback: e.target.checked }))}
+          <KpiRow
+            items={[
+              { icon: "truck", label: x.distanceFee, value: money(example.distanceGross) },
+              { icon: "rain", label: x.rainFee, value: `+${money(example.weatherSurcharge)}` },
+              { icon: "store", label: t.subsidy.replace(/\s*\(VND\)/, ""), value: `−${money(example.subsidy)}` },
+              { icon: "wallet", label: t.customer, value: money(example.customer), note: x.example },
+            ]}
           />
-          {t.fallback}
-        </label>
-      </section>
-
-      {/* Weather Surcharge Configuration */}
-      <section style={card}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid #E2E8F0", paddingBottom: 10 }}>
-          <div>
-            <SectionTitle icon="rain">{t.weatherTitle}</SectionTitle>
-            <p style={{ margin: "3px 0 0", fontSize: 12, color: "#64748B" }}>{t.weatherHint}</p>
-          </div>
-          <label style={check}>
-            <input
-              type="checkbox"
-              checked={policy.weatherSurchargeEnabled}
-              onChange={(e) => setPolicy((v) => ({ ...v, weatherSurchargeEnabled: e.target.checked }))}
-            />
-            {t.weatherEnabled}
-          </label>
-        </div>
-
-        <div style={grid3}>
-          <Field label={<><IconArt icon="drizzle" size={18} />{t.lightRain}</>}>
-            <input
-              style={inputStyle}
-              type="number"
-              min={0}
-              step={1000}
-              value={policy.weatherLightRainFee}
-              onChange={(e) => setPolicy((v) => ({ ...v, weatherLightRainFee: Number(e.target.value) }))}
-            />
-          </Field>
-          <Field label={<><IconArt icon="rain" size={18} />{t.moderateRain}</>}>
-            <input
-              style={inputStyle}
-              type="number"
-              min={0}
-              step={1000}
-              value={policy.weatherModerateRainFee}
-              onChange={(e) => setPolicy((v) => ({ ...v, weatherModerateRainFee: Number(e.target.value) }))}
-            />
-          </Field>
-          <Field label={<><IconArt icon="storm" size={18} />{t.heavyRain}</>}>
-            <input
-              style={inputStyle}
-              type="number"
-              min={0}
-              step={1000}
-              value={policy.weatherHeavyRainFee}
-              onChange={(e) => setPolicy((v) => ({ ...v, weatherHeavyRainFee: Number(e.target.value) }))}
-            />
-          </Field>
-        </div>
-      </section>
-
-      {/* Formula & Live Calculation Preview */}
-      <section style={{ ...card, background: "#F0FDF4", border: "1px solid #BBF7D0" }}>
-        <SectionTitle icon="receipt">{t.formula}</SectionTitle>
-        <p style={{ fontSize: 12, lineHeight: 1.6, margin: "8px 0 0", color: "#1E293B" }}>
-          <Mark kind="pin" />Đoạn đầu: <b>0–{policy.baseDistanceKm} km</b> = <b>{money(policy.baseFee)}</b>
-          <br />
-          <Mark kind="truck" />Vượt mức: <b>&gt; {policy.baseDistanceKm} km</b> = <b>{money(policy.baseFee)}</b> + <b>{money(policy.perKmFee)}/km</b>
-          <br />
-          <Mark kind="calendar" />Khung giờ trợ giá nhà hàng: <b>{policy.subsidyWindows.map((w) => `${w.start}–${w.end}`).join(" · ")}</b> (Trợ giá tối đa <b>{money(policy.partnerSubsidyAmount)}</b>)
-          <br />
-          <Mark kind="rain" />Phụ phí thời tiết tự động:{" "}
-          {policy.weatherSurchargeEnabled ? (
-            <span>
-              Mưa nhỏ <b>+{money(policy.weatherLightRainFee)}</b> · Mưa vừa <b>+{money(policy.weatherModerateRainFee)}</b> · Mưa to/Dông <b>+{money(policy.weatherHeavyRainFee)}</b>
-            </span>
-          ) : (
-            <span style={{ color: "#DC2626" }}>Đang tắt</span>
-          )}
-        </p>
-
-        <StatGrid min={150}>
-          <Stat icon="truck" label="Khoảng cách 5 km" value={money(example.distanceGross)} />
-          <Stat icon="rain" label="Mô phỏng mưa vừa" value={`+${money(example.weatherSurcharge)}`} />
-          <Stat icon="store" label={t.subsidy} value={`−${money(example.subsidy)}`} />
-          <Stat icon="wallet" label={t.customer} value={money(example.customer)} />
-        </StatGrid>
-      </section>
-
-      <button
-        type="button"
-        onClick={() => void save()}
-        className="zx-admin-action"
-        style={{ justifyContent: "center", minHeight: 46, fontSize: 14 }}
-      >
-        {t.save}
-      </button>
-
-      {msg && (
-        <div style={{ padding: "10px 14px", borderRadius: 10, background: msg.includes("ERROR") || msg.includes("ADMIN") ? "#FEE2E2" : "#DCFCE7", color: msg.includes("ERROR") || msg.includes("ADMIN") ? "#991B1B" : "#166534", fontSize: 13, fontWeight: 700 }}>
-          {msg}
-        </div>
-      )}
+          <Section title={x.distanceTitle} sub={`${fill(x.firstLeg, { km: policy.baseDistanceKm, fee: money(policy.baseFee) })} · ${fill(x.beyond, { fee: money(policy.perKmFee) })}`} aside={<label className="zx-check"><input type="checkbox" checked={policy.enabled} onChange={(e) => set({ enabled: e.target.checked })} /> {t.enabled}</label>}>
+            <FormGrid>
+              <Field label={t.base}><input type="number" min={0} step={1000} value={policy.baseFee} onChange={num("baseFee")} /></Field>
+              <Field label={t.baseKm}><input type="number" min={0.1} step="0.5" value={policy.baseDistanceKm} onChange={num("baseDistanceKm")} /></Field>
+              <Field label={t.perKm}><input type="number" min={0} step={500} value={policy.perKmFee} onChange={num("perKmFee")} /></Field>
+              <Field label={t.radius}><input type="number" min={1} step="0.5" value={policy.maxDeliveryRadiusKm} onChange={num("maxDeliveryRadiusKm")} /></Field>
+              <Field label={t.provider}>
+                <select value={policy.distanceProvider} onChange={(e) => set({ distanceProvider: e.target.value })}>
+                  <option value="google_routes">{x.providerGoogle}</option>
+                  <option value="geo_fallback">{x.providerGeo}</option>
+                </select>
+              </Field>
+              <Field label={t.timezone}><input value={policy.timezone} onChange={(e) => set({ timezone: e.target.value })} /></Field>
+            </FormGrid>
+            <label className="zx-check"><input type="checkbox" checked={policy.allowGeoFallback} onChange={(e) => set({ allowGeoFallback: e.target.checked })} /> {t.fallback}</label>
+          </Section>
+          <Section title={t.windows} sub={fill(x.windowsLine, { fee: money(policy.partnerSubsidyAmount), w: policy.subsidyWindows.map((w) => `${w.start}–${w.end}`).join(", ") })}>
+            <FormGrid>
+              <Field label={t.subsidy}><input type="number" min={0} step={1000} value={policy.partnerSubsidyAmount} onChange={num("partnerSubsidyAmount")} /></Field>
+              {policy.subsidyWindows.slice(0, 2).map((w, i) => (
+                <Field key={i} label={fill(x.windowN, { n: i + 1 })}>
+                  <span style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                    <input type="time" aria-label={x.from} value={w.start} onChange={(e) => setWindow(i, "start", e.target.value)} />
+                    <input type="time" aria-label={x.to} value={w.end} onChange={(e) => setWindow(i, "end", e.target.value)} />
+                  </span>
+                </Field>
+              ))}
+            </FormGrid>
+          </Section>
+          <Section
+            title={x.weatherTitle}
+            sub={policy.weatherSurchargeEnabled ? fill(x.weatherLine, { a: money(policy.weatherLightRainFee), b: money(policy.weatherModerateRainFee), c: money(policy.weatherHeavyRainFee) }) : x.weatherOff}
+            aside={<label className="zx-check"><input type="checkbox" checked={policy.weatherSurchargeEnabled} onChange={(e) => set({ weatherSurchargeEnabled: e.target.checked })} /> {t.weatherEnabled}</label>}
+          >
+            {hasLive ? (
+              <Notice tone={(live?.surcharge ?? 0) > 0 ? "amber" : "blue"}>
+                {x.weatherSource}: {t.temp} <b>{live?.temperature}°C</b> · {t.precip} <b>{live?.precipitationMm} mm</b> · {t.currentSurcharge} <b>{money(live?.surcharge ?? 0)}</b>
+              </Notice>
+            ) : (
+              <p className="zx-muted" style={{ margin: 0 }}>{x.noLive}</p>
+            )}
+            <FormGrid>
+              <Field label={t.lightRain}><input type="number" min={0} step={1000} value={policy.weatherLightRainFee} onChange={num("weatherLightRainFee")} /></Field>
+              <Field label={t.moderateRain}><input type="number" min={0} step={1000} value={policy.weatherModerateRainFee} onChange={num("weatherModerateRainFee")} /></Field>
+              <Field label={t.heavyRain}><input type="number" min={0} step={1000} value={policy.weatherHeavyRainFee} onChange={num("weatherHeavyRainFee")} /></Field>
+            </FormGrid>
+          </Section>
         </>
       )}
-    </section>
+    </Page>
   );
 }
-
-function Field({ label, children }: { label: ReactNode; children: ReactNode }) {
-  return (
-    <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 600, color: "#475569" }}>
-      <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>{label}</span>
-      <div>{children}</div>
-    </label>
-  );
-}
-
-const inputStyle: CSSProperties = {
-  width: "100%",
-  boxSizing: "border-box",
-  padding: "10px 12px",
-  borderRadius: 10,
-  border: "1px solid #CBD5E1",
-  background: "#F8FAFC",
-  fontSize: 13,
-  color: "#0F172A",
-  outline: "none",
-};
-
-const badgeStyle: CSSProperties = {
-  display: "inline-flex",
-  alignItems: "center",
-  gap: 5,
-  padding: "4px 10px",
-  borderRadius: 8,
-  background: "#FFFFFF",
-  border: "1px solid #E2E8F0",
-  fontSize: 12,
-  color: "#334155",
-};
-
-const card: CSSProperties = {
-  display: "grid",
-  gap: 14,
-  padding: 16,
-  border: "1px solid #E2E8F0",
-  borderRadius: 16,
-  background: "#FFFFFF",
-  boxShadow: "none",
-};
-
-const grid2: CSSProperties = { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 };
-const grid3: CSSProperties = { display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 };
-const check: CSSProperties = { display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 700, color: "#1E293B", cursor: "pointer" };
