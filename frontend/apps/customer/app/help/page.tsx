@@ -6,11 +6,11 @@ import {apiLocale,useZhaoXiAppLocale} from "@zhaoxi/i18n";
 import {CustomerPageHeader,CustomerShell} from "../_components/CustomerShell";
 
 const C={
- "vi-VN":{title:"Trung tâm trợ giúp ZhaoXi",search:"Tìm câu trả lời…",empty:"Chưa có bài hướng dẫn phù hợp",support:"Vẫn cần hỗ trợ?",message:"Mở Message Center"},
- "zh-CN":{title:"赵喜帮助中心",search:"搜索答案…",empty:"暂无匹配的帮助文章",support:"仍需要帮助？",message:"打开消息中心"},
- "zh-TW":{title:"趙喜幫助中心",search:"搜尋答案…",empty:"暫無符合的幫助文章",support:"仍需要協助？",message:"開啟訊息中心"},
- "en-US":{title:"ZhaoXi Help Center",search:"Search for answers…",empty:"No matching help articles",support:"Still need help?",message:"Open Message Center"},
- "ko-KR":{title:"ZhaoXi 도움말 센터",search:"답변 검색…",empty:"일치하는 도움말이 없어요",support:"아직 도움이 필요하신가요?",message:"메시지 센터 열기"}
+ "vi-VN":{title:"Trung tâm trợ giúp ZhaoXi",search:"Tìm câu trả lời…",empty:"Chưa có bài hướng dẫn phù hợp",support:"Vẫn cần hỗ trợ?",message:"Mở Message Center",chat:"Chat trực tiếp với ZhaoXi Support"},
+ "zh-CN":{title:"赵喜帮助中心",search:"搜索答案…",empty:"暂无匹配的帮助文章",support:"仍需要帮助？",message:"打开消息中心",chat:"与赵喜客服直接聊天"},
+ "zh-TW":{title:"趙喜幫助中心",search:"搜尋答案…",empty:"暫無符合的幫助文章",support:"仍需要協助？",message:"開啟訊息中心",chat:"與趙喜客服直接聊天"},
+ "en-US":{title:"ZhaoXi Help Center",search:"Search for answers…",empty:"No matching help articles",support:"Still need help?",message:"Open Message Center",chat:"Chat directly with ZhaoXi Support"},
+ "ko-KR":{title:"ZhaoXi 도움말 센터",search:"답변 검색…",empty:"일치하는 도움말이 없어요",support:"아직 도움이 필요하신가요?",message:"메시지 센터 열기",chat:"ZhaoXi 고객센터와 바로 채팅하세요"}
 } as const;
 
 export default function Help(){
@@ -57,7 +57,7 @@ export default function Help(){
     <section style={{padding:16,border:"1px solid #BBF7D0",borderRadius:16,background:"#F0FDF4",display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}>
      <div>
       <b style={{fontSize:13.5,color:"#166534"}}>{t.support}</b>
-      <span style={{display:"block",fontSize:12,color:"#15803D",marginTop:2}}>Chat trực tiếp với ZhaoXi Support</span>
+      <span style={{display:"block",fontSize:12,color:"#15803D",marginTop:2}}>{t.chat}</span>
      </div>
      <Link href="/messages" style={{display:"inline-flex",alignItems:"center",padding:"9px 14px",borderRadius:12,background:"#059669",color:"#FFFFFF",textDecoration:"none",fontWeight:750,fontSize:12}}>
       {t.message} ›

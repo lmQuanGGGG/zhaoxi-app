@@ -20,11 +20,11 @@ type Account={
   betaAccess:Array<{role:string;status:string}>;
 };
 const copy={
-  "vi-VN":{title:"Tài khoản ZhaoXi",save:"Lưu hồ sơ",name:"Họ và tên",phone:"Số điện thoại",email:"Email",roles:"Vai trò của tôi",switchRole:"Chuyển sang",linked:"Liên kết tài khoản",wechat:"WeChat",saved:"Đã lưu hồ sơ và ghi nhớ tài khoản trên thiết bị quét",switching:"Đang chuyển…",security:"Thiết bị & phiên đăng nhập",current:"Thiết bị hiện tại",revoke:"Đăng xuất thiết bị",logoutAll:"Đăng xuất tất cả",noDevices:"Không có phiên hoạt động",lastSeen:"Hoạt động",confirmAll:"Đăng xuất toàn bộ phiên ZhaoXi?",upgradeWechat:"Liên kết và đăng nhập bằng WeChat",customer:"Khách hàng",partner:"Đối tác",driver:"Tài xế",admin:"Quản trị",activeStore:"Đang chọn",selectStore:"Chọn quán này"},
-  "zh-CN":{title:"赵喜账户",save:"保存资料",name:"姓名",phone:"手机号码",email:"邮箱",roles:"我的角色",switchRole:"切换到",linked:"账户关联",wechat:"微信",saved:"资料已保存，此扫码设备将记住此账户",switching:"正在切换…",security:"设备与登录会话",current:"当前设备",revoke:"退出此设备",logoutAll:"退出所有设备",noDevices:"暂无活动会话",lastSeen:"最近活动",confirmAll:"退出所有赵喜登录会话？",upgradeWechat:"关联并使用微信登录",customer:"客户",partner:"合作伙伴",driver:"配送员",admin:"管理端",activeStore:"当前店铺",selectStore:"选择此店"},
-  "zh-TW":{title:"趙喜帳戶",save:"儲存資料",name:"姓名",phone:"手機號碼",email:"Email",roles:"我的角色",switchRole:"切換至",linked:"帳戶連結",wechat:"微信",saved:"資料已儲存，此掃碼裝置將記住此帳戶",switching:"正在切換…",security:"裝置與登入工作階段",current:"目前裝置",revoke:"登出此裝置",logoutAll:"登出所有裝置",noDevices:"沒有活動工作階段",lastSeen:"最近活動",confirmAll:"登出所有趙喜工作階段？",upgradeWechat:"連結並使用微信登入",customer:"客戶",partner:"合作夥伴",driver:"配送員",admin:"管理端",activeStore:"目前店鋪",selectStore:"選擇此店"},
-  "en-US":{title:"ZhaoXi account",save:"Save profile",name:"Full name",phone:"Phone",email:"Email",roles:"My roles",switchRole:"Switch to",linked:"Account links",wechat:"WeChat",saved:"Profile saved; this scanner device will remember the account",switching:"Switching…",security:"Devices & sessions",current:"Current device",revoke:"Sign out device",logoutAll:"Sign out all",noDevices:"No active sessions",lastSeen:"Last active",confirmAll:"Sign out all ZhaoXi sessions?",upgradeWechat:"Link and sign in with WeChat",customer:"Customer",partner:"Partner",driver:"Driver",admin:"Admin",activeStore:"Active store",selectStore:"Select store"},
-  "ko-KR":{title:"ZhaoXi 계정",save:"프로필 저장",name:"이름",phone:"전화번호",email:"이메일",roles:"내 역할",switchRole:"전환:",linked:"계정 연결",wechat:"WeChat",saved:"프로필을 저장했어요. 이 기기에서 계정을 기억해요",switching:"전환 중…",security:"기기 및 세션",current:"현재 기기",revoke:"기기 로그아웃",logoutAll:"모든 기기 로그아웃",noDevices:"활성 세션이 없어요",lastSeen:"최근 활동",confirmAll:"모든 ZhaoXi 세션에서 로그아웃할까요?",upgradeWechat:"WeChat 연결 후 로그인",customer:"고객",partner:"파트너",driver:"기사",admin:"관리자",activeStore:"현재 매장",selectStore:"매장 선택"},
+  "vi-VN":{title:"Tài khoản ZhaoXi",save:"Lưu hồ sơ",name:"Họ và tên",phone:"Số điện thoại",email:"Email",roles:"Vai trò của tôi",switchRole:"Chuyển sang",linked:"Liên kết tài khoản",wechat:"WeChat",saved:"Đã lưu hồ sơ và ghi nhớ tài khoản trên thiết bị quét",switching:"Đang chuyển…",security:"Thiết bị & phiên đăng nhập",current:"Thiết bị hiện tại",revoke:"Đăng xuất thiết bị",logoutAll:"Đăng xuất tất cả",noDevices:"Không có phiên hoạt động",lastSeen:"Hoạt động",confirmAll:"Đăng xuất toàn bộ phiên ZhaoXi?",upgradeWechat:"Liên kết và đăng nhập bằng WeChat",customer:"Khách hàng",partner:"Đối tác",driver:"Tài xế",admin:"Quản trị",activeStore:"Đang chọn",selectStore:"Chọn quán này",phoneInvalid:"Số điện thoại không hợp lệ. Nhập 8–15 chữ số, có thể bắt đầu bằng +.",saveFailed:"Không thể lưu số điện thoại. Vui lòng thử lại.",phonePlaceholder:"Ví dụ: +84 942 411 045",phoneHint:"Có thể thêm mới hoặc thay đổi số điện thoại, rồi bấm lưu.",saving:"Đang lưu…",syncing:"Hệ thống đang đồng bộ. Vui lòng thử lại sau giây lát."},
+  "zh-CN":{title:"赵喜账户",save:"保存资料",name:"姓名",phone:"手机号码",email:"邮箱",roles:"我的角色",switchRole:"切换到",linked:"账户关联",wechat:"微信",saved:"资料已保存，此扫码设备将记住此账户",switching:"正在切换…",security:"设备与登录会话",current:"当前设备",revoke:"退出此设备",logoutAll:"退出所有设备",noDevices:"暂无活动会话",lastSeen:"最近活动",confirmAll:"退出所有赵喜登录会话？",upgradeWechat:"关联并使用微信登录",customer:"客户",partner:"合作伙伴",driver:"配送员",admin:"管理端",activeStore:"当前店铺",selectStore:"选择此店",phoneInvalid:"手机号码无效。请输入 8–15 位数字，可以 + 开头。",saveFailed:"无法保存手机号码，请重试。",phonePlaceholder:"例如：+84 942 411 045",phoneHint:"可以新增或更改手机号码，然后点击保存。",saving:"正在保存…",syncing:"系统正在同步，请稍后重试。"},
+  "zh-TW":{title:"趙喜帳戶",save:"儲存資料",name:"姓名",phone:"手機號碼",email:"Email",roles:"我的角色",switchRole:"切換至",linked:"帳戶連結",wechat:"微信",saved:"資料已儲存，此掃碼裝置將記住此帳戶",switching:"正在切換…",security:"裝置與登入工作階段",current:"目前裝置",revoke:"登出此裝置",logoutAll:"登出所有裝置",noDevices:"沒有活動工作階段",lastSeen:"最近活動",confirmAll:"登出所有趙喜工作階段？",upgradeWechat:"連結並使用微信登入",customer:"客戶",partner:"合作夥伴",driver:"配送員",admin:"管理端",activeStore:"目前店鋪",selectStore:"選擇此店",phoneInvalid:"手機號碼無效。請輸入 8–15 位數字，可以 + 開頭。",saveFailed:"無法儲存手機號碼，請重試。",phonePlaceholder:"例如：+84 942 411 045",phoneHint:"可以新增或變更手機號碼，然後點選儲存。",saving:"正在儲存…",syncing:"系統正在同步，請稍後重試。"},
+  "en-US":{title:"ZhaoXi account",save:"Save profile",name:"Full name",phone:"Phone",email:"Email",roles:"My roles",switchRole:"Switch to",linked:"Account links",wechat:"WeChat",saved:"Profile saved; this scanner device will remember the account",switching:"Switching…",security:"Devices & sessions",current:"Current device",revoke:"Sign out device",logoutAll:"Sign out all",noDevices:"No active sessions",lastSeen:"Last active",confirmAll:"Sign out all ZhaoXi sessions?",upgradeWechat:"Link and sign in with WeChat",customer:"Customer",partner:"Partner",driver:"Driver",admin:"Admin",activeStore:"Active store",selectStore:"Select store",phoneInvalid:"Invalid phone number. Enter 8–15 digits; it may start with +.",saveFailed:"Couldn't save the phone number. Please try again.",phonePlaceholder:"e.g. +84 942 411 045",phoneHint:"Add or change your phone number, then tap save.",saving:"Saving…",syncing:"The system is syncing. Please try again in a moment."},
+  "ko-KR":{title:"ZhaoXi 계정",save:"프로필 저장",name:"이름",phone:"전화번호",email:"이메일",roles:"내 역할",switchRole:"전환:",linked:"계정 연결",wechat:"WeChat",saved:"프로필을 저장했어요. 이 기기에서 계정을 기억해요",switching:"전환 중…",security:"기기 및 세션",current:"현재 기기",revoke:"기기 로그아웃",logoutAll:"모든 기기 로그아웃",noDevices:"활성 세션이 없어요",lastSeen:"최근 활동",confirmAll:"모든 ZhaoXi 세션에서 로그아웃할까요?",upgradeWechat:"WeChat 연결 후 로그인",customer:"고객",partner:"파트너",driver:"기사",admin:"관리자",activeStore:"현재 매장",selectStore:"매장 선택",phoneInvalid:"전화번호가 올바르지 않아요. 숫자 8–15자리를 입력해 주세요. +로 시작해도 돼요.",saveFailed:"전화번호를 저장하지 못했어요. 다시 시도해 주세요.",phonePlaceholder:"예: +84 942 411 045",phoneHint:"전화번호를 추가하거나 변경한 뒤 저장을 눌러 주세요.",saving:"저장 중…",syncing:"시스템을 동기화하는 중이에요. 잠시 후 다시 시도해 주세요."},
 } as const;
 
 export function AccountCenter(){
@@ -56,14 +56,14 @@ export function AccountCenter(){
 
   async function save(){
     const normalizedPhone=phone.trim().replace(/[\s().-]/g,"");
-    if(normalizedPhone&&!/^\+?\d{8,15}$/.test(normalizedPhone)){setMessage("Số điện thoại không hợp lệ. Nhập 8–15 chữ số, có thể bắt đầu bằng +.");return;}
+    if(normalizedPhone&&!/^\+?\d{8,15}$/.test(normalizedPhone)){setMessage(t.phoneInvalid);return;}
     setSaving(true);
     try{
       const r=await fetch("/api/platform-account/me",{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({displayName:name,phone:normalizedPhone,email,preferredLocale:apiLocale(locale)})});
       const x=await r.json().catch(()=>null);
       if(r.ok&&x?.data){setAccount(x.data);setPhone(normalizedPhone);updateSession({displayName:name.trim(),phone:normalizedPhone});setMessage(t.saved);window.setTimeout(()=>setMessage(""),1800);}
-      else setMessage(String(x?.error?.message||x?.error?.code||"Không thể lưu số điện thoại. Vui lòng thử lại."));
-    }catch{setMessage("Không thể lưu số điện thoại. Vui lòng thử lại.");}
+      else setMessage(String(x?.error?.message||x?.error?.code||t.saveFailed));
+    }catch{setMessage(t.saveFailed);}
     finally{setSaving(false);}
   }
   async function switchRole(role:Role){
@@ -75,7 +75,7 @@ export function AccountCenter(){
       window.location.assign(String(x.data.url));
     }catch(e){
       const raw=e instanceof Error?e.message:"ROLE_SWITCH_FAILED";
-      const sanitized=raw.includes("<!DOCTYPE")||raw.includes("Unexpected token")||raw.includes("JSON")?"Hệ thống đang đồng bộ. Vui lòng thử lại sau giây lát.":raw;
+      const sanitized=raw.includes("<!DOCTYPE")||raw.includes("Unexpected token")||raw.includes("JSON")?t.syncing:raw;
       setMessage(sanitized);
       setSwitching(null);
     }
@@ -100,9 +100,9 @@ export function AccountCenter(){
     <h1 style={{margin:0}}>{t.title}</h1>
     <div style={{display:"grid",gap:9,padding:16,border:"1px solid #e5e7eb",borderRadius:18,background:"#fff"}}>
       <label>{t.name}<input value={name} onChange={e=>setName(e.target.value)} style={{width:"100%",padding:11,border:"1px solid #dbe3dd",borderRadius:12}}/></label>
-      <label>{t.phone}<input type="tel" inputMode="tel" autoComplete="tel" placeholder="Ví dụ: +84 942 411 045" value={phone} onChange={e=>setPhone(e.target.value)} style={{width:"100%",padding:11,border:"1px solid #dbe3dd",borderRadius:12}}/><small style={{display:"block",marginTop:4,color:"#64748b"}}>Có thể thêm mới hoặc thay đổi số điện thoại, rồi bấm lưu.</small></label>
+      <label>{t.phone}<input type="tel" inputMode="tel" autoComplete="tel" placeholder={t.phonePlaceholder} value={phone} onChange={e=>setPhone(e.target.value)} style={{width:"100%",padding:11,border:"1px solid #dbe3dd",borderRadius:12}}/><small style={{display:"block",marginTop:4,color:"#64748b"}}>{t.phoneHint}</small></label>
       <label>{t.email}<input value={email} onChange={e=>setEmail(e.target.value)} style={{width:"100%",padding:11,border:"1px solid #dbe3dd",borderRadius:12}}/></label>
-      <button type="button" disabled={saving} onClick={()=>void save()} style={{padding:12,border:0,borderRadius:12,background:"#07c160",color:"white",fontWeight:800,opacity:saving ? .7 : 1}}>{saving?"Đang lưu…":t.save}</button>
+      <button type="button" disabled={saving} onClick={()=>void save()} style={{padding:12,border:0,borderRadius:12,background:"#07c160",color:"white",fontWeight:800,opacity:saving ? .7 : 1}}>{saving?t.saving:t.save}</button>
       {message&&<small>{message}</small>}
     </div>
 
