@@ -2,7 +2,7 @@ import { NextResponse as EdgeNextResponse } from "next/server";
 import {NextRequest} from "next/server";
 export const runtime="edge";
 export const dynamic="force-dynamic";
-const backend=()=>((process.env.ZHAOXI_BACKEND_URL||process.env.NEXT_PUBLIC_ZHAOXI_API_URL||"").includes("zhaoxi-backend.vercel.app")?"https://zhaoxi-app-puce.vercel.app":(process.env.ZHAOXI_BACKEND_URL||process.env.NEXT_PUBLIC_ZHAOXI_API_URL||"https://zhaoxi-app-puce.vercel.app")).replace(/\/+$/,"");
+const backend=()=>((process.env.ZHAOXI_BACKEND_URL||process.env.NEXT_PUBLIC_ZHAOXI_API_URL||"").match(/zhaoxi-backend\.vercel\.app|zhaoxi-app-puce\.vercel\.app/)?"https://api.zhaoxi.trieuhymedia.net":(process.env.ZHAOXI_BACKEND_URL||process.env.NEXT_PUBLIC_ZHAOXI_API_URL||"https://api.zhaoxi.trieuhymedia.net")).replace(/\/+$/,"");
 const ACCESS_COOKIE="zx_access_v2",REFRESH_COOKIE="zx_refresh_v2";
 const cookieOptions=(maxAge:number)=>({httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax" as const,path:"/",maxAge});
 async function safeJsonResponse(res:Response,refreshed?:any){try{const text=await res.text();const response=EdgeNextResponse.json(JSON.parse(text),{status:res.status});if(refreshed?.accessToken)response.cookies.set(ACCESS_COOKIE,String(refreshed.accessToken),cookieOptions(15*60));if(refreshed?.refreshToken){const expires=Date.parse(String(refreshed?.session?.refreshExpiresAt||""));response.cookies.set(REFRESH_COOKIE,String(refreshed.refreshToken),cookieOptions(Number.isFinite(expires)?Math.max(60,Math.floor((expires-Date.now())/1000)):86400))}return response}catch{return EdgeNextResponse.json({ok:false,error:{code:"UPSTREAM_UNAVAILABLE",upstreamStatus:res.status}},{status:res.status>=400?res.status:502});}}

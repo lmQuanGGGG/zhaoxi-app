@@ -1,4 +1,4 @@
 import {NextResponse} from "next/server";export const dynamic="force-dynamic";
 import { publicCacheHeaders, CONFIG_TTL } from "../../_lib/edge-cache";
-const backend=()=>((process.env.ZHAOXI_BACKEND_URL||process.env.NEXT_PUBLIC_ZHAOXI_API_URL||"").includes("zhaoxi-backend.vercel.app")?"https://zhaoxi-app-puce.vercel.app":(process.env.ZHAOXI_BACKEND_URL||process.env.NEXT_PUBLIC_ZHAOXI_API_URL||"https://zhaoxi-app-puce.vercel.app")).replace(/\/+$/,"");
+const backend=()=>((process.env.ZHAOXI_BACKEND_URL||process.env.NEXT_PUBLIC_ZHAOXI_API_URL||"").match(/zhaoxi-backend\.vercel\.app|zhaoxi-app-puce\.vercel\.app/)?"https://api.zhaoxi.trieuhymedia.net":(process.env.ZHAOXI_BACKEND_URL||process.env.NEXT_PUBLIC_ZHAOXI_API_URL||"https://api.zhaoxi.trieuhymedia.net")).replace(/\/+$/,"");
 export async function GET(){try{const r=await fetch(`${backend()}/api/customer-support-config`,{cache:"no-store",signal:AbortSignal.timeout(10000)});return NextResponse.json(await r.json(),{status:r.status,headers:publicCacheHeaders(r.ok,CONFIG_TTL)})}catch{return NextResponse.json({ok:false,error:{code:"SUPPORT_CONFIG_UNAVAILABLE"}},{status:503})}}
