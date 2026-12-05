@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   check,
   customType,
@@ -79,14 +80,77 @@ export const users = pgTable(
     pinLockedUntil: timestamp("pin_locked_until", { withTimezone: true }),
     profileCompletedAt: timestamp("profile_completed_at", { withTimezone: true }),
     guestExpiresAt: timestamp("guest_expires_at", { withTimezone: true }),
+    // Set only when the phone was proven with an OTP. users.phone alone can be a
+    // delivery number typed into the profile, so it must never sign anyone in.
+    phoneVerifiedAt: timestamp("phone_verified_at", { withTimezone: true }),
+    // Set only when a provider (Google) vouched for the email.
+    emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
+    // A guest that signed in to an existing account: its data moved there.
+    mergedIntoUserId: uuid("merged_into_user_id").references((): any => users.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     uniqueIndex("users_wechat_open_id_unique").on(table.wechatOpenId),
+    uniqueIndex("users_verified_phone_unique")
+      .on(table.phone)
+      .where(sql`${table.phoneVerifiedAt} is not null and ${table.isGuest} = false and ${table.mergedIntoUserId} is null`),
     index("users_phone_idx").on(table.phone),
     index("users_email_idx").on(table.email),
     index("users_username_idx").on(table.username),
+  ],
+);
+
+/**
+ * Sign-in identities vouched for by an outside provider (Google today). The
+ * provider's stable subject id, not the email, is what signs the user in.
+ */
+export const authIdentities = pgTable(
+  "auth_identities",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    provider: varchar("provider", { length: 32 }).notNull(),
+    subject: varchar("subject", { length: 255 }).notNull(),
+    email: varchar("email", { length: 255 }),
+    emailVerified: boolean("email_verified").notNull().default(false),
+    displayName: varchar("display_name", { length: 160 }),
+    avatarUrl: text("avatar_url"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastLoginAt: timestamp("last_login_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("auth_identities_provider_subject_unique").on(table.provider, table.subject),
+    index("auth_identities_user_idx").on(table.userId),
+  ],
+);
+
+/**
+ * One row per OTP sent. Lives in Postgres so a code sent by one serverless
+ * instance can be checked by another, and so send limits hold across them.
+ * codeHash is null when the provider itself checks the code (Unimatrix).
+ */
+export const authOtpChallenges = pgTable(
+  "auth_otp_challenges",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    phone: varchar("phone", { length: 30 }).notNull(),
+    channel: varchar("channel", { length: 16 }).notNull().default("sms"),
+    provider: varchar("provider", { length: 32 }).notNull(),
+    codeHash: varchar("code_hash", { length: 64 }),
+    providerRef: text("provider_ref"),
+    requestedByUserId: uuid("requested_by_user_id").references(() => users.id, { onDelete: "set null" }),
+    ipHash: varchar("ip_hash", { length: 64 }),
+    attempts: integer("attempts").notNull().default(0),
+    maxAttempts: integer("max_attempts").notNull().default(5),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    consumedAt: timestamp("consumed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("auth_otp_challenges_phone_created_idx").on(table.phone, table.createdAt),
+    index("auth_otp_challenges_ip_created_idx").on(table.ipHash, table.createdAt),
+    index("auth_otp_challenges_created_idx").on(table.createdAt),
   ],
 );
 
@@ -333,6 +397,12 @@ export const customerSupportSettings = pgTable("customer_support_settings", {
   wechatQrUrl: text("wechat_qr_url"),
   zaloChatUrl: text("zalo_chat_url"),
   wechatChatUrl: text("wechat_chat_url"),
+  // Support chat (migration 0020): staff answer in the app; when nobody answers a waiting customer within
+  // `zaloFallbackMinutes`, the chat posts this Zalo number once per waiting turn.
+  chatEnabled: boolean("chat_enabled").notNull().default(true),
+  zaloFallbackEnabled: boolean("zalo_fallback_enabled").notNull().default(true),
+  zaloFallbackPhone: varchar("zalo_fallback_phone", { length: 20 }).notNull().default("0961499943"),
+  zaloFallbackMinutes: integer("zalo_fallback_minutes").notNull().default(15),
   updatedByUserId: uuid("updated_by_user_id").references(() => users.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -496,9 +566,17 @@ export const customerSupportThreads = pgTable("customer_support_threads", {
   firstRespondedAt: timestamp("first_responded_at", { withTimezone: true }),
   resolvedAt: timestamp("resolved_at", { withTimezone: true }),
   lastMessageAt: timestamp("last_message_at", { withTimezone: true }).notNull().defaultNow(),
+  // Migration 0020: topic picked in the support mini app and the order the customer attached.
+  topic: varchar("topic", { length: 32 }).notNull().default("other"),
+  requestId: uuid("request_id").references(() => serviceRequests.id, { onDelete: "set null" }),
+  // First unanswered customer message of the current waiting turn; null once staff answer.
+  awaitingReplySince: timestamp("awaiting_reply_since", { withTimezone: true }),
+  // The Zalo fallback for the current waiting turn went out (cleared with awaitingReplySince).
+  zaloFallbackSentAt: timestamp("zalo_fallback_sent_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
+  index("customer_support_threads_awaiting_idx").on(table.awaitingReplySince).where(sql`${table.awaitingReplySince} IS NOT NULL AND ${table.zaloFallbackSentAt} IS NULL`),
   index("customer_support_threads_customer_idx").on(table.customerId, table.lastMessageAt),
   index("customer_support_threads_assignment_idx").on(table.assignedAdminUserId, table.status, table.lastMessageAt),
   index("customer_support_threads_escalation_idx").on(table.escalationLevel, table.status, table.lastMessageAt),
@@ -513,9 +591,14 @@ export const customerSupportMessages = pgTable("customer_support_messages", {
   body: text("body").notNull(),
   customerReadAt: timestamp("customer_read_at", { withTimezone: true }),
   adminReadAt: timestamp("admin_read_at", { withTimezone: true }),
+  // Migration 0020: "text" | "zalo_fallback" | "system"; metadata carries e.g. { zaloPhone, zaloUrl, minutes }.
+  kind: varchar("kind", { length: 24 }).notNull().default("text"),
+  metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+  clientMessageId: varchar("client_message_id", { length: 64 }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
   index("customer_support_messages_thread_idx").on(table.threadId, table.createdAt),
+  uniqueIndex("customer_support_messages_client_uidx").on(table.threadId, table.clientMessageId).where(sql`${table.clientMessageId} IS NOT NULL`),
 ]);
 
 export const supportSlaPolicies = pgTable("support_sla_policies", {
@@ -915,6 +998,43 @@ export const paymentProviderEvents = pgTable(
     index("payment_provider_events_payment_idx").on(table.paymentId),
     index("payment_provider_events_transaction_idx").on(table.providerTransactionId),
     index("payment_provider_events_received_idx").on(table.receivedAt),
+  ],
+);
+
+// One PayOS payment link (VietQR) per row, for any purpose: an order payment, a store's platform fee, ...
+// `purpose` + `reference_id` say what it pays for; the purpose's handler (lib/payments/payos/registry.ts)
+// applies the result. At most one link per purpose/reference is open (creating or pending) at a time.
+export const payosPaymentLinks = pgTable(
+  "payos_payment_links",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orderCode: bigint("order_code", { mode: "number" }).notNull(),
+    purpose: varchar("purpose", { length: 40 }).notNull(),
+    referenceId: varchar("reference_id", { length: 80 }).notNull(),
+    amount: bigint("amount", { mode: "number" }).notNull(),
+    description: varchar("description", { length: 25 }).notNull(),
+    status: varchar("status", { length: 20 }).notNull().default("creating"),
+    paymentLinkId: varchar("payment_link_id", { length: 64 }),
+    checkoutUrl: text("checkout_url"),
+    qrCode: text("qr_code"),
+    checkout: jsonb("checkout").$type<Record<string, unknown>>().notNull().default({}),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    amountPaid: bigint("amount_paid", { mode: "number" }),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    handledAt: timestamp("handled_at", { withTimezone: true }),
+    lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("payos_payment_links_order_code_unique").on(table.orderCode),
+    uniqueIndex("payos_payment_links_open_unique").on(table.purpose, table.referenceId).where(sql`${table.status} IN ('creating', 'pending')`),
+    index("payos_payment_links_reference_idx").on(table.purpose, table.referenceId),
+    index("payos_payment_links_status_expires_idx").on(table.status, table.expiresAt),
+    check("payos_payment_links_status_check", sql`${table.status} IN ('creating', 'pending', 'paid', 'cancelled', 'expired', 'failed')`),
+    check("payos_payment_links_amount_check", sql`${table.amount} > 0`),
   ],
 );
 
@@ -1689,3 +1809,33 @@ export const miniappReleases = pgTable("miniapp_releases", {
   check("miniapp_releases_status_check", sql`"status" IN ('draft', 'published', 'rolled_back')`),
   check("miniapp_releases_rollout_check", sql`"rollout_percent" BETWEEN 0 AND 100`),
 ]);
+
+// Support chat photos (migration 0020). Uploaded before the message is sent (thread/message null),
+// then bound to the message; unsent uploads are visible to their uploader only.
+export const customerSupportAttachments = pgTable("customer_support_attachments", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  threadId: uuid("thread_id").references(() => customerSupportThreads.id, { onDelete: "cascade" }),
+  messageId: uuid("message_id").references(() => customerSupportMessages.id, { onDelete: "cascade" }),
+  uploaderRole: varchar("uploader_role", { length: 16 }).notNull(),
+  uploaderUserId: uuid("uploader_user_id").references(() => users.id, { onDelete: "set null" }),
+  mimeType: varchar("mime_type", { length: 32 }).notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  width: integer("width"),
+  height: integer("height"),
+  data: bytea("data").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("customer_support_attachments_message_idx").on(table.messageId),
+  index("customer_support_attachments_pending_idx").on(table.uploaderUserId, table.createdAt),
+]);
+
+// Browser push subscriptions of admin staff for new support messages (migration 0020).
+export const adminSupportPushSubscriptions = pgTable("admin_support_push_subscriptions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  endpoint: text("endpoint").notNull().unique(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index("admin_support_push_subscriptions_user_idx").on(table.userId)]);

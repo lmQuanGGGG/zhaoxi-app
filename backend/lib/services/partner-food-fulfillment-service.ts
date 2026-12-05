@@ -39,6 +39,8 @@ export class PartnerFoodFulfillmentService{
   // Replayed mobile taps and background retries must not create another timeline step.
   if(details.fulfillmentStage===targetStage)return current;
 
+  // A PayOS QR order is only worked on once PayOS confirmed the payment (cancelling stays possible).
+  if(details.paymentMethod==="payos_qr"&&details.paymentStatus!=="paid"&&action!=="cancelled")throw new Error("PAYOS_PAYMENT_REQUIRED");
   if(action==="accept"){
     if(details.paymentMethod==="bank_transfer"){
       const payment=(await db.select().from(paymentTransactions).where(eq(paymentTransactions.requestId,requestId)).limit(1))[0];

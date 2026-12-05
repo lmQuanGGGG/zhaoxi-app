@@ -9,6 +9,7 @@ import {Art3D,StatusArt3D,orderStatusArt} from "@zhaoxi/ui/art3d";
 import styles from "../../orders.module.css";
 import {DeliveryLiveMap,deliveryStageLabel,type DeliveryTracking} from "@zhaoxi/driver";
 import {paymentMethodLabel,paymentStatusLabel} from "@zhaoxi/payment";
+import PayosCheckoutPanel from "../../_components/PayosCheckoutPanel";
 import {playCustomerOrderChime,registerAudioUnlock,type OrderStageType} from "../../_lib/customer-audio";
 import {GrabLogo, XanhSMLogo} from "../../_components/DeliveryCourierLogos";
 import { CustomerIcon } from "../../_components/CustomerIcon";
@@ -279,6 +280,9 @@ export default function OrderDetail(){
       <div style={{margin:"12px 0 0",padding:"12px 14px",border:"1px solid #E2E8F0",borderRadius:16,background:"#FFFFFF",fontSize:12.5}}>
        <b><Art3D kind="card"/> {paymentMethodLabel(String(details.paymentMethod||"cash_on_delivery"),locale)}</b>
        <span style={{display:"block",marginTop:4,color:"#059669",fontWeight:650}}>{paymentStatusLabel(String(details.paymentStatus),locale)}</span>
+       {details.paymentMethod==="payos_qr"&&typeof details.paymentId==="string"&&["pending","awaiting_payment"].includes(String(details.paymentStatus))&&!["cancelled","rejected","completed"].includes(String(data?.status||""))&&(
+        <div style={{marginTop:10}}><PayosCheckoutPanel paymentId={details.paymentId} onSettled={load}/></div>
+       )}
       </div>
      )}
 

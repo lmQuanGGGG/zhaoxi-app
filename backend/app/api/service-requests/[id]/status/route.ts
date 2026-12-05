@@ -47,6 +47,10 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       return errorResponse("Use the travel booking actions for this order.", 409, { code: "TRAVEL_BOOKING_ACTION_REQUIRED" });
     }
     if (current.status === status) return json({ ok: true, data: current });
+    const currentPayment = (current.details || {}) as Record<string, unknown>;
+    if (currentPayment.paymentMethod === "payos_qr" && currentPayment.paymentStatus !== "paid" && !["cancelled", "rejected"].includes(status)) {
+      return errorResponse("This order is waiting for its QR payment.", 409, { code: "PAYOS_PAYMENT_REQUIRED" });
+    }
     if (status === "accepted" && (!current.customerPhone?.trim() || !current.addressText?.trim())) {
       return errorResponse("Customer phone and address are required before accepting this order.", 422);
     }

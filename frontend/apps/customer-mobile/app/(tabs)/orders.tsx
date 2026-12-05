@@ -11,6 +11,7 @@ import { TAB_BAR_SPACE } from "../../src/constants";
 import { money, num, shortDate, str } from "../../src/format";
 import { usePullRefresh, useSession } from "../../src/hooks";
 import { useI18n } from "../../src/i18n";
+import { paymentStatusLabels } from "../../src/order-copy";
 import { keys } from "../../src/query";
 import { ACTIVE_STATUSES, CANCELLED_STATUSES } from "../../src/status";
 import { colors, shadow } from "../../src/theme";
@@ -100,6 +101,8 @@ function InquiryTile({ kind, count }: { kind: "housing" | "travel"; count?: numb
 function OrderCard({ order, index, onPressIn }: { order: Order; index: number; onPressIn: () => void }) {
   const { t, locale } = useI18n();
   const total = num(order.details?.totalAmount);
+  // A QR order is not with the store until it is paid: say so instead of "sent to partner".
+  const awaitingQr = order.details?.paymentMethod === "payos_qr" && ["pending", "awaiting_payment"].includes(str(order.details?.paymentStatus)) && !CANCELLED_STATUSES.has(order.status);
   const tone = order.status === "completed" ? styles.badgeDone : CANCELLED_STATUSES.has(order.status) ? styles.badgeCancelled : styles.badgeActive;
   const toneText = order.status === "completed" ? { color: colors.brand } : CANCELLED_STATUSES.has(order.status) ? { color: "#D86E60" } : { color: "#C58B22" };
   return (
@@ -107,7 +110,7 @@ function OrderCard({ order, index, onPressIn }: { order: Order; index: number; o
       <PressableScale onPressIn={onPressIn} onPress={() => router.push(order.moduleCode === "housing" || order.moduleCode === "travel" ? `/inquiries/${order.moduleCode}` : `/order/${order.id}`)} scaleTo={0.985} style={[styles.card, shadow("soft")]}>
         <View style={styles.row}>
           <Text style={styles.code} numberOfLines={1}>{order.requestCode}</Text>
-          <View style={[styles.badge, tone]}><Text style={[styles.badgeText, toneText]}>{statusLabels[locale][order.status] || order.status}</Text></View>
+          <View style={[styles.badge, tone]}><Text style={[styles.badgeText, toneText]}>{awaitingQr ? paymentStatusLabels[locale].pending : statusLabels[locale][order.status] || order.status}</Text></View>
         </View>
         <Text style={styles.org} numberOfLines={1}>{order.organizationName || order.moduleName || "ZhaoXi"}</Text>
         <Text style={styles.title} numberOfLines={2}>{order.serviceName || order.title}</Text>
