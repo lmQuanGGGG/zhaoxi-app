@@ -15,8 +15,11 @@ async function translateText(text: string, from: Locale, to: Locale) {
     url.searchParams.set("q", text);
     url.searchParams.set("langpair", `${language(from)}|${language(to)}`);
     const response = await fetch(url, { signal: controller.signal, cache: "no-store" });
-    const payload = await response.json().catch(() => null) as { responseData?: { translatedText?: string } } | null;
+    const payload = await response.json().catch(() => null) as { responseStatus?: number | string; quotaFinished?: boolean; responseData?: { translatedText?: string } } | null;
     const translated = String(payload?.responseData?.translatedText || "").trim();
+    // Over its daily quota MyMemory answers 429 and puts "MYMEMORY WARNING: …" in translatedText:
+    // that must never be stored as a dish name, so the source text is kept instead.
+    if (Number(payload?.responseStatus) !== 200 || payload?.quotaFinished === true || /^MYMEMORY WARNING/i.test(translated)) return text;
     return translated || text;
   } catch {
     // A menu must still be saveable when the free translation service is busy.
@@ -40,6 +43,25 @@ export async function autoTranslateServiceTranslations(input: TranslationMap) {
       translateText(source.description || source.summary || "", sourceLocale, locale),
     ]);
     output[locale] = { name, summary, description };
+  }));
+  return output;
+}
+
+/**
+ * Translate the given fields of one language into other languages, after the partner edited the
+ * language an item is written in. Only the fields that are present are translated and returned.
+ */
+export async function translateServiceFields(fields: Translation, from: Locale, to: readonly Locale[]) {
+  const entries = (["name", "summary", "description"] as const).flatMap((key) => {
+    const text = fields[key];
+    return text === undefined ? [] : [{ key, text }];
+  });
+  const output: TranslationMap = {};
+  await Promise.all(to.filter((locale) => locale !== from).map(async (locale) => {
+    const translated = await Promise.all(entries.map(({ text }) => translateText(text, from, locale)));
+    const row: Translation = {};
+    entries.forEach(({ key }, index) => { row[key] = translated[index]; });
+    output[locale] = row;
   }));
   return output;
 }

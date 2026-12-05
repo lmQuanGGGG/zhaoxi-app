@@ -4,14 +4,14 @@ import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createZhaoXiSdk, type Organization } from "@zhaoxi/sdk";
 import {
+  apiLocale,
   DEFAULT_LOCALE,
   LOCALE_STORAGE_KEY,
-  localeNames,
+  appLocaleNames,
   localizeOrganizationName,
-  normalizeLocale,
   saveBrowserLocale,
-  useZhaoXiLocale,
-  type ZhaoXiLocale,
+  useZhaoXiAppLocale,
+  type ZhaoXiAppLocale,
 } from "@zhaoxi/i18n";
 import { ActionButton, Surface, appShellStyle, uiTokens } from "@zhaoxi/ui";
 import { useZhaoXiTheme } from "@zhaoxi/theme";
@@ -134,6 +134,30 @@ const gateCopy = {
     adminTitle: "Administration center", driverTitle: "Driver center",
     wechatLogin: "Sign in with ZhaoXi QR", scanWechat: "Scan the ZhaoXi QR with WeChat or Camera. WeChat only opens the link; it does not verify WeChat identity.", waitingWechat: "Waiting for ZhaoXi confirmation…", openWechat: "Continue in WeChat", retryWechat: "Generate a new QR code", expiredWechat: "QR code expired", accountLogin: "Sign in with account", wechatUnavailable: "WeChat sign-in is not configured", qrGenerating: "Generating QR code…", qrCreateFailed:"Unable to create QR code. Please try again.", qrExchangeFailed:"Sign-in confirmation failed. Generate a new QR code.", partnerQrTrusted:"Partner QR can only be confirmed by a trusted ZhaoXi device that already has Partner access.", partnerDenied: "This WeChat account is not linked to a partner", adminDenied: "This WeChat account is not authorized for admin", driverDenied: "This WeChat account is not authorized as a driver",
   },
+  "ko-KR": {
+    chooseLanguage: "언어 선택",
+    chooseLanguageHint: "선택한 언어는 저장되어 다음에도 자동으로 적용돼요.",
+    continue: "계속",
+    login: "로그인",
+    loginHint: "로그인 상태가 이 기기에 저장돼요.",
+    name: "이름",
+    phone: "전화번호",
+    account: "계정",
+    password: "비밀번호",
+    organization: "서비스 분류 및 운영 조직",
+    foodCategory: "음식 · 음료",
+    travelCategory: "여행",
+    housingCategory: "주거",
+    lifeCategory: "생활 서비스",
+    enter: "플랫폼 입장",
+    logout: "로그아웃",
+    loading: "불러오는 중…",
+    noOrganization: "선택할 수 있는 운영 조직이 없어요",
+    customerTitle: "ZhaoXi 생활 서비스",
+    partnerTitle: "파트너 센터",
+    adminTitle: "관리 센터", driverTitle: "기사 센터",
+    wechatLogin: "ZhaoXi QR로 로그인", scanWechat: "WeChat 또는 카메라로 ZhaoXi QR을 스캔하세요. WeChat은 링크만 열며 WeChat 계정 인증은 하지 않아요.", waitingWechat: "ZhaoXi 확인을 기다리는 중…", openWechat: "WeChat에서 계속", retryWechat: "새 QR 코드 만들기", expiredWechat: "QR 코드가 만료됐어요", accountLogin: "계정으로 로그인", wechatUnavailable: "WeChat 로그인이 설정되지 않았어요", qrGenerating: "QR 코드 만드는 중…", qrCreateFailed:"QR 코드를 만들지 못했어요. 다시 시도해 주세요.", qrExchangeFailed:"로그인 확인에 실패했어요. 새 QR 코드를 만들어 주세요.", partnerQrTrusted:"파트너 QR은 이미 파트너 권한이 있는 신뢰된 ZhaoXi 기기에서만 확인할 수 있어요.", partnerDenied: "이 WeChat 계정은 파트너와 연결되어 있지 않아요", adminDenied: "이 WeChat 계정은 관리자 권한이 없어요", driverDenied: "이 WeChat 계정은 기사 권한이 없어요",
+  },
 } as const;
 
 function sessionDays(role: ZhaoXiRole) {
@@ -238,8 +262,9 @@ export function useZhaoXiSession() {
   return useSyncExternalStore(subscribeSession, getSessionSnapshot, getServerSessionSnapshot);
 }
 
-function LanguageStep({ onDone }: { onDone: (locale: ZhaoXiLocale) => void }) {
-  const [locale, setLocale] = useState<ZhaoXiLocale>(DEFAULT_LOCALE);
+function LanguageStep({ onDone }: { onDone: (locale: ZhaoXiAppLocale) => void }) {
+  const { locales } = useZhaoXiAppLocale();
+  const [locale, setLocale] = useState<ZhaoXiAppLocale>(DEFAULT_LOCALE);
   const t = gateCopy[locale];
   return (
     <main style={{...appShellStyle,display:"grid",placeItems:"center",padding:20}}>
@@ -256,7 +281,7 @@ function LanguageStep({ onDone }: { onDone: (locale: ZhaoXiLocale) => void }) {
         <h1 style={{margin:"0 0 7px",fontSize:26,fontWeight:800,color:"#10203a"}}>{t.chooseLanguage}</h1>
         <p style={{color:"#64748B",margin:"0 0 20px",lineHeight:1.5,fontSize:13}}>{t.chooseLanguageHint}</p>
         <div style={{display:"grid",gap:10,margin:"0 0 20px"}}>
-          {(Object.keys(localeNames) as ZhaoXiLocale[]).map((code) => (
+          {locales.map((code) => (
             <button
               key={code}
               type="button"
@@ -278,7 +303,7 @@ function LanguageStep({ onDone }: { onDone: (locale: ZhaoXiLocale) => void }) {
                 transition: "all 0.18s ease",
               }}
             >
-              <span style={{fontSize:15}}>{localeNames[code]}</span>
+              <span style={{fontSize:15}}>{appLocaleNames[code]}</span>
               <span style={{width:26,height:26,display:"grid",placeItems:"center",borderRadius:10,background:locale===code?"#059669":"#E2E8F0",color:locale===code?"white":"#64748B",fontSize:11,fontWeight:800}}>
                 {locale===code?"✓":code.split("-")[0].toUpperCase()}
               </span>
@@ -330,7 +355,7 @@ type WeChatRemoteSession = {
 const DEVICE_STORAGE_KEY="zhaoxi-device-id-v2";
 function getDeviceId(){if(typeof window==="undefined")return "server";let id=window.localStorage.getItem(DEVICE_STORAGE_KEY);if(!id){id=`web-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;window.localStorage.setItem(DEVICE_STORAGE_KEY,id);}return id;}
 function deviceName(){if(typeof navigator==="undefined")return "Web";return `${/Mobile|Android|iPhone|iPad/i.test(navigator.userAgent)?"Mobile":"Desktop"} · ${navigator.platform||"Web"}`.slice(0,180);}
-function sanitizeAuthError(err: unknown, locale: ZhaoXiLocale, fallback: string): string {
+function sanitizeAuthError(err: unknown, locale: ZhaoXiAppLocale, fallback: string): string {
   const msg = err instanceof Error ? err.message : String(err || "");
   if (
     !msg ||
@@ -342,7 +367,7 @@ function sanitizeAuthError(err: unknown, locale: ZhaoXiLocale, fallback: string)
     msg === "AUTH_BACKEND_UNAVAILABLE" ||
     msg === "GUEST_BOOTSTRAP_FAILED"
   ) {
-    return locale === "vi-VN"
+    return locale === "ko-KR" ? "서버에서 새 버전을 동기화하고 있어요. 잠시 후 다시 시도해 주세요." : locale === "vi-VN"
       ? "Hệ thống đang đồng bộ phiên bản mới trên máy chủ, vui lòng thử lại sau vài giây."
       : locale.startsWith("zh")
         ? "服务器正在同步新版本，请稍后重试。"
@@ -403,7 +428,7 @@ export async function logoutZhaoXiSession(){try{await fetch("/api/auth/unified/s
 export async function logoutAllZhaoXiSessions(){try{await fetch("/api/auth/unified/session/logout-all",{method:"POST",headers:{"content-type":"application/json"},body:"{}"});}finally{clearSession();}}
 export type ZhaoXiDeviceSession={sessionId:string;role:string;deviceId?:string;deviceName?:string;lastSeenAt:string;createdAt:string;refreshExpiresAt:string;isCurrent?:boolean};export async function listZhaoXiDevices(){const response=await fetch("/api/auth/unified/session/devices",{cache:"no-store"});const payload=await response.json().catch(()=>null);if(!response.ok||!payload?.ok)throw new Error(payload?.error?.code||"DEVICE_SESSION_READ_FAILED");return payload.data as ZhaoXiDeviceSession[];}export async function revokeZhaoXiDevice(sessionId:string){const current=readSession();const response=await fetch("/api/auth/unified/session/devices/revoke",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sessionId})});const payload=await response.json().catch(()=>null);if(!response.ok||!payload?.ok)throw new Error(payload?.error?.code||"DEVICE_SESSION_REVOKE_FAILED");if(current?.sessionId===sessionId)clearSession();return payload.data as {revoked:boolean;sessionId:string;currentSessionRevoked?:boolean};}
 
-export function WeChatLoginPanel({ role, locale, onDone }: { role:ZhaoXiRole; locale:ZhaoXiLocale; onDone:()=>void }) {
+export function WeChatLoginPanel({ role, locale, onDone }: { role:ZhaoXiRole; locale:ZhaoXiAppLocale; onDone:()=>void }) {
   const t=gateCopy[locale];
   const [remote,setRemote]=useState<WeChatRemoteSession|null>(null);
   const [busy,setBusy]=useState(true);
@@ -416,7 +441,7 @@ export function WeChatLoginPanel({ role, locale, onDone }: { role:ZhaoXiRole; lo
     exchanging.current=false; polling.current=false;
     setBusy(true); setMessage("");
     try{
-      const response=await fetch("/api/auth/wechat/session",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({role,locale,returnUrl:"/"})});
+      const response=await fetch("/api/auth/wechat/session",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({role,locale:apiLocale(locale),returnUrl:"/"})});
       const payload=await response.json().catch(()=>null);
       if(!response.ok||!payload?.ok) throw new Error(payload?.error?.code||payload?.error?.message||"WECHAT_SESSION_CREATE_FAILED");
       setRemote(payload.data);
@@ -463,10 +488,10 @@ export function WeChatLoginPanel({ role, locale, onDone }: { role:ZhaoXiRole; lo
 }
 
 type PairingRemote={id:string;role:"customer"|"partner";state:string;expiresAt:string;qrSvg?:string;exchangeCode?:string;handoff?:"zhaoxi_qr";wechatIdentityVerified?:false};
-function ZhaoXiQrLogin({role,locale,onDone}:{role:"customer"|"partner";locale:ZhaoXiLocale;onDone:()=>void}){const t=gateCopy[locale];const [remote,setRemote]=useState<PairingRemote|null>(null);const [message,setMessage]=useState("");const exchanging=useRef(false);const exchangeCode=useRef("");async function create(){setMessage("");exchanging.current=false;exchangeCode.current="";try{const r=await fetch("/api/auth/unified/qr/session",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({role,locale})});const j=await r.json().catch(()=>null);if(!r.ok||!j?.ok){setMessage(t.qrCreateFailed);return}exchangeCode.current=String(j.data.exchangeCode||"");setRemote(j.data)}catch{setMessage(t.qrCreateFailed)}}useEffect(()=>{void create()},[role,locale]);useEffect(()=>{if(!remote?.id||remote.state!=="waiting_scan")return;const id=remote.id;const timer=window.setInterval(async()=>{try{const r=await fetch(`/api/auth/unified/qr/session/${id}`,{cache:"no-store"});const j=await r.json().catch(()=>null);if(!r.ok||!j?.ok)return;setRemote(prev=>prev?{...prev,...j.data}:j.data);if(j.data.state==="confirmed"&&exchangeCode.current&&!exchanging.current){exchanging.current=true;const x=await fetch("/api/auth/unified/qr/exchange",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({qrSessionId:id,exchangeCode:exchangeCode.current,deviceId:getDeviceId(),deviceName:deviceName()})});const y=await x.json().catch(()=>null);if(x.ok&&y?.ok){exchangeCode.current="";saveSession({...y.data,role,authMethod:y.data?.authMethod||"guest",sessionMode:"server"});window.clearInterval(timer);onDone()}else{exchanging.current=false;const code=y?.error?.code;setMessage(code==="PARTNER_QR_REQUIRES_TRUSTED_IDENTITY"||code==="PARTNER_QR_NOT_AUTHORIZED"?t.partnerQrTrusted:t.qrExchangeFailed)}}}catch{}},1500);return()=>window.clearInterval(timer)},[remote?.id,remote?.state,onDone]);return <section style={{display:"grid",gap:14,textAlign:"center"}}><p style={{color:uiTokens.colors.muted}}>{t.scanWechat}</p>{remote?.qrSvg?<div aria-label={t.wechatLogin} style={{width:260,height:260,margin:"0 auto",padding:8,background:"white",borderRadius:20}} dangerouslySetInnerHTML={{__html:remote.qrSvg}}/>:<div>{t.qrGenerating}</div>}<small style={{color:uiTokens.colors.muted}}>{t.loginHint}</small>{message&&<div style={{color:"#b42318"}}>{message}</div>}<ActionButton tone="neutral" onClick={()=>void create()}>{t.retryWechat}</ActionButton></section>}
-const adminCardCopy={"vi-VN":{title:"Admin Test QR",body:"Quét mã QR Admin đã được phát hành bằng Camera/WeChat trên thiết bị cần đăng nhập. Mã QR test có thể dùng lại trên nhiều thiết bị.",fallback:"Hoặc nhập mã Admin Test Access nếu đang test trên cùng thiết bị.",placeholder:"Mã Admin Test Access",submit:"Đăng nhập",invalid:"Mã QR / Admin Test Access không hợp lệ"},"zh-CN":{title:"管理员测试二维码",body:"请使用相机或微信扫描已发行的管理员测试二维码。同一二维码可在多个设备重复使用。",fallback:"如在同一设备测试，也可以手动输入管理员测试访问码。",placeholder:"管理员测试访问码",submit:"登录",invalid:"二维码或管理员测试访问码无效"},"zh-TW":{title:"管理員測試 QR",body:"請使用相機或微信掃描已發行的管理員測試 QR。同一 QR 可在多個裝置重複使用。",fallback:"如在同一裝置測試，也可以手動輸入管理員測試存取碼。",placeholder:"管理員測試存取碼",submit:"登入",invalid:"QR 或管理員測試存取碼無效"},"en-US":{title:"Admin Test QR",body:"Scan the issued Admin Test QR with Camera or WeChat on the device you want to sign in. The same QR can be reused across multiple devices.",fallback:"Or enter the Admin Test Access code when testing on this device.",placeholder:"Admin Test Access Code",submit:"Sign in",invalid:"Invalid Admin QR or Admin Test Access code"}} as const;
-function AdminCardLogin({locale,onDone}:{locale:ZhaoXiLocale;onDone:()=>void}){const [code,setCode]=useState("");const [message,setMessage]=useState("");const c=adminCardCopy[locale];async function submit(){try{const r=await fetch("/api/auth/unified/admin/card",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({cardCode:code,deviceId:getDeviceId(),deviceName:deviceName()})});const j=await r.json().catch(()=>null);if(!r.ok||!j?.ok){setMessage(c.invalid);return}saveSession({...j.data,authMethod:"internal",sessionMode:"server"});onDone()}catch{setMessage(c.invalid)}}return <div style={{display:"grid",gap:14}}><section style={{padding:15,border:"1px solid rgba(255,255,255,.86)",borderRadius:18,background:"linear-gradient(145deg,rgba(235,255,245,.86),rgba(255,255,255,.64))",boxShadow:"inset 0 1px 0 rgba(255,255,255,.9)",backdropFilter:"blur(18px)"}}><b style={{color:"#07673a",fontSize:14}}>{c.title}</b><p style={{margin:"7px 0 0",color:"#64748b",fontSize:12,lineHeight:1.5}}>{c.body}</p></section><small style={{color:"#64748b",lineHeight:1.45}}>{c.fallback}</small><input value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,"").slice(0,6))} type="password" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="Mã quản trị 6 số" style={{...inputStyle,background:"rgba(255,255,255,.68)",border:"1px solid rgba(215,225,235,.9)",borderRadius:15,boxShadow:"inset 0 1px 0 rgba(255,255,255,.9)"}}/>{message&&<div style={{padding:10,borderRadius:12,background:"#fff1f2",color:"#b42318",fontSize:12}}>{message}</div>}<ActionButton disabled={code.length!==6} onClick={()=>void submit()}>{c.submit}</ActionButton></div>}
-async function bootstrapGuestSession(role:"customer"|"partner",locale:ZhaoXiLocale){
+function ZhaoXiQrLogin({role,locale,onDone}:{role:"customer"|"partner";locale:ZhaoXiAppLocale;onDone:()=>void}){const t=gateCopy[locale];const [remote,setRemote]=useState<PairingRemote|null>(null);const [message,setMessage]=useState("");const exchanging=useRef(false);const exchangeCode=useRef("");async function create(){setMessage("");exchanging.current=false;exchangeCode.current="";try{const r=await fetch("/api/auth/unified/qr/session",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({role,locale:apiLocale(locale)})});const j=await r.json().catch(()=>null);if(!r.ok||!j?.ok){setMessage(t.qrCreateFailed);return}exchangeCode.current=String(j.data.exchangeCode||"");setRemote(j.data)}catch{setMessage(t.qrCreateFailed)}}useEffect(()=>{void create()},[role,locale]);useEffect(()=>{if(!remote?.id||remote.state!=="waiting_scan")return;const id=remote.id;const timer=window.setInterval(async()=>{try{const r=await fetch(`/api/auth/unified/qr/session/${id}`,{cache:"no-store"});const j=await r.json().catch(()=>null);if(!r.ok||!j?.ok)return;setRemote(prev=>prev?{...prev,...j.data}:j.data);if(j.data.state==="confirmed"&&exchangeCode.current&&!exchanging.current){exchanging.current=true;const x=await fetch("/api/auth/unified/qr/exchange",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({qrSessionId:id,exchangeCode:exchangeCode.current,deviceId:getDeviceId(),deviceName:deviceName()})});const y=await x.json().catch(()=>null);if(x.ok&&y?.ok){exchangeCode.current="";saveSession({...y.data,role,authMethod:y.data?.authMethod||"guest",sessionMode:"server"});window.clearInterval(timer);onDone()}else{exchanging.current=false;const code=y?.error?.code;setMessage(code==="PARTNER_QR_REQUIRES_TRUSTED_IDENTITY"||code==="PARTNER_QR_NOT_AUTHORIZED"?t.partnerQrTrusted:t.qrExchangeFailed)}}}catch{}},1500);return()=>window.clearInterval(timer)},[remote?.id,remote?.state,onDone]);return <section style={{display:"grid",gap:14,textAlign:"center"}}><p style={{color:uiTokens.colors.muted}}>{t.scanWechat}</p>{remote?.qrSvg?<div aria-label={t.wechatLogin} style={{width:260,height:260,margin:"0 auto",padding:8,background:"white",borderRadius:20}} dangerouslySetInnerHTML={{__html:remote.qrSvg}}/>:<div>{t.qrGenerating}</div>}<small style={{color:uiTokens.colors.muted}}>{t.loginHint}</small>{message&&<div style={{color:"#b42318"}}>{message}</div>}<ActionButton tone="neutral" onClick={()=>void create()}>{t.retryWechat}</ActionButton></section>}
+const adminCardCopy={"vi-VN":{title:"Admin Test QR",body:"Quét mã QR Admin đã được phát hành bằng Camera/WeChat trên thiết bị cần đăng nhập. Mã QR test có thể dùng lại trên nhiều thiết bị.",fallback:"Hoặc nhập mã Admin Test Access nếu đang test trên cùng thiết bị.",placeholder:"Mã Admin Test Access",submit:"Đăng nhập",invalid:"Mã QR / Admin Test Access không hợp lệ"},"zh-CN":{title:"管理员测试二维码",body:"请使用相机或微信扫描已发行的管理员测试二维码。同一二维码可在多个设备重复使用。",fallback:"如在同一设备测试，也可以手动输入管理员测试访问码。",placeholder:"管理员测试访问码",submit:"登录",invalid:"二维码或管理员测试访问码无效"},"zh-TW":{title:"管理員測試 QR",body:"請使用相機或微信掃描已發行的管理員測試 QR。同一 QR 可在多個裝置重複使用。",fallback:"如在同一裝置測試，也可以手動輸入管理員測試存取碼。",placeholder:"管理員測試存取碼",submit:"登入",invalid:"QR 或管理員測試存取碼無效"},"en-US":{title:"Admin Test QR",body:"Scan the issued Admin Test QR with Camera or WeChat on the device you want to sign in. The same QR can be reused across multiple devices.",fallback:"Or enter the Admin Test Access code when testing on this device.",placeholder:"Admin Test Access Code",submit:"Sign in",invalid:"Invalid Admin QR or Admin Test Access code"},"ko-KR":{title:"관리자 테스트 QR",body:"로그인할 기기에서 카메라 또는 WeChat으로 발급된 관리자 테스트 QR을 스캔하세요. 같은 QR을 여러 기기에서 다시 사용할 수 있어요.",fallback:"이 기기에서 테스트할 때는 관리자 테스트 접근 코드를 입력해도 돼요.",placeholder:"관리자 테스트 접근 코드",submit:"로그인",invalid:"관리자 QR 또는 테스트 접근 코드가 올바르지 않아요"}} as const;
+function AdminCardLogin({locale,onDone}:{locale:ZhaoXiAppLocale;onDone:()=>void}){const [code,setCode]=useState("");const [message,setMessage]=useState("");const c=adminCardCopy[locale];async function submit(){try{const r=await fetch("/api/auth/unified/admin/card",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({cardCode:code,deviceId:getDeviceId(),deviceName:deviceName()})});const j=await r.json().catch(()=>null);if(!r.ok||!j?.ok){setMessage(c.invalid);return}saveSession({...j.data,authMethod:"internal",sessionMode:"server"});onDone()}catch{setMessage(c.invalid)}}return <div style={{display:"grid",gap:14}}><section style={{padding:15,border:"1px solid rgba(255,255,255,.86)",borderRadius:18,background:"linear-gradient(145deg,rgba(235,255,245,.86),rgba(255,255,255,.64))",boxShadow:"inset 0 1px 0 rgba(255,255,255,.9)",backdropFilter:"blur(18px)"}}><b style={{color:"#07673a",fontSize:14}}>{c.title}</b><p style={{margin:"7px 0 0",color:"#64748b",fontSize:12,lineHeight:1.5}}>{c.body}</p></section><small style={{color:"#64748b",lineHeight:1.45}}>{c.fallback}</small><input value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,"").slice(0,6))} type="password" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="Mã quản trị 6 số" style={{...inputStyle,background:"rgba(255,255,255,.68)",border:"1px solid rgba(215,225,235,.9)",borderRadius:15,boxShadow:"inset 0 1px 0 rgba(255,255,255,.9)"}}/>{message&&<div style={{padding:10,borderRadius:12,background:"#fff1f2",color:"#b42318",fontSize:12}}>{message}</div>}<ActionButton disabled={code.length!==6} onClick={()=>void submit()}>{c.submit}</ActionButton></div>}
+async function bootstrapGuestSession(role:"customer"|"partner",locale:ZhaoXiAppLocale){
   const maxRetries = 2;
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
@@ -476,7 +501,7 @@ async function bootstrapGuestSession(role:"customer"|"partner",locale:ZhaoXiLoca
       const response = await fetch("/api/auth/unified/guest/bootstrap", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ role, locale, deviceId: getDeviceId(), deviceName: deviceName() }),
+        body: JSON.stringify({ role, locale:apiLocale(locale), deviceId: getDeviceId(), deviceName: deviceName() }),
       });
       const text = await response.text();
       let payload: any = null;
@@ -530,7 +555,7 @@ async function bootstrapGuestSession(role:"customer"|"partner",locale:ZhaoXiLoca
   return readSession();
 }
 
-function PhoneEntryStep({role,locale,onDone}:{role:"customer"|"partner";locale:ZhaoXiLocale;onDone:()=>void}){
+function PhoneEntryStep({role,locale,onDone}:{role:"customer"|"partner";locale:ZhaoXiAppLocale;onDone:()=>void}){
   const [error,setError]=useState("");
   const [prepared,setPrepared]=useState(false);
 
@@ -559,13 +584,13 @@ function PhoneEntryStep({role,locale,onDone}:{role:"customer"|"partner";locale:Z
     if (prepared && role === "customer") onDone();
   }, [prepared, role, onDone]);
 
-  const entryCopy={"zh-CN":{customer:"生活服务",partner:"合作伙伴",loading:"正在准备登录…",retry:"重试"},"zh-TW":{customer:"生活服務",partner:"合作夥伴",loading:"正在準備登入…",retry:"重試"},"vi-VN":{customer:"Dịch vụ đời sống",partner:"Dành cho Đối tác",loading:"Đang chuẩn bị đăng nhập…",retry:"Thử lại"},"en-US":{customer:"Life services",partner:"For Partners",loading:"Preparing sign in…",retry:"Retry"}}[locale];
+  const entryCopy={"zh-CN":{customer:"生活服务",partner:"合作伙伴",loading:"正在准备登录…",retry:"重试"},"zh-TW":{customer:"生活服務",partner:"合作夥伴",loading:"正在準備登入…",retry:"重試"},"vi-VN":{customer:"Dịch vụ đời sống",partner:"Dành cho Đối tác",loading:"Đang chuẩn bị đăng nhập…",retry:"Thử lại"},"en-US":{customer:"Life services",partner:"For Partners",loading:"Preparing sign in…",retry:"Retry"},"ko-KR":{customer:"생활 서비스",partner:"파트너용",loading:"로그인 준비 중…",retry:"다시 시도"}}[locale];
   if(prepared&&role==="customer")return <main style={{...appShellStyle,display:"grid",placeItems:"center",padding:20}}>…</main>;
   if(prepared)return <IdentityUpgradeSheet role={role} open onClose={onDone} onVerified={onDone}/>;
   return <main style={{...appShellStyle,display:"grid",placeItems:"center",padding:20}}><Surface style={{width:"min(460px,100%)",padding:28,textAlign:"center"}}><small style={{color:uiTokens.colors.primary,fontWeight:800}}>ZHAOXI</small><h1>{role === "partner" ? entryCopy.partner : entryCopy.customer}</h1>{error?<><div style={{padding:12,borderRadius:12,background:"#fff1f2",color:"#b42318",fontSize:14,lineHeight:1.5}}>{error}</div><ActionButton onClick={()=>runBootstrap()}>{entryCopy.retry}</ActionButton></>:<><div style={{width:52,height:52,borderRadius:16,overflow:"hidden",display:"grid",placeItems:"center",boxShadow:"0 4px 14px rgba(15,23,42,.08)",background:"#FFFFFF",margin:"0 auto 12px"}}><img src="/brand-logo.png" alt="ZhaoXi" style={{width:"100%",height:"100%",objectFit:"cover",display:"block"}} /></div><p>{entryCopy.loading}</p></>}</Surface></main>;
 }
 
-function LoginStep({role,locale,onDone}:{role:ZhaoXiRole;locale:ZhaoXiLocale;onDone:()=>void}){const t=gateCopy[locale];const title=role==="customer"?t.customerTitle:role==="partner"?t.partnerTitle:role==="driver"?t.driverTitle:t.adminTitle;const internalCopy={"zh-CN":"配送员账号由平台内部发放。","zh-TW":"配送員帳號由平台內部發放。","vi-VN":"Tài khoản tài xế được nền tảng cấp nội bộ.","en-US":"Driver accounts are issued internally by the platform."}[locale];if(role==="admin")return <main style={{...appShellStyle,display:"grid",placeItems:"center",padding:20}}><section style={{width:"min(440px,100%)",padding:24,border:0,borderRadius:24,background:uiTokens.colors.glassStrong,boxShadow:"0 20px 60px -10px rgba(15,23,42,.18)",backdropFilter:uiTokens.blur,WebkitBackdropFilter:uiTokens.blur}}><div style={{display:"flex",alignItems:"center",gap:12,marginBottom:21}}><div style={{width:50,height:50,borderRadius:16,overflow:"hidden",display:"grid",placeItems:"center",boxShadow:"0 4px 14px rgba(15,23,42,.08)",background:"#FFFFFF",flexShrink:0}}><img src="/brand-logo.png" alt="ZhaoXi" style={{width:"100%",height:"100%",objectFit:"cover",display:"block"}} /></div><div><small style={{color:"#07884c",fontWeight:900,letterSpacing:".08em"}}>ZHAOXI</small><h1 style={{margin:"3px 0 0",fontSize:23,color:"#10203a"}}>{title}</h1></div></div><AdminCardLogin locale={locale} onDone={onDone}/></section></main>;return <main style={{...appShellStyle,display:"grid",placeItems:"center",padding:20}}><Surface style={{width:"min(460px,100%)",padding:28}}><small style={{color:uiTokens.colors.primary,fontWeight:800}}>ZHAOXI</small><h1>{title}</h1>{(role==="customer"||role==="partner")?<ZhaoXiQrLogin role={role} locale={locale} onDone={onDone}/>:<p>{internalCopy}</p>}</Surface></main>}
+function LoginStep({role,locale,onDone}:{role:ZhaoXiRole;locale:ZhaoXiAppLocale;onDone:()=>void}){const t=gateCopy[locale];const title=role==="customer"?t.customerTitle:role==="partner"?t.partnerTitle:role==="driver"?t.driverTitle:t.adminTitle;const internalCopy={"zh-CN":"配送员账号由平台内部发放。","zh-TW":"配送員帳號由平台內部發放。","vi-VN":"Tài khoản tài xế được nền tảng cấp nội bộ.","en-US":"Driver accounts are issued internally by the platform.","ko-KR":"기사 계정은 플랫폼에서 내부적으로 발급돼요."}[locale];if(role==="admin")return <main style={{...appShellStyle,display:"grid",placeItems:"center",padding:20}}><section style={{width:"min(440px,100%)",padding:24,border:0,borderRadius:24,background:uiTokens.colors.glassStrong,boxShadow:"0 20px 60px -10px rgba(15,23,42,.18)",backdropFilter:uiTokens.blur,WebkitBackdropFilter:uiTokens.blur}}><div style={{display:"flex",alignItems:"center",gap:12,marginBottom:21}}><div style={{width:50,height:50,borderRadius:16,overflow:"hidden",display:"grid",placeItems:"center",boxShadow:"0 4px 14px rgba(15,23,42,.08)",background:"#FFFFFF",flexShrink:0}}><img src="/brand-logo.png" alt="ZhaoXi" style={{width:"100%",height:"100%",objectFit:"cover",display:"block"}} /></div><div><small style={{color:"#07884c",fontWeight:900,letterSpacing:".08em"}}>ZHAOXI</small><h1 style={{margin:"3px 0 0",fontSize:23,color:"#10203a"}}>{title}</h1></div></div><AdminCardLogin locale={locale} onDone={onDone}/></section></main>;return <main style={{...appShellStyle,display:"grid",placeItems:"center",padding:20}}><Surface style={{width:"min(460px,100%)",padding:28}}><small style={{color:uiTokens.colors.primary,fontWeight:800}}>ZHAOXI</small><h1>{title}</h1>{(role==="customer"||role==="partner")?<ZhaoXiQrLogin role={role} locale={locale} onDone={onDone}/>:<p>{internalCopy}</p>}</Surface></main>}
 
 function EyeToggleIcon({ visible }: { visible: boolean }) {
   return visible ? (
@@ -594,7 +619,7 @@ export function IdentityUpgradeSheet({
   onVerified?: () => void;
   inline?: boolean;
 }) {
-  const { locale } = useZhaoXiLocale();
+  const { locale } = useZhaoXiAppLocale();
   const [caps, setCaps] = useState<any>(null);
   const [channel, setChannel] = useState<"sms" | "whatsapp" | null>("sms");
   const [authTab, setAuthTab] = useState<"email" | "pin">("email");
@@ -659,6 +684,7 @@ export function IdentityUpgradeSheet({
     "zh-TW": { title: "登入以繼續", body: "快捷登入以繼續", sms: "手機簡訊驗證碼", wa: "WhatsApp 驗證碼", wechat: "微信登入", unavailable: "尚未設定", close: "稍後", phone: "手機號碼", phoneHint: "輸入手機號碼，例如 090 123 4567", send: "傳送驗證碼", code: "驗證碼", verify: "驗證並繼續", resend: "重新傳送", sent: "驗證碼已傳送至", back: "返回", sending: "正在傳送…", verifying: "正在驗證…", invalid: "無法完成驗證，請檢查輸入後重試。" },
     "vi-VN": { title: "Đăng nhập ZhaoXi", body: "Đăng nhập nhanh để tiếp tục", sms: "Mã OTP qua SMS", wa: "Mã OTP qua WhatsApp", wechat: "Đăng nhập bằng WeChat", unavailable: "Chưa được cấu hình", close: "Để sau", phone: "Số điện thoại", phoneHint: "Nhập số điện thoại, ví dụ 090 123 4567", send: "Gửi mã xác thực OTP", code: "Mã OTP", verify: "Xác minh và tiếp tục", resend: "Gửi lại mã", sent: "Mã OTP đã gửi tới", back: "Quay lại", sending: "Đang gửi…", verifying: "Đang xử lý…", invalid: "Thông tin không chính xác hoặc không thể kết nối. Vui lòng thử lại." },
     "en-US": { title: "Sign in to ZhaoXi", body: "Quick sign-in to continue", sms: "SMS OTP", wa: "WhatsApp OTP", wechat: "Sign in with WeChat", unavailable: "Not configured", close: "Not now", phone: "Phone number", phoneHint: "Enter phone number, e.g. 090 123 4567", send: "Send verification code", code: "OTP code", verify: "Verify and continue", resend: "Resend code", sent: "OTP sent to", back: "Back", sending: "Sending…", verifying: "Verifying…", invalid: "Authentication failed. Please check your information and try again." },
+    "ko-KR": { title: "ZhaoXi 로그인", body: "빠르게 로그인하고 계속하세요", sms: "SMS 인증번호", wa: "WhatsApp 인증번호", wechat: "WeChat으로 로그인", unavailable: "설정되지 않음", close: "나중에", phone: "전화번호", phoneHint: "전화번호 입력 (예: 090 123 4567)", send: "인증번호 받기", code: "인증번호", verify: "인증하고 계속", resend: "인증번호 다시 받기", sent: "인증번호를 보냈어요:", back: "뒤로", sending: "보내는 중…", verifying: "확인 중…", invalid: "인증에 실패했어요. 정보를 확인하고 다시 시도해 주세요." },
   }[locale];
 
   const emailCopy = {
@@ -742,6 +768,26 @@ export function IdentityUpgradeSheet({
       pinLoginHint: "Enter your username and 6-digit PIN to sign in quickly.",
       autoHint: "Passwords are secured. You will create a 6-digit PIN as a backup.",
     },
+    "ko-KR": {
+      tabEmail: "아이디 · 비밀번호",
+      tabPin: "6자리 PIN",
+      tabSignIn: "로그인",
+      tabSignUp: "회원가입",
+      email: "아이디",
+      emailPlaceholder: "예: quang.nguyen",
+      password: "비밀번호",
+      passwordPlaceholder: "6자 이상",
+      confirmPassword: "비밀번호 확인",
+      confirmPasswordPlaceholder: "비밀번호를 다시 입력하세요",
+      mismatch: "비밀번호가 일치하지 않아요. 다시 확인해 주세요.",
+      submitLogin: "로그인",
+      submitRegister: "계정 만들고 계속",
+      forgotPasswordPin: "비밀번호를 잊으셨나요? 6자리 PIN으로 로그인",
+      backToPassword: "← 비밀번호 로그인으로 돌아가기",
+      pinLoginTitle: "6자리 PIN으로 로그인",
+      pinLoginHint: "아이디와 6자리 PIN을 입력하면 빠르게 로그인할 수 있어요.",
+      autoHint: "비밀번호는 안전하게 보호돼요. 예비용으로 6자리 PIN을 만들게 돼요.",
+    },
   }[locale];
 
   const completeCopy = {
@@ -785,6 +831,16 @@ export function IdentityUpgradeSheet({
       save: "Save & Continue",
       skip: "Skip for now",
     },
+    "ko-KR": {
+      title: "프로필 완성하기",
+      hint: "이름과 배달받을 전화번호를 입력해 주세요 (인증번호 필요 없음).",
+      nameLabel: "이름 / 표시 이름",
+      namePlaceholder: "예: Alex, John...",
+      phoneLabel: "배달 연락처 (인증 불필요)",
+      phonePlaceholder: "예: 090 123 4567",
+      save: "저장하고 계속",
+      skip: "나중에",
+    },
   }[locale];
 
   const normalizedPhone = `${dialCode}${phone.replace(/\D/g, "")}`;
@@ -799,12 +855,14 @@ export function IdentityUpgradeSheet({
     "zh-TW": { title: "設定您的稱呼 / 姓名", hint: "方便商家與配送員為您服務。", label: "姓名 / 稱呼", placeholder: "例如：張先生、小李", save: "完成設定", skip: "稍後設定" },
     "vi-VN": { title: "Đặt tên của bạn", hint: "Để đối tác và tài xế thuận tiện liên hệ và phục vụ bạn chu đáo hơn.", label: "Họ và tên / Tên hiển thị", placeholder: "Ví dụ: Nguyễn Văn A, Tuấn...", save: "Hoàn tất & Tiếp tục", skip: "Để sau" },
     "en-US": { title: "Set your display name", hint: "So partners and drivers know how to address you.", label: "Full name / Display name", placeholder: "e.g. Alex, John...", save: "Save and continue", skip: "Skip for now" },
+    "ko-KR": { title: "표시 이름 설정", hint: "기사님과 파트너가 부를 수 있도록 이름을 설정해 주세요.", label: "이름 / 표시 이름", placeholder: "예: Alex, John...", save: "저장하고 계속", skip: "나중에" },
   }[locale];
   const pinCopy = {
     "zh-CN": { setup: "设置 6 位安全码", setupHint: "设置 6 位安全 PIN 码，若以后忘记密码，可直接输入该 6 位码快速登录。", confirm: "再次输入 6 位密码", save: "保存安全码并继续", login: "用 6 位密码登录", loginHint: "输入注册用户名或手机号以及 6 位安全码快速登录。", signIn: "登录", pin: "6 位密码", mismatch: "两次输入的 6 位密码不一致。" },
     "zh-TW": { setup: "設定 6 位安全碼", setupHint: "設定 6 位安全 PIN 碼，若以後忘記密碼，可直接輸入該 6 位碼快速登入。", confirm: "再次輸入 6 位密碼", save: "儲存安全碼並繼續", login: "使用 6 位密碼登入", loginHint: "輸入註冊使用者名稱或手機號碼以及 6 位安全碼快速登入。", signIn: "登入", pin: "6 位密碼", mismatch: "兩次輸入的 6 位密碼不一致。" },
     "vi-VN": { setup: "Tạo mã PIN 6 số bảo mật", setupHint: "Tạo mã PIN 6 số để sau này nếu lỡ quên mật khẩu, bạn có thể dùng mã PIN này để đăng nhập ngay.", confirm: "Nhập lại mã PIN 6 số", save: "Lưu mã PIN & Tiếp tục", login: "Đăng nhập bằng PIN 6 số", loginHint: "Nhập tên đăng nhập hoặc số điện thoại và mã PIN 6 số của bạn.", signIn: "Đăng nhập", pin: "Mã PIN 6 số", mismatch: "Hai mã PIN 6 số chưa khớp." },
     "en-US": { setup: "Create a 6-digit PIN", setupHint: "Create a 6-digit PIN so you can sign in anytime if you forget your password.", confirm: "Confirm 6-digit PIN", save: "Save PIN & Continue", login: "Sign in with 6-digit PIN", loginHint: "Enter your username or phone and your 6-digit PIN.", signIn: "Sign in", pin: "6-digit PIN", mismatch: "6-digit PINs do not match." },
+    "ko-KR": { setup: "6자리 PIN 만들기", setupHint: "비밀번호를 잊어도 언제든 로그인할 수 있도록 6자리 PIN을 만들어 주세요.", confirm: "6자리 PIN 확인", save: "PIN 저장하고 계속", login: "6자리 PIN으로 로그인", loginHint: "아이디 또는 전화번호와 6자리 PIN을 입력하세요.", signIn: "로그인", pin: "6자리 PIN", mismatch: "두 PIN이 일치하지 않아요." },
   }[locale];
 
   async function startOtp() {
@@ -814,7 +872,7 @@ export function IdentityUpgradeSheet({
       const r = await fetch("/api/auth/unified/identity/otp/start", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ channel: "sms", phone: normalizedPhone, locale }),
+        body: JSON.stringify({ channel: "sms", phone: normalizedPhone, locale:apiLocale(locale) }),
       });
       const j = await r.json().catch(() => null);
       if (!r.ok || !j?.ok) throw new Error(j?.error?.code || "OTP_START_FAILED");
@@ -827,25 +885,25 @@ export function IdentityUpgradeSheet({
       const isChina = dialCode === "+86";
       const message =
         providerCode === "PHONE_ALREADY_REGISTERED"
-          ? locale === "vi-VN"
+          ? locale === "ko-KR" ? "이미 가입된 번호예요. 6자리 PIN으로 로그인해 주세요." : locale === "vi-VN"
             ? "Số này đã đăng ký. Hãy chọn “Đăng nhập bằng PIN 6 số”."
             : locale.startsWith("zh")
               ? "此号码已注册，请使用 6 位 PIN 登录。"
               : "This phone is already registered. Sign in with your 6-digit PIN."
           : providerCode === "OTP_ALREADY_SENT"
-            ? locale === "vi-VN"
+            ? locale === "ko-KR" ? "이 번호로 보낸 인증번호가 아직 유효해요. 잠시 후 다시 시도해 주세요." : locale === "vi-VN"
               ? "Mã OTP cho số này đang còn hiệu lực. Hãy chờ hết thời gian rồi gửi lại."
               : locale.startsWith("zh")
                 ? "该号码的验证码仍有效，请稍后再试。"
                 : "An OTP for this number is still active. Please wait before trying again."
             : providerCode === "UNIMATRIX_107111"
-              ? locale === "vi-VN"
+              ? locale === "ko-KR" ? "전화번호가 올바르지 않아요. 입력한 번호를 다시 확인해 주세요." : locale === "vi-VN"
                 ? "Số điện thoại không hợp lệ. Vui lòng kiểm tra lại số vừa nhập."
                 : locale.startsWith("zh")
                   ? "手机号码格式不正确，请检查后重试。"
                   : "Invalid phone number. Please check and try again."
               : isChina && (providerCode.startsWith("UNIMATRIX_") || providerCode === "OTP_PROVIDER_NOT_CONFIGURED")
-              ? locale === "vi-VN"
+              ? locale === "ko-KR" ? "인증번호를 보내지 못했어요: Unimatrix China 계정에 승인된 +86 SMS 서명이 필요해요." : locale === "vi-VN"
                 ? "Chưa gửi OTP: tài khoản Unimatrix China cần chữ ký SMS +86 đã được duyệt."
                 : locale.startsWith("zh")
                   ? "验证码尚未发送：Unimatrix China 账户需要已审核的 +86 短信签名。"
@@ -881,7 +939,7 @@ export function IdentityUpgradeSheet({
 
   async function savePin() {
     if (pinValue.length !== 6 || pinConfirm.length !== 6) {
-      setError(locale === "vi-VN" ? "Vui lòng nhập đủ 6 chữ số cho cả 2 ô." : "Please enter all 6 digits in both fields.");
+      setError(locale === "ko-KR" ? "두 칸 모두 6자리 숫자를 입력해 주세요." : locale === "vi-VN" ? "Vui lòng nhập đủ 6 chữ số cho cả 2 ô." : "Please enter all 6 digits in both fields.");
       return;
     }
     if (pinValue !== pinConfirm) {
@@ -935,11 +993,11 @@ export function IdentityUpgradeSheet({
     const normalizedUsername = username.trim().toLowerCase();
     const isLegacyEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedUsername);
     if (!/^[a-z0-9][a-z0-9._@-]{2,63}$/.test(normalizedUsername) && !(authMode === "login" && isLegacyEmail)) {
-      setError(locale === "vi-VN" ? "Tên đăng nhập gồm 3–64 ký tự: chữ cái, số, dấu chấm, @, gạch dưới hoặc gạch ngang." : "Username must be 3–64 characters using letters, numbers, dots, @, underscores, or hyphens.");
+      setError(locale === "ko-KR" ? "아이디는 영문, 숫자, 마침표, @, 밑줄, 하이픈으로 3–64자여야 해요." : locale === "vi-VN" ? "Tên đăng nhập gồm 3–64 ký tự: chữ cái, số, dấu chấm, @, gạch dưới hoặc gạch ngang." : "Username must be 3–64 characters using letters, numbers, dots, @, underscores, or hyphens.");
       return;
     }
     if (password.length < 6) {
-      setError(locale === "vi-VN" ? "Mật khẩu phải có ít nhất 6 ký tự." : "Password must be at least 6 characters.");
+      setError(locale === "ko-KR" ? "비밀번호는 6자 이상이어야 해요." : locale === "vi-VN" ? "Mật khẩu phải có ít nhất 6 ký tự." : "Password must be at least 6 characters.");
       return;
     }
     if (authMode === "register") {
@@ -959,7 +1017,7 @@ export function IdentityUpgradeSheet({
           username: normalizedUsername,
           password,
           mode: authMode,
-          locale,
+          locale: apiLocale(locale),
           deviceId: getDeviceId(),
           deviceName: deviceName(),
         }),
@@ -1018,18 +1076,18 @@ export function IdentityUpgradeSheet({
 
   async function loginWithPin() {
     if (pinValue.length !== 6) {
-      setError(locale === "vi-VN" ? "Vui lòng nhập đủ 6 chữ số mã PIN." : "PIN must be 6 digits.");
+      setError(locale === "ko-KR" ? "PIN 6자리를 모두 입력해 주세요." : locale === "vi-VN" ? "Vui lòng nhập đủ 6 chữ số mã PIN." : "PIN must be 6 digits.");
       return;
     }
     const normalizedUsername = username.trim().toLowerCase();
     const isUsernameLogin = usePinLogin || (!normalizedPhone && normalizedUsername);
     const isLegacyEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedUsername);
     if (isUsernameLogin && !/^[a-z0-9][a-z0-9._@-]{2,63}$/.test(normalizedUsername) && !isLegacyEmail) {
-      setError(locale === "vi-VN" ? "Vui lòng nhập tên đăng nhập đã đăng ký." : "Please enter your registered username.");
+      setError(locale === "ko-KR" ? "가입한 아이디를 입력해 주세요." : locale === "vi-VN" ? "Vui lòng nhập tên đăng nhập đã đăng ký." : "Please enter your registered username.");
       return;
     }
     if (!isUsernameLogin && !/^\+[1-9]\d{7,14}$/.test(normalizedPhone)) {
-      setError(locale === "vi-VN" ? "Vui lòng nhập số điện thoại hợp lệ." : "Please enter a valid phone number.");
+      setError(locale === "ko-KR" ? "올바른 전화번호를 입력해 주세요." : locale === "vi-VN" ? "Vui lòng nhập số điện thoại hợp lệ." : "Please enter a valid phone number.");
       return;
     }
     setBusy(true);
@@ -1199,7 +1257,7 @@ export function IdentityUpgradeSheet({
           : usePinLogin
           ? emailCopy.pinLoginHint
           : authMode === "register"
-          ? (locale === "vi-VN" ? "Tạo tài khoản với tên đăng nhập và mật khẩu an toàn." : "Create an account with a username and password.")
+          ? (locale === "ko-KR" ? "아이디와 비밀번호로 계정을 만드세요." : locale === "vi-VN" ? "Tạo tài khoản với tên đăng nhập và mật khẩu an toàn." : "Create an account with a username and password.")
           : (role === "partner" && authTab === "pin")
           ? pinCopy.loginHint
           : c.body}
@@ -1491,7 +1549,7 @@ export function IdentityUpgradeSheet({
               boxShadow: "none",
             }}
           >
-            {locale === "vi-VN" ? "Để sau / Bỏ qua" : "Skip for now"}
+            {locale === "ko-KR" ? "나중에" : locale === "vi-VN" ? "Để sau / Bỏ qua" : "Skip for now"}
           </button>
         </div>
       ) : (
@@ -2001,8 +2059,9 @@ export function IdentityUpgradeSheet({
 const inputStyle = { width: "100%", boxSizing: "border-box" as const, padding: 12, borderRadius: 12, border: `1px solid ${uiTokens.colors.border}`, background: "white" };
 
 export function PlatformGate({ role, children }: { role: ZhaoXiRole; children: ReactNode }) {
+  const { locales } = useZhaoXiAppLocale();
   const [ready, setReady] = useState(false);
-  const [locale, setLocale] = useState<ZhaoXiLocale | null>(null);
+  const [locale, setLocale] = useState<ZhaoXiAppLocale | null>(null);
   const [session, setSession] = useState<ZhaoXiSession | null>(null);
   const finishGuestEntry = useCallback(() => setSession(readSession()), []);
 
@@ -2012,8 +2071,9 @@ export function PlatformGate({ role, children }: { role: ZhaoXiRole; children: R
       try{
         const urlLocale=new URLSearchParams(window.location.search).get("lang");
         const storedLocale=window.localStorage.getItem(LOCALE_STORAGE_KEY);
-        const resolvedLocale=urlLocale?normalizeLocale(urlLocale):(storedLocale?normalizeLocale(storedLocale):null);
-        if(urlLocale)saveBrowserLocale(normalizeLocale(urlLocale));
+        const offered=(value:string):ZhaoXiAppLocale=>locales.includes(value as ZhaoXiAppLocale)?(value as ZhaoXiAppLocale):DEFAULT_LOCALE;
+        const resolvedLocale=urlLocale?offered(urlLocale):(storedLocale?offered(storedLocale):null);
+        if(urlLocale)saveBrowserLocale(offered(urlLocale));
         if(!cancelled)setLocale(resolvedLocale);
         let current=null;
         try{current=readSession();}catch(error){console.error("ZHAOXI_READ_SESSION_FAILED",error);clearSession();current=null;}
@@ -2048,7 +2108,7 @@ export function PlatformGate({ role, children }: { role: ZhaoXiRole; children: R
 
 export function SessionToolbar() {
   const session = useZhaoXiSession();
-  const { locale, setLocale } = useZhaoXiLocale();
+  const { locale, locales, setLocale } = useZhaoXiAppLocale();
   const { theme, toggleTheme } = useZhaoXiTheme();
   const [assistantOpen,setAssistantOpen]=useState(false);
   const [cartCount, setCartCount] = useState(0);
@@ -2083,9 +2143,10 @@ export function SessionToolbar() {
     "zh-TW": { theme:"介面", notification:"通知", cart:"購物車", assistant:"趙喜助手", customer:"客戶", partner:"合作夥伴", admin:"管理端", driver:"配送員", assistantDescription:"趙喜平台導航與營運助手。", support:"支援", close:"關閉" },
     "vi-VN": { theme:"Giao diện", notification:"Thông báo", cart:"Giỏ hàng", assistant:"Trợ lý ZhaoXi", customer:"Khách hàng", partner:"Đối tác", admin:"Quản trị", driver:"Tài xế", assistantDescription:"Trợ lý điều hướng và hỗ trợ vận hành ZhaoXi.", support:"Hỗ trợ", close:"Đóng" },
     "en-US": { theme:"Theme", notification:"Notifications", cart:"Cart", assistant:"ZhaoXi Assistant", customer:"Customer", partner:"Partner", admin:"Admin", driver:"Driver", assistantDescription:"ZhaoXi navigation and operations assistant.", support:"Support", close:"Close" },
+    "ko-KR": { theme:"테마", notification:"알림", cart:"장바구니", assistant:"ZhaoXi 도우미", customer:"고객", partner:"파트너", admin:"관리자", driver:"기사", assistantDescription:"ZhaoXi 길잡이 및 운영 도우미.", support:"지원", close:"닫기" },
   }[locale] as any;
   const roleLabel=(copy as any)[session.role]||"ZhaoXi";
-  const localeShort=locale==="vi-VN"?"VI":locale==="en-US"?"EN":"ZH";
+  const localeShort=locale==="vi-VN"?"VI":locale==="en-US"?"EN":locale==="ko-KR"?"KO":"ZH";
   return <>
     <header className="zx-global-topbar" data-unified-top-bar="18.3.3">
       <div className="zx-topbar-brand">
@@ -2095,8 +2156,8 @@ export function SessionToolbar() {
       <div className="zx-topbar-actions">
         <label className="zx-topbar-language" aria-label={gateCopy[locale].chooseLanguage}>
           <span className="zx-topbar-globe">◎</span><b>{localeShort}</b>
-          <select value={locale} onChange={(event) => setLocale(event.target.value as ZhaoXiLocale)}>
-            <option value="vi-VN">VI</option><option value="en-US">EN</option><option value="zh-CN">ZH</option><option value="zh-TW">ZH-TW</option>
+          <select value={locale} onChange={(event) => setLocale(event.target.value as ZhaoXiAppLocale)}>
+            <option value="vi-VN">VI</option><option value="en-US">EN</option><option value="zh-CN">ZH</option><option value="zh-TW">ZH-TW</option>{locales.includes("ko-KR")&&<option value="ko-KR">KO</option>}
           </select>
         </label>
         {session.role === "customer" && (

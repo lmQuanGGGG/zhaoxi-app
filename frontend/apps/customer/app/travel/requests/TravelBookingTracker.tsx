@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { useZhaoXiLocale } from "@zhaoxi/i18n";
+import { useZhaoXiAppLocale } from "@zhaoxi/i18n";
 import MiniTabBar from "../../_components/MiniTabBar";
 import { CustomerServiceIcon } from "../../_components/CustomerServiceIcon";
 import TravelMessageThread from "./TravelMessageThread";
@@ -76,9 +76,24 @@ const C = {
     contact: "Contact",
     cancel: "Cancel",
   },
+  "ko-KR": {
+    title: "내 여행 예약",
+    back: "여행",
+    empty: "여행 예약이 없어요",
+    requested: "파트너 확인 대기",
+    confirmed: "확정",
+    completed: "완료",
+    cancelled: "취소됨",
+    rejected: "예약 불가",
+    date: "날짜",
+    time: "시간",
+    guests: "인원",
+    contact: "연락처",
+    cancel: "취소",
+  },
 } as const;
 export default function TravelBookingTracker() {
-  const { locale } = useZhaoXiLocale(),
+  const { locale } = useZhaoXiAppLocale(),
     t = C[locale];
   const [rows, setRows] = useState<Row[]>([]),
     [busy, setBusy] = useState("");

@@ -2,24 +2,25 @@
 
 import Link from "next/link";
 import {useEffect,useState} from "react";
-import {useZhaoXiLocale} from "@zhaoxi/i18n";
+import {apiLocale,useZhaoXiAppLocale} from "@zhaoxi/i18n";
 import {CustomerPageHeader,CustomerShell} from "../_components/CustomerShell";
 
 const C={
  "vi-VN":{title:"Trung tâm trợ giúp ZhaoXi",search:"Tìm câu trả lời…",empty:"Chưa có bài hướng dẫn phù hợp",support:"Vẫn cần hỗ trợ?",message:"Mở Message Center"},
  "zh-CN":{title:"赵喜帮助中心",search:"搜索答案…",empty:"暂无匹配的帮助文章",support:"仍需要帮助？",message:"打开消息中心"},
  "zh-TW":{title:"趙喜幫助中心",search:"搜尋答案…",empty:"暫無符合的幫助文章",support:"仍需要協助？",message:"開啟訊息中心"},
- "en-US":{title:"ZhaoXi Help Center",search:"Search for answers…",empty:"No matching help articles",support:"Still need help?",message:"Open Message Center"}
+ "en-US":{title:"ZhaoXi Help Center",search:"Search for answers…",empty:"No matching help articles",support:"Still need help?",message:"Open Message Center"},
+ "ko-KR":{title:"ZhaoXi 도움말 센터",search:"답변 검색…",empty:"일치하는 도움말이 없어요",support:"아직 도움이 필요하신가요?",message:"메시지 센터 열기"}
 } as const;
 
 export default function Help(){
- const{locale}=useZhaoXiLocale();
+ const{locale}=useZhaoXiAppLocale();
  const t=C[locale];
  const[q,setQ]=useState("");
  const[rows,setRows]=useState<any[]>([]);
 
  useEffect(()=>{
-  const timer=setTimeout(()=>fetch(`/api/public-support-knowledge?locale=${locale}&q=${encodeURIComponent(q)}`,{cache:"no-store"}).then(r=>r.json()).then(j=>j?.ok&&setRows(j.data||[])).catch(()=>{}),180);
+  const timer=setTimeout(()=>fetch(`/api/public-support-knowledge?locale=${apiLocale(locale)}&q=${encodeURIComponent(q)}`,{cache:"no-store"}).then(r=>r.json()).then(j=>j?.ok&&setRows(j.data||[])).catch(()=>{}),180);
   return()=>clearTimeout(timer);
  },[q,locale]);
 

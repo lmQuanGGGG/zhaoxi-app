@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  customType,
   index,
   integer,
   jsonb,
@@ -141,6 +142,8 @@ export const partnerMobilePushDevices = pgTable("partner_mobile_push_devices", {
   expoPushToken: text("expo_push_token").notNull().unique(),
   platform: varchar("platform", { length: 16 }).notNull(),
   deviceId: varchar("device_id", { length: 180 }),
+  /** Language the app showed at its last registration (vi, en, zh, ko): alerts are written in it. */
+  language: varchar("language", { length: 8 }).notNull().default("vi"),
   enabled: boolean("enabled").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -226,7 +229,10 @@ export const organizationMembers = pgTable(
     isActive: boolean("is_active").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [primaryKey({ columns: [table.organizationId, table.userId] })],
+  (table) => [
+    primaryKey({ columns: [table.organizationId, table.userId] }),
+    index("organization_members_user_idx").on(table.userId),
+  ],
 );
 
 export const wechatLoginSessions = pgTable(
@@ -686,6 +692,9 @@ export const serviceRequests = pgTable(
     index("service_requests_module_idx").on(table.moduleId),
     index("service_requests_customer_idx").on(table.customerId),
     index("service_requests_created_at_idx").on(table.createdAt),
+    index("service_requests_customer_created_idx").on(table.customerId, table.createdAt),
+    index("service_requests_assigned_org_created_idx").on(table.assignedOrganizationId, table.createdAt),
+    index("service_requests_service_idx").on(table.serviceId),
   ],
 );
 
@@ -702,7 +711,10 @@ export const serviceRequestStatusHistory = pgTable(
     note: text("note"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index("request_status_history_request_idx").on(table.requestId)],
+  (table) => [
+    index("request_status_history_request_idx").on(table.requestId),
+    index("request_status_history_created_idx").on(table.createdAt),
+  ],
 );
 
 
@@ -1021,7 +1033,11 @@ export const onboardingApplications = pgTable("onboarding_applications", {
   reviewNote: text("review_note"), reviewedBy: uuid("reviewed_by").references(()=>users.id,{onDelete:"set null"}),
   submittedAt: timestamp("submitted_at",{withTimezone:true}), reviewedAt: timestamp("reviewed_at",{withTimezone:true}),
   createdAt: timestamp("created_at",{withTimezone:true}).notNull().defaultNow(), updatedAt: timestamp("updated_at",{withTimezone:true}).notNull().defaultNow(),
-},t=>[uniqueIndex("onboarding_user_role_unique").on(t.userId,t.role),index("onboarding_status_idx").on(t.status),index("onboarding_role_idx").on(t.role)]);
+},t=>[
+  // Customer/driver: one application per account. Partner: one per store, so an owner can apply for a second or third store.
+  uniqueIndex("onboarding_user_role_single_unique").on(t.userId,t.role).where(sql`${t.role} <> 'partner'`),
+  index("onboarding_user_role_idx").on(t.userId,t.role),
+  index("onboarding_status_idx").on(t.status),index("onboarding_role_idx").on(t.role)]);
 
 
 export const roleSwitchHandoffs = pgTable(
@@ -1544,3 +1560,132 @@ export const operationsApprovalRequests = pgTable("operations_approval_requests"
 export const operationsWorkflowEvents = pgTable("operations_workflow_events",{
  id:uuid("id").primaryKey().defaultRandom(),workflowRunId:uuid("workflow_run_id").notNull().references(()=>operationsWorkflowRuns.id,{onDelete:"cascade"}),actorAdminUserId:uuid("actor_admin_user_id").references(()=>users.id,{onDelete:"set null"}),eventType:varchar("event_type",{length:60}).notNull(),metadata:jsonb("metadata").$type<Record<string,unknown>>().notNull().default({}),createdAt:timestamp("created_at",{withTimezone:true}).notNull().defaultNow()
 },t=>[index("operations_workflow_events_run_idx").on(t.workflowRunId,t.createdAt)]);
+
+export const customerMobilePushDevices = pgTable("customer_mobile_push_devices", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  expoPushToken: text("expo_push_token").notNull().unique(),
+  platform: varchar("platform", { length: 16 }).notNull(),
+  deviceId: varchar("device_id", { length: 180 }),
+  locale: varchar("locale", { length: 10 }),
+  promotionsEnabled: boolean("promotions_enabled").notNull().default(true),
+  enabled: boolean("enabled").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("customer_mobile_push_devices_user_idx").on(table.userId),
+  index("customer_mobile_push_devices_promotions_idx").on(table.promotionsEnabled, table.enabled),
+]);
+
+// One conversation per order (any module) between the customer and the store's
+// organization. Unread state is a per-side read cursor, so marking a thread read
+// is a single row update instead of touching every message.
+export const orderConversations = pgTable("order_conversations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  serviceRequestId: uuid("service_request_id").notNull().unique().references(() => serviceRequests.id, { onDelete: "cascade" }),
+  customerId: uuid("customer_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  organizationId: uuid("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  lastMessageAt: timestamp("last_message_at", { withTimezone: true }),
+  lastMessagePreview: text("last_message_preview"),
+  lastSenderRole: varchar("last_sender_role", { length: 16 }),
+  customerLastReadAt: timestamp("customer_last_read_at", { withTimezone: true }),
+  partnerLastReadAt: timestamp("partner_last_read_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("order_conversations_customer_idx").on(table.customerId, table.lastMessageAt),
+  index("order_conversations_org_idx").on(table.organizationId, table.lastMessageAt),
+]);
+
+export const orderMessages = pgTable("order_messages", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  conversationId: uuid("conversation_id").notNull().references(() => orderConversations.id, { onDelete: "cascade" }),
+  senderRole: varchar("sender_role", { length: 16 }).notNull(),
+  senderUserId: uuid("sender_user_id").references(() => users.id, { onDelete: "set null" }),
+  body: text("body").notNull(),
+  clientMessageId: varchar("client_message_id", { length: 64 }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("order_messages_conversation_idx").on(table.conversationId, table.createdAt),
+  uniqueIndex("order_messages_client_id_unique").on(table.conversationId, table.clientMessageId).where(sql`${table.clientMessageId} IS NOT NULL`),
+  check("order_messages_sender_role_check", sql`${table.senderRole} IN ('customer', 'partner')`),
+]);
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
+
+// Photos in an order chat. Bytes live in Postgres so only the two sides of the
+// conversation can fetch them (through an authorized route); there is no public
+// URL. Uploaded first (message_id null), then attached when the message is sent.
+export const orderMessageAttachments = pgTable("order_message_attachments", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  conversationId: uuid("conversation_id").notNull().references(() => orderConversations.id, { onDelete: "cascade" }),
+  messageId: uuid("message_id").references(() => orderMessages.id, { onDelete: "cascade" }),
+  uploaderRole: varchar("uploader_role", { length: 16 }).notNull(),
+  uploaderUserId: uuid("uploader_user_id").references(() => users.id, { onDelete: "set null" }),
+  mimeType: varchar("mime_type", { length: 32 }).notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  width: integer("width"),
+  height: integer("height"),
+  data: bytea("data").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("order_message_attachments_message_idx").on(table.messageId),
+  index("order_message_attachments_pending_idx").on(table.conversationId, table.uploaderUserId, table.createdAt),
+]);
+
+// Mini app registry (migration 0012). `miniapps` is the catalogue the host shows;
+// `miniapp_releases` holds each signed build (one per platform + version). Bytes
+// live in `bundle_data` while `storage = 'postgres'`; an object store would set
+// `storage_key` instead. Release states: draft → published ⇄ rolled_back.
+export type MiniAppLocalizedText = Partial<Record<"vi-VN" | "en-US" | "zh-CN" | "zh-TW", string>>;
+
+export const miniapps = pgTable("miniapps", {
+  id: varchar("id", { length: 120 }).primaryKey(),
+  title: jsonb("title").$type<MiniAppLocalizedText>().notNull().default({}),
+  subtitle: jsonb("subtitle").$type<MiniAppLocalizedText>().notNull().default({}),
+  icon: varchar("icon", { length: 80 }).notNull().default("cube-outline"),
+  tint: varchar("tint", { length: 16 }).notNull().default("#0FAF7A"),
+  chrome: varchar("chrome", { length: 8 }).notNull().default("light"),
+  audience: varchar("audience", { length: 24 }),
+  enabled: boolean("enabled").notNull().default(true),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, () => [
+  check("miniapps_chrome_check", sql`"chrome" IN ('light', 'dark')`),
+  check("miniapps_audience_check", sql`"audience" IS NULL OR "audience" IN ('members', 'partner', 'internal')`),
+]);
+
+export const miniappReleases = pgTable("miniapp_releases", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  miniappId: varchar("miniapp_id", { length: 120 }).notNull().references(() => miniapps.id, { onDelete: "cascade" }),
+  platform: varchar("platform", { length: 8 }).notNull(),
+  version: varchar("version", { length: 40 }).notNull(),
+  runtime: integer("runtime").notNull(),
+  manifest: jsonb("manifest").$type<Record<string, unknown>>().notNull(),
+  sha256: varchar("sha256", { length: 64 }).notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  keyId: varchar("key_id", { length: 16 }).notNull(),
+  bundleFile: varchar("bundle_file", { length: 200 }).notNull(),
+  storage: varchar("storage", { length: 16 }).notNull().default("postgres"),
+  storageKey: text("storage_key"),
+  bundleData: bytea("bundle_data"),
+  status: varchar("status", { length: 16 }).notNull().default("draft"),
+  rolloutPercent: integer("rollout_percent").notNull().default(100),
+  notes: text("notes"),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  publishedBy: uuid("published_by").references(() => users.id, { onDelete: "set null" }),
+  publishedAt: timestamp("published_at", { withTimezone: true }),
+  rolledBackBy: uuid("rolled_back_by").references(() => users.id, { onDelete: "set null" }),
+  rolledBackAt: timestamp("rolled_back_at", { withTimezone: true }),
+  rollbackReason: text("rollback_reason"),
+}, (table) => [
+  uniqueIndex("miniapp_releases_version_uidx").on(table.miniappId, table.platform, table.version),
+  index("miniapp_releases_live_idx").on(table.miniappId, table.platform, table.status, table.publishedAt),
+  index("miniapp_releases_bundle_idx").on(table.miniappId, table.platform, table.bundleFile),
+  check("miniapp_releases_platform_check", sql`"platform" IN ('ios', 'android')`),
+  check("miniapp_releases_status_check", sql`"status" IN ('draft', 'published', 'rolled_back')`),
+  check("miniapp_releases_rollout_check", sql`"rollout_percent" BETWEEN 0 AND 100`),
+]);

@@ -3,7 +3,7 @@ import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {useState} from "react";
 import {useZhaoXiCart} from "@zhaoxi/cart";
-import {useZhaoXiLocale} from "@zhaoxi/i18n";
+import {useZhaoXiAppLocale} from "@zhaoxi/i18n";
 import MiniTabBar from "../_components/MiniTabBar";
 import { thumbnailSrc } from "../_lib/image";
 
@@ -11,9 +11,10 @@ const copy={
 "zh-CN":{title:"购物车",empty:"购物车为空",emptyHint:"从餐厅选择商品后会显示在这里。",continue:"继续选餐",total:"商品金额",remove:"删除",checkout:"去确认订单",locked:"每家餐厅独立结算",restaurant:"餐厅",items:"件",clear:"清空此购物车",summary:"购物车汇总"},
 "zh-TW":{title:"購物車",empty:"購物車為空",emptyHint:"從餐廳選擇商品後會顯示在這裡。",continue:"繼續選餐",total:"商品金額",remove:"刪除",checkout:"去確認訂單",locked:"每家餐廳獨立結算",restaurant:"餐廳",items:"件",clear:"清空此購物車",summary:"購物車摘要"},
 "vi-VN":{title:"Giỏ hàng",empty:"Giỏ hàng đang trống",emptyHint:"Các món đã chọn từ nhà hàng sẽ xuất hiện tại đây.",continue:"Tiếp tục chọn món",total:"Tiền hàng",remove:"Xóa",checkout:"Xác nhận đơn",locked:"Mỗi nhà hàng được thanh toán riêng",restaurant:"Nhà hàng",items:"món",clear:"Xóa giỏ này",summary:"Tổng quan giỏ hàng"},
-"en-US":{title:"Cart",empty:"Your cart is empty",emptyHint:"Items selected from restaurants will appear here.",continue:"Continue choosing dishes",total:"Items total",remove:"Remove",checkout:"Review order",locked:"Each restaurant checks out separately",restaurant:"Restaurant",items:"items",clear:"Clear this cart",summary:"Cart summary"}} as const;
+"en-US":{title:"Cart",empty:"Your cart is empty",emptyHint:"Items selected from restaurants will appear here.",continue:"Continue choosing dishes",total:"Items total",remove:"Remove",checkout:"Review order",locked:"Each restaurant checks out separately",restaurant:"Restaurant",items:"items",clear:"Clear this cart",summary:"Cart summary"},
+"ko-KR":{title:"장바구니",empty:"장바구니가 비어 있어요",emptyHint:"음식점에서 고른 메뉴가 여기에 표시돼요.",continue:"메뉴 더 고르기",total:"상품 금액",remove:"삭제",checkout:"주문 확인",locked:"음식점별로 따로 결제해요",restaurant:"음식점",items:"개",clear:"이 장바구니 비우기",summary:"장바구니 요약"}} as const;
 export default function CartPage(){
- const{locale}=useZhaoXiLocale();const t=copy[locale];
+ const{locale}=useZhaoXiAppLocale();const t=copy[locale];
  const router=useRouter();
  const{groups,remove,setQuantity,clearOrganization,count,total}=useZhaoXiCart();
  function checkout(href:string){router.push(href)}

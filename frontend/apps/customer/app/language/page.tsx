@@ -1,17 +1,18 @@
 "use client";
 
-import {localeNames,useZhaoXiLocale,type ZhaoXiLocale}from"@zhaoxi/i18n";
+import {appLocaleNames,useZhaoXiAppLocale,type ZhaoXiAppLocale}from"@zhaoxi/i18n";
 import {CustomerPageHeader,CustomerShell} from "../_components/CustomerShell";
 
 const copy={
  "zh-CN":{title:"语言设置",hint:"选择赵喜的显示语言"},
  "zh-TW":{title:"語言設定",hint:"選擇趙喜的顯示語言"},
  "vi-VN":{title:"Cài đặt ngôn ngữ",hint:"Chọn ngôn ngữ hiển thị của ZhaoXi"},
- "en-US":{title:"Language settings",hint:"Choose the display language for ZhaoXi"}
+ "en-US":{title:"Language settings",hint:"Choose the display language for ZhaoXi"},
+ "ko-KR":{title:"언어 설정",hint:"ZhaoXi 표시 언어를 선택하세요"}
 } as const;
 
 export default function Language(){
- const{locale,setLocale}=useZhaoXiLocale();
+ const{locale,setLocale}=useZhaoXiAppLocale();
  const t=copy[locale];
 
  return (
@@ -19,7 +20,7 @@ export default function Language(){
    <CustomerPageHeader title={t.title} subtitle={t.hint} backHref="/profile"/>
    <section style={{paddingBottom:"calc(90px + env(safe-area-inset-bottom))",display:"grid",gap:8}}>
     <div style={{background:"#FFFFFF",borderRadius:20,border:"1px solid #EEF2F6",overflow:"hidden",boxShadow:"0 4px 16px rgba(15,23,42,0.03)"}}>
-     {(Object.keys(localeNames) as ZhaoXiLocale[]).map((code,idx)=>(
+     {(Object.keys(appLocaleNames) as ZhaoXiAppLocale[]).map((code,idx)=>(
       <button
        key={code}
        onClick={()=>setLocale(code)}
@@ -31,14 +32,14 @@ export default function Language(){
         padding:"15px 18px",
         background:locale===code?"#F0FDF4":"transparent",
         border:0,
-        borderBottom:idx<Object.keys(localeNames).length-1?"1px solid #F1F5F9":"none",
+        borderBottom:idx<Object.keys(appLocaleNames).length-1?"1px solid #F1F5F9":"none",
         cursor:"pointer",
         textAlign:"left",
         font:"inherit"
        }}
       >
        <div>
-        <b style={{fontSize:14,color:locale===code?"#059669":"#1E293B"}}>{localeNames[code]}</b>
+        <b style={{fontSize:14,color:locale===code?"#059669":"#1E293B"}}>{appLocaleNames[code]}</b>
         <small style={{display:"block",color:"#94A3B8",fontSize:11,marginTop:2}}>{code}</small>
        </div>
        {locale===code&&(

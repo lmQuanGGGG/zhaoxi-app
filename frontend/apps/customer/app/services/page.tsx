@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type React from "react";
-import { localizeServiceModuleName, useZhaoXiLocale } from "@zhaoxi/i18n";
+import { apiLocale, localizeServiceModuleName, useZhaoXiAppLocale } from "@zhaoxi/i18n";
 import { serviceModules } from "@zhaoxi/branding";
 import {
   CustomerPageHeader,
@@ -51,6 +51,21 @@ const C = {
     emergency: "Emergency & support",
     emergencyHint: "Medical, police, rescue and local assistance",
   },
+  "ko-KR": {
+    title: "서비스 센터",
+    subtitle: "카테고리를 고르고 알맞은 서비스를 찾아보세요.",
+    all: "전체",
+    life: "생활",
+    food: "음식 주문",
+    housing: "주거",
+    travel: "여행",
+    transport: "이동",
+    finance: "결제",
+    community: "커뮤니티",
+    support: "지원",
+    emergency: "긴급 · 지원",
+    emergencyHint: "의료, 경찰, 구조 및 현지 지원",
+  },
   "zh-CN": {
     title: "服务中心",
     subtitle: "选择分类，快速找到合适服务。",
@@ -95,13 +110,13 @@ const groups: CustomerServiceGroup[] = [
 ];
 
 export default function ServicesHub() {
-  const { locale } = useZhaoXiLocale();
+  const { locale } = useZhaoXiAppLocale();
   const t = C[locale];
   const [apiModules, setApiModules] = useState<ApiModule[]>([]);
   const [group, setGroup] = useState<CustomerServiceGroup>("all");
   const [query, setQuery] = useState("");
   useEffect(() => {
-    fetch(`/api/platform-modules?locale=${encodeURIComponent(locale)}`, {
+    fetch(`/api/platform-modules?locale=${encodeURIComponent(apiLocale(locale))}`, {
       cache: "no-store",
     })
       .then((r) => r.json())
@@ -121,7 +136,7 @@ export default function ServicesHub() {
             const id = x.code || fallback?.id || `module-${i}`;
             return {
               id,
-              name: x.name || localizeServiceModuleName(locale, id, fallback?.vi || fallback?.zh),
+              name: (locale === "ko-KR" ? localizeServiceModuleName(locale, id, x.name) : x.name) || localizeServiceModuleName(locale, id, fallback?.vi || fallback?.zh),
               href: getCustomerServiceHref(id, x.route || `/services/${id}`),
             };
           })

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { useZhaoXiLocale } from "@zhaoxi/i18n";
+import { useZhaoXiAppLocale } from "@zhaoxi/i18n";
 const C = {
   "zh-CN": {
     title: "支付与退款支持",
@@ -63,6 +63,22 @@ const C = {
     reply: "Message Partner",
     new: "New",
   },
+  "ko-KR": {
+    title: "결제 · 환불 지원",
+    open: "지원 요청하기",
+    category: "문제 유형",
+    message: "문제를 설명해 주세요",
+    refund: "환불 문제",
+    payment: "결제 문제",
+    status: "상태",
+    sla: "예상 답변 시간",
+    refundEta: "환불 예정일",
+    direct:
+      "ZhaoXi는 지원만 조율하며, 결제 금액은 파트너가 직접 처리해요",
+    send: "보내기",
+    reply: "파트너에게 메시지",
+    new: "새 메시지",
+  },
 } as const;
 export default function PaymentSupportPanel({
   requestId,
@@ -73,7 +89,7 @@ export default function PaymentSupportPanel({
   ticket: any;
   onChanged: () => void;
 }) {
-  const { locale } = useZhaoXiLocale(),
+  const { locale } = useZhaoXiAppLocale(),
     t = C[locale];
   const [category, setCategory] = useState("payment"),
     [message, setMessage] = useState(""),

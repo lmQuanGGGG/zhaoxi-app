@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { localizeOrganizationName, useZhaoXiLocale } from "@zhaoxi/i18n";
+import { apiLocale, localizeOrganizationName, useZhaoXiAppLocale } from "@zhaoxi/i18n";
 import MiniTabBar from "./MiniTabBar";
 import VerifiedPartnerIdentity from "./VerifiedPartnerIdentity";
 import CustomerLocationBar from "./CustomerLocationBar";
@@ -146,6 +146,35 @@ const C = {
     clear: "Clear",
     verified: "ZhaoXi verified",
   },
+  "ko-KR": {
+    title: "집 임대",
+    search: "지역, 매물 유형 또는 매물 검색",
+    all: "전체",
+    monthly: "월",
+    bed: "침실",
+    empty: "조건에 맞는 매물이 없어요",
+    assistant: "ZhaoXi에 집 찾기 요청",
+    hint: "예산, 지역, 입주일을 ZhaoXi에 알려주세요",
+    back: "뒤로",
+    price: "가격대",
+    min: "최소",
+    max: "최대",
+    moveIn: "입주일",
+    sort: "정렬",
+    nearest: "가까운 순",
+    priceLow: "낮은 가격순",
+    priceHigh: "높은 가격순",
+    newest: "최신순",
+    availableOnly: "입주 가능만",
+    status: "상태",
+    available: "입주 가능",
+    reserved: "예약됨",
+    rented: "계약 완료",
+    requests: "내 임대 문의",
+    filters: "필터 더보기",
+    clear: "초기화",
+    verified: "ZhaoXi 인증",
+  },
 } as const;
 const money = (v: number, c = "VND") =>
   `${Math.round(v).toLocaleString("vi-VN")} ${c}`;
@@ -154,7 +183,7 @@ function statusOf(m: Record<string, unknown>) {
   return ["available", "reserved", "rented"].includes(s) ? s : "available";
 }
 export default function HousingBrowser() {
-  const { locale } = useZhaoXiLocale(),
+  const { locale } = useZhaoXiAppLocale(),
     t = C[locale];
   const [point, setPoint] = useState<SessionPoint | null>(() => readSessionPoint());
   const cacheKey = `housing_browser_${locale}_${point?.latitude || 0}_${point?.longitude || 0}`;
@@ -178,7 +207,7 @@ export default function HousingBrowser() {
     let cancelled = false;
     const u = new URLSearchParams({
       module: "housing",
-      locale,
+      locale:apiLocale(locale),
       limit: "100",
     });
     if (point) {
@@ -265,7 +294,7 @@ export default function HousingBrowser() {
             <span><CustomerServiceIcon serviceId="housing" size={36} /></span>
             <div>
               <b>{t.title}</b>
-              <small>{shown.length} {locale==="vi-VN"?"căn hộ":"kết quả"}</small>
+              <small>{shown.length} {locale==="ko-KR"?"개 매물":locale==="vi-VN"?"căn hộ":"kết quả"}</small>
             </div>
           </div>
           <Link

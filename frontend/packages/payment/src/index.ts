@@ -11,6 +11,7 @@ export const paymentMethodLabel = (method:string, locale:string) => {
     "zh-CN":{cash_on_delivery:"货到付款",bank_transfer:"银行转账",wechat_pay:"微信支付"},
     "zh-TW":{cash_on_delivery:"貨到付款",bank_transfer:"銀行轉帳",wechat_pay:"微信支付"},
     "en-US":{cash_on_delivery:"Cash on delivery",bank_transfer:"Bank transfer",wechat_pay:"WeChat Pay"},
+    "ko-KR":{cash_on_delivery:"만나서 결제",bank_transfer:"계좌이체",wechat_pay:"WeChat Pay"},
   }; return labels[locale]?.[method] || method;
 };
 export const paymentStatusLabel = (status:string, locale:string) => {
@@ -19,5 +20,6 @@ export const paymentStatusLabel = (status:string, locale:string) => {
     "zh-CN":{pending:"正在创建",awaiting_payment:"等待付款",cash_due:"货到付款",paid:"已付款",cash_collected:"已收款",failed:"付款失败",cancelled:"已取消",refunded:"已退款"},
     "zh-TW":{pending:"正在建立",awaiting_payment:"等待付款",cash_due:"貨到付款",paid:"已付款",cash_collected:"已收款",failed:"付款失敗",cancelled:"已取消",refunded:"已退款"},
     "en-US":{pending:"Initializing",awaiting_payment:"Awaiting payment",cash_due:"Pay on delivery",paid:"Paid",cash_collected:"Cash collected",failed:"Payment failed",cancelled:"Cancelled",refunded:"Refunded"},
+    "ko-KR":{pending:"대기 중",awaiting_payment:"결제 대기",cash_due:"받을 때 결제",paid:"결제 완료",cash_collected:"현금 수령 완료",failed:"결제 실패",cancelled:"취소됨",refunded:"환불 완료"},
   }; return labels[locale]?.[status] || status;
 };

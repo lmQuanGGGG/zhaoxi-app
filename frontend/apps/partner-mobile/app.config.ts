@@ -3,7 +3,7 @@ import type { ExpoConfig } from "expo/config";
 const config: ExpoConfig = {
   name: "ZhaoXi Partner",
   slug: "zhaoxi-partner",
-  version: "1.0.0",
+  version: "1.0.1",
   orientation: "portrait",
   icon: "./assets/icon.png",
   userInterfaceStyle: "light",
@@ -11,6 +11,8 @@ const config: ExpoConfig = {
   ios: {
     supportsTablet: true,
     bundleIdentifier: "vn.zhaoxi.partner",
+    // Written into the Xcode project on prebuild; the Android versionCode is counted remotely by EAS.
+    buildNumber: "2",
     infoPlist: {
       UIBackgroundModes: ["remote-notification"],
       ITSAppUsesNonExemptEncryption: false,
@@ -40,6 +42,7 @@ const config: ExpoConfig = {
   plugins: [
     "expo-secure-store",
     ["expo-notifications", { sounds: ["./assets/order_alert.wav"], color: "#0b8f55", defaultChannel: "new-orders" }],
+    ["expo-image-picker", { photosPermission: "ZhaoXi Partner cần truy cập ảnh để bạn gửi ảnh trong tin nhắn đơn hàng.", cameraPermission: "ZhaoXi Partner cần dùng camera để bạn chụp và gửi ảnh trong tin nhắn đơn hàng.", microphonePermission: false }],
     "./plugins/with-ios-scene-lifecycle",
   ],
   extra: {

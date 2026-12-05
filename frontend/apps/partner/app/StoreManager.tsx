@@ -8,13 +8,15 @@ import {
   type ZhaoXiLocale,
   localizeOrganizationName,
 } from "@zhaoxi/i18n";
-import { ActionButton, Surface, appShellStyle } from "@zhaoxi/ui";
+import { ActionButton, Surface, appShellStyle, ServiceArt3D } from "@zhaoxi/ui";
 import { getCached, setCached } from "./_lib/client-cache";
 import PartnerOrderAlerts from "./PartnerOrderAlerts";
 import RestaurantOperationsPanel from "./RestaurantOperationsPanel";
 import FoodCommercialEditor from "./FoodCommercialEditor";
 import CouponManager from "./CouponManager";
 import { LocationPicker, type LocationPoint } from "@zhaoxi/onboarding";
+import { SERVICE_MODULES } from "./_lib/store-modules";
+import { useStoreModule } from "./_lib/use-store-module";
 
 type Item = {
   id: string;
@@ -64,7 +66,7 @@ const copy = {
     category: "Loại dịch vụ", chooseImage: "Chọn ảnh", chooseImages: "Chọn nhiều ảnh", uploading: "Đang tải ảnh…", remove: "Xóa",
     urlFallback: "Hoặc dán URL hình ảnh", uploadHint: "Hỗ trợ JPG, PNG, WEBP, GIF; tối đa 5 MB mỗi ảnh.",
     preview: "Xem trước", saved: "Đã lưu", uploadFailed: "Tải ảnh thất bại", details: "Thông tin chi tiết", deleteItem: "Xóa mục", deleteConfirm: "Bạn có chắc muốn xóa mục này?", logout: "Đăng xuất", confirmBanners: "Xác nhận banner", bannersConfirmed: "Banner đã xác nhận", syncServices: "Đồng bộ dịch vụ", syncing: "Đang đồng bộ…", synced: "Đã đồng bộ sang Customer", syncHint: "Xác nhận banner và nội dung trước khi đồng bộ sang Customer.", lockItem: "Khóa món", unlockItem: "Mở bán lại", available: "Đang bán", soldOut: "Hết món", bannerPreview: "Xem thử banner chạy", imageUploaded: "Ảnh đã tải lên", address: "Địa chỉ", contactPhone: "Số điện thoại liên hệ", wechat: "WeChat", infoTab: "Thông tin nhà hàng", ordersTab: "Quản lý đơn hàng / dịch vụ", housingGallery:"Bộ ảnh nhà/phòng", addGallery:"Thêm ảnh vào gallery", galleryHint:"Có thể tải nhiều ảnh để Customer vuốt ngang khi xem chi tiết.", loadingStore:"Đang tải gian hàng", loadingStoreHint:"Nội dung sẽ cập nhật ngay khi hoàn tất.", chooseOrPasteImage:"chọn ảnh hoặc dán URL", imageWillUpload:"Ảnh sẽ tải lên khi lưu danh sách", imageRemoved:"Đã gỡ ảnh khỏi món này.", imageUrlWillUse:"Sẽ dùng URL ảnh này khi lưu danh sách.", itemReadyToSave:"Đã thêm vào danh sách. Ảnh chưa được tải lên; tiếp tục thêm món rồi lưu danh sách khi xong.", requiredItemFields:"Vui lòng điền:",
-    categories: { food: "Ăn uống", housing: "Nhà ở", visa: "Thị thực", "car-rental": "Thuê xe", translation: "Phiên dịch", travel: "Du lịch", payment: "Thanh toán", community: "Cộng đồng", market: "Gian hàng", emergency: "Khẩn cấp" },
+    categories: { food: "Ăn uống", housing: "Nhà ở", visa: "Thị thực", "car-rental": "Thuê xe", translation: "Phiên dịch", travel: "Du lịch", payment: "Thanh toán", community: "Cộng đồng", market: "Cửa hàng", emergency: "Khẩn cấp" },
   },
   "en-US": {
     title: "Store management", orders: "Orders", store: "Store profile", menu: "Products and services", storeName: "Store name",
@@ -73,7 +75,7 @@ const copy = {
     category: "Service category", chooseImage: "Choose image", chooseImages: "Choose multiple images", uploading: "Uploading…", remove: "Remove",
     urlFallback: "Or paste an image URL", uploadHint: "JPG, PNG, WEBP and GIF; maximum 5 MB per image.",
     preview: "Preview", saved: "Saved", uploadFailed: "Image upload failed", details: "Service details", deleteItem: "Delete item", deleteConfirm: "Delete this item?", logout: "Sign out", confirmBanners: "Confirm banners", bannersConfirmed: "Banners confirmed", syncServices: "Sync services", syncing: "Syncing…", synced: "Synced to Customer", syncHint: "Confirm banners and items before syncing to Customer.", lockItem: "Lock item", unlockItem: "Reopen item", available: "Available", soldOut: "Sold out", bannerPreview: "Banner slideshow preview", imageUploaded: "Image uploaded", address: "Address", contactPhone: "Contact phone", wechat: "WeChat", infoTab: "Store information", ordersTab: "Order / service management", housingGallery:"Property gallery", addGallery:"Add gallery photos", galleryHint:"Upload multiple photos for the Customer swipe gallery.", loadingStore:"Loading store", loadingStoreHint:"Content will update as soon as it is ready.", chooseOrPasteImage:"choose an image or paste a URL", imageWillUpload:"The image will upload when the list is saved", imageRemoved:"Image removed from this item.", imageUrlWillUse:"This image URL will be used when the list is saved.", itemReadyToSave:"Added to the list. The image has not uploaded yet; keep adding items, then save the list.", requiredItemFields:"Please complete:",
-    categories: { food: "Food & drink", housing: "Housing", visa: "Visa", "car-rental": "Car rental", translation: "Interpretation", travel: "Travel", payment: "Payments", community: "Community", market: "Marketplace", emergency: "Emergency" },
+    categories: { food: "Food & drink", housing: "Housing", visa: "Visa", "car-rental": "Car rental", translation: "Interpretation", travel: "Travel", payment: "Payments", community: "Community", market: "Shop", emergency: "Emergency" },
   },
 } as const;
 
@@ -91,23 +93,26 @@ const moduleFields: Record<string, Record<ZhaoXiLocale, DynamicField[]>> = {
     "en-US": [{ key: "propertyType", label: "Property type" }, { key: "bedrooms", label: "Bedrooms", type: "number" }, { key: "bathrooms", label: "Bathrooms", type: "number" }, { key: "areaSqm", label: "Area (m²)", type: "number" }, {key:"district",label:"Area / district"},{key:"propertyAddress",label:"Property address"},{key:"housingAvailabilityStatus",label:"Property status",type:"select",options:["available","reserved","rented"]},{key:"furnished",label:"Furnishing",type:"select",options:["yes","no","partial"]},{key:"depositMonths",label:"Deposit (months)",type:"number"},{key:"availableFrom",label:"Available from",type:"date"},{key:"minLeaseMonths",label:"Minimum lease (months)",type:"number"},{key:"amenities",label:"Amenities (comma separated)"},{key:"latitude",label:"Latitude",type:"number"},{key:"longitude",label:"Longitude",type:"number"}],
   },
   "car-rental": {
-    "zh-CN": [{ key: "vehicleType", label: "车型" }, { key: "seats", label: "座位数", type: "number" }, { key: "priceUnit", label: "计价单位", type: "select", options: ["hour", "day", "trip"] }],
-    "zh-TW": [{ key: "vehicleType", label: "車型" }, { key: "seats", label: "座位數", type: "number" }, { key: "priceUnit", label: "計價單位", type: "select", options: ["hour", "day", "trip"] }],
-    "vi-VN": [{ key: "vehicleType", label: "Loại xe" }, { key: "seats", label: "Số chỗ", type: "number" }, { key: "priceUnit", label: "Đơn vị tính giá", type: "select", options: ["hour", "day", "trip"] }],
-    "en-US": [{ key: "vehicleType", label: "Vehicle type" }, { key: "seats", label: "Seats", type: "number" }, { key: "priceUnit", label: "Pricing unit", type: "select", options: ["hour", "day", "trip"] }],
+    "zh-CN": [{ key: "vehicleType", label: "车型" }, { key: "seats", label: "座位数", type: "number" }, { key: "transmission", label: "变速箱", type: "select", options: ["automatic", "manual"] }, { key: "rentalMode", label: "租车方式", type: "select", options: ["withDriver", "selfDrive"] }, { key: "priceUnit", label: "计价单位", type: "select", options: ["hour", "day", "trip"] }, { key: "deposit", label: "押金（越南盾）", type: "number" }, { key: "includes", label: "包含（油费、过路费…）" }],
+    "zh-TW": [{ key: "vehicleType", label: "車型" }, { key: "seats", label: "座位數", type: "number" }, { key: "transmission", label: "變速箱", type: "select", options: ["automatic", "manual"] }, { key: "rentalMode", label: "租車方式", type: "select", options: ["withDriver", "selfDrive"] }, { key: "priceUnit", label: "計價單位", type: "select", options: ["hour", "day", "trip"] }, { key: "deposit", label: "押金（越南盾）", type: "number" }, { key: "includes", label: "包含（油費、過路費…）" }],
+    "vi-VN": [{ key: "vehicleType", label: "Loại xe" }, { key: "seats", label: "Số chỗ", type: "number" }, { key: "transmission", label: "Hộp số", type: "select", options: ["automatic", "manual"] }, { key: "rentalMode", label: "Hình thức thuê", type: "select", options: ["withDriver", "selfDrive"] }, { key: "priceUnit", label: "Đơn vị tính giá", type: "select", options: ["hour", "day", "trip"] }, { key: "deposit", label: "Đặt cọc (VND)", type: "number" }, { key: "includes", label: "Giá đã gồm (xăng, phí cầu đường…)" }],
+    "en-US": [{ key: "vehicleType", label: "Vehicle type" }, { key: "seats", label: "Seats", type: "number" }, { key: "transmission", label: "Transmission", type: "select", options: ["automatic", "manual"] }, { key: "rentalMode", label: "Rental type", type: "select", options: ["withDriver", "selfDrive"] }, { key: "priceUnit", label: "Pricing unit", type: "select", options: ["hour", "day", "trip"] }, { key: "deposit", label: "Deposit (VND)", type: "number" }, { key: "includes", label: "Price includes (fuel, tolls…)" }],
   },
+
   visa: {
-    "zh-CN": [{ key: "visaType", label: "签证类型" }, { key: "processingDays", label: "办理天数", type: "number" }],
-    "zh-TW": [{ key: "visaType", label: "簽證類型" }, { key: "processingDays", label: "辦理天數", type: "number" }],
-    "vi-VN": [{ key: "visaType", label: "Loại thị thực" }, { key: "processingDays", label: "Số ngày xử lý", type: "number" }],
-    "en-US": [{ key: "visaType", label: "Visa type" }, { key: "processingDays", label: "Processing days", type: "number" }],
+    "zh-CN": [{ key: "visaType", label: "签证类型" }, { key: "country", label: "适用国家/地区" }, { key: "processingDays", label: "办理天数", type: "number" }, { key: "requirements", label: "所需材料" }],
+    "zh-TW": [{ key: "visaType", label: "簽證類型" }, { key: "country", label: "適用國家/地區" }, { key: "processingDays", label: "辦理天數", type: "number" }, { key: "requirements", label: "所需文件" }],
+    "vi-VN": [{ key: "visaType", label: "Loại thủ tục / thị thực" }, { key: "country", label: "Quốc gia áp dụng" }, { key: "processingDays", label: "Số ngày xử lý", type: "number" }, { key: "requirements", label: "Giấy tờ khách cần chuẩn bị" }],
+    "en-US": [{ key: "visaType", label: "Visa / permit type" }, { key: "country", label: "Country" }, { key: "processingDays", label: "Processing days", type: "number" }, { key: "requirements", label: "Documents the client needs" }],
   },
+
   translation: {
-    "zh-CN": [{ key: "languagePair", label: "语言组合" }, { key: "priceUnit", label: "计价单位", type: "select", options: ["hour", "day", "document"] }],
-    "zh-TW": [{ key: "languagePair", label: "語言組合" }, { key: "priceUnit", label: "計價單位", type: "select", options: ["hour", "day", "document"] }],
-    "vi-VN": [{ key: "languagePair", label: "Cặp ngôn ngữ" }, { key: "priceUnit", label: "Đơn vị tính giá", type: "select", options: ["hour", "day", "document"] }],
-    "en-US": [{ key: "languagePair", label: "Language pair" }, { key: "priceUnit", label: "Pricing unit", type: "select", options: ["hour", "day", "document"] }],
+    "zh-CN": [{ key: "languagePair", label: "语言组合" }, { key: "format", label: "服务形式", type: "select", options: ["onsite", "remote", "written"] }, { key: "priceUnit", label: "计价单位", type: "select", options: ["hour", "day", "document"] }, { key: "minimumUnits", label: "最少计费单位", type: "number" }, { key: "specialty", label: "擅长领域" }],
+    "zh-TW": [{ key: "languagePair", label: "語言組合" }, { key: "format", label: "服務形式", type: "select", options: ["onsite", "remote", "written"] }, { key: "priceUnit", label: "計價單位", type: "select", options: ["hour", "day", "document"] }, { key: "minimumUnits", label: "最少計費單位", type: "number" }, { key: "specialty", label: "擅長領域" }],
+    "vi-VN": [{ key: "languagePair", label: "Cặp ngôn ngữ" }, { key: "format", label: "Hình thức", type: "select", options: ["onsite", "remote", "written"] }, { key: "priceUnit", label: "Đơn vị tính giá", type: "select", options: ["hour", "day", "document"] }, { key: "minimumUnits", label: "Số đơn vị tối thiểu", type: "number" }, { key: "specialty", label: "Lĩnh vực chuyên môn" }],
+    "en-US": [{ key: "languagePair", label: "Language pair" }, { key: "format", label: "Format", type: "select", options: ["onsite", "remote", "written"] }, { key: "priceUnit", label: "Pricing unit", type: "select", options: ["hour", "day", "document"] }, { key: "minimumUnits", label: "Minimum units", type: "number" }, { key: "specialty", label: "Specialty" }],
   },
+
   travel: {
     "zh-CN": [{key:"experienceType",label:"体验类型"},{key:"destination",label:"目的地"},{key:"duration",label:"行程时长"},{key:"departurePoint",label:"出发地点"},{key:"maxGuests",label:"最多人数",type:"number"},{key:"serviceLanguage",label:"服务语言"},{key:"availableDays",label:"可预约日期"},{key:"startTime",label:"出发时间"},{key:"startTimes",label:"多个出发时间（逗号分隔）"},{key:"travelAvailabilityStatus",label:"体验状态",type:"select",options:["available","unavailable"]},{key:"bookingNoticeHours",label:"提前预订（小时）",type:"number"},{key:"includes",label:"费用包含（逗号分隔）"},{key:"excludes",label:"费用不含（逗号分隔）"}],
     "zh-TW": [{key:"experienceType",label:"體驗類型"},{key:"destination",label:"目的地"},{key:"duration",label:"行程時長"},{key:"departurePoint",label:"出發地點"},{key:"maxGuests",label:"最多人數",type:"number"},{key:"serviceLanguage",label:"服務語言"},{key:"availableDays",label:"可預約日期"},{key:"startTime",label:"出發時間"},{key:"startTimes",label:"多個出發時間（逗號分隔）"},{key:"travelAvailabilityStatus",label:"體驗狀態",type:"select",options:["available","unavailable"]},{key:"bookingNoticeHours",label:"提前預訂（小時）",type:"number"},{key:"includes",label:"費用包含（逗號分隔）"},{key:"excludes",label:"費用不含（逗號分隔）"}],
@@ -115,29 +120,33 @@ const moduleFields: Record<string, Record<ZhaoXiLocale, DynamicField[]>> = {
     "en-US": [{key:"experienceType",label:"Experience type"},{key:"destination",label:"Destination"},{key:"duration",label:"Tour duration"},{key:"departurePoint",label:"Departure point"},{key:"maxGuests",label:"Maximum guests",type:"number"},{key:"serviceLanguage",label:"Service language"},{key:"availableDays",label:"Available days"},{key:"startTime",label:"Start time"},{key:"startTimes",label:"Multiple start times (comma separated)"},{key:"travelAvailabilityStatus",label:"Experience status",type:"select",options:["available","unavailable"]},{key:"bookingNoticeHours",label:"Minimum booking notice (hours)",type:"number"},{key:"includes",label:"Includes (comma separated)"},{key:"excludes",label:"Excludes (comma separated)"}],
   },
   payment: {
-    "zh-CN": [{ key: "paymentMethod", label: "支付方式" }, { key: "feeRate", label: "服务费率（%）", type: "number" }],
-    "zh-TW": [{ key: "paymentMethod", label: "支付方式" }, { key: "feeRate", label: "服務費率（%）", type: "number" }],
-    "vi-VN": [{ key: "paymentMethod", label: "Phương thức thanh toán" }, { key: "feeRate", label: "Phí dịch vụ (%)", type: "number" }],
-    "en-US": [{ key: "paymentMethod", label: "Payment method" }, { key: "feeRate", label: "Service fee (%)", type: "number" }],
+    "zh-CN": [{ key: "paymentMethod", label: "支付方式" }, { key: "feeRate", label: "服务费率（%）", type: "number" }, { key: "fixedFee", label: "固定手续费（越南盾）", type: "number" }, { key: "processingTime", label: "到账时间" }, { key: "supportedBanks", label: "支持的银行/钱包" }],
+    "zh-TW": [{ key: "paymentMethod", label: "支付方式" }, { key: "feeRate", label: "服務費率（%）", type: "number" }, { key: "fixedFee", label: "固定手續費（越南盾）", type: "number" }, { key: "processingTime", label: "到帳時間" }, { key: "supportedBanks", label: "支援的銀行/錢包" }],
+    "vi-VN": [{ key: "paymentMethod", label: "Phương thức thanh toán" }, { key: "feeRate", label: "Phí dịch vụ (%)", type: "number" }, { key: "fixedFee", label: "Phí cố định (VND)", type: "number" }, { key: "processingTime", label: "Thời gian xử lý" }, { key: "supportedBanks", label: "Ngân hàng / ví hỗ trợ" }],
+    "en-US": [{ key: "paymentMethod", label: "Payment method" }, { key: "feeRate", label: "Service fee (%)", type: "number" }, { key: "fixedFee", label: "Fixed fee (VND)", type: "number" }, { key: "processingTime", label: "Processing time" }, { key: "supportedBanks", label: "Supported banks / wallets" }],
   },
+
   community: {
-    "zh-CN": [{ key: "eventDate", label: "活动日期" }, { key: "eventLocation", label: "活动地点" }],
-    "zh-TW": [{ key: "eventDate", label: "活動日期" }, { key: "eventLocation", label: "活動地點" }],
-    "vi-VN": [{ key: "eventDate", label: "Ngày sự kiện" }, { key: "eventLocation", label: "Địa điểm" }],
-    "en-US": [{ key: "eventDate", label: "Event date" }, { key: "eventLocation", label: "Event location" }],
+    "zh-CN": [{ key: "eventDate", label: "活动日期", type: "date" }, { key: "eventTime", label: "活动时间" }, { key: "eventLocation", label: "活动地点" }, { key: "capacity", label: "名额", type: "number" }, { key: "language", label: "活动语言" }, { key: "organizer", label: "主办方" }],
+    "zh-TW": [{ key: "eventDate", label: "活動日期", type: "date" }, { key: "eventTime", label: "活動時間" }, { key: "eventLocation", label: "活動地點" }, { key: "capacity", label: "名額", type: "number" }, { key: "language", label: "活動語言" }, { key: "organizer", label: "主辦方" }],
+    "vi-VN": [{ key: "eventDate", label: "Ngày diễn ra", type: "date" }, { key: "eventTime", label: "Giờ diễn ra" }, { key: "eventLocation", label: "Địa điểm" }, { key: "capacity", label: "Số chỗ", type: "number" }, { key: "language", label: "Ngôn ngữ" }, { key: "organizer", label: "Đơn vị tổ chức" }],
+    "en-US": [{ key: "eventDate", label: "Date", type: "date" }, { key: "eventTime", label: "Time" }, { key: "eventLocation", label: "Location" }, { key: "capacity", label: "Places", type: "number" }, { key: "language", label: "Language" }, { key: "organizer", label: "Organizer" }],
   },
+
   market: {
-    "zh-CN": [{ key: "sku", label: "商品编号" }, { key: "stock", label: "库存", type: "number" }],
-    "zh-TW": [{ key: "sku", label: "商品編號" }, { key: "stock", label: "庫存", type: "number" }],
-    "vi-VN": [{ key: "sku", label: "Mã sản phẩm" }, { key: "stock", label: "Tồn kho", type: "number" }],
-    "en-US": [{ key: "sku", label: "SKU" }, { key: "stock", label: "Stock", type: "number" }],
+    "zh-CN": [{ key: "sku", label: "商品编号" }, { key: "productCategory", label: "商品分类" }, { key: "unit", label: "销售单位（件、盒、公斤…）" }, { key: "stock", label: "库存", type: "number" }, { key: "origin", label: "产地" }],
+    "zh-TW": [{ key: "sku", label: "商品編號" }, { key: "productCategory", label: "商品分類" }, { key: "unit", label: "銷售單位（件、盒、公斤…）" }, { key: "stock", label: "庫存", type: "number" }, { key: "origin", label: "產地" }],
+    "vi-VN": [{ key: "sku", label: "Mã sản phẩm" }, { key: "productCategory", label: "Nhóm hàng" }, { key: "unit", label: "Đơn vị bán (cái, hộp, kg…)" }, { key: "stock", label: "Tồn kho", type: "number" }, { key: "origin", label: "Xuất xứ" }],
+    "en-US": [{ key: "sku", label: "SKU" }, { key: "productCategory", label: "Product category" }, { key: "unit", label: "Sold by (piece, box, kg…)" }, { key: "stock", label: "Stock", type: "number" }, { key: "origin", label: "Origin" }],
   },
+
   emergency: {
-    "zh-CN": [{ key: "hotline", label: "紧急电话" }, { key: "availability", label: "服务时间" }],
-    "zh-TW": [{ key: "hotline", label: "緊急電話" }, { key: "availability", label: "服務時間" }],
-    "vi-VN": [{ key: "hotline", label: "Số điện thoại khẩn cấp" }, { key: "availability", label: "Thời gian phục vụ" }],
-    "en-US": [{ key: "hotline", label: "Emergency hotline" }, { key: "availability", label: "Availability" }],
+    "zh-CN": [{ key: "hotline", label: "紧急电话" }, { key: "availability", label: "服务时间" }, { key: "responseTime", label: "预计响应时间" }, { key: "serviceArea", label: "服务范围" }, { key: "languages", label: "服务语言" }],
+    "zh-TW": [{ key: "hotline", label: "緊急電話" }, { key: "availability", label: "服務時間" }, { key: "responseTime", label: "預計回應時間" }, { key: "serviceArea", label: "服務範圍" }, { key: "languages", label: "服務語言" }],
+    "vi-VN": [{ key: "hotline", label: "Số điện thoại khẩn cấp" }, { key: "availability", label: "Thời gian phục vụ" }, { key: "responseTime", label: "Thời gian phản hồi dự kiến" }, { key: "serviceArea", label: "Khu vực hỗ trợ" }, { key: "languages", label: "Ngôn ngữ hỗ trợ" }],
+    "en-US": [{ key: "hotline", label: "Emergency hotline" }, { key: "availability", label: "Availability" }, { key: "responseTime", label: "Expected response time" }, { key: "serviceArea", label: "Service area" }, { key: "languages", label: "Languages" }],
   },
+
 };
 
 function localizedOption(fieldKey:string,option:string,locale:ZhaoXiLocale){
@@ -150,7 +159,21 @@ function localizedOption(fieldKey:string,option:string,locale:ZhaoXiLocale){
   partial:{"zh-CN":"部分家具","zh-TW":"部分家具","vi-VN":"Nội thất một phần","en-US":"Partly furnished"},
  };
  if(fieldKey==="housingAvailabilityStatus"||fieldKey==="furnished")return housingStatus[option]?.[locale]||option;
- return option;
+ const shared:Record<string,Record<ZhaoXiLocale,string>>={
+  hour:{"zh-CN":"按小时","zh-TW":"按小時","vi-VN":"Theo giờ","en-US":"Per hour"},
+  day:{"zh-CN":"按天","zh-TW":"按天","vi-VN":"Theo ngày","en-US":"Per day"},
+  trip:{"zh-CN":"按趟","zh-TW":"按趟","vi-VN":"Theo chuyến","en-US":"Per trip"},
+  document:{"zh-CN":"按文件","zh-TW":"按文件","vi-VN":"Theo tài liệu","en-US":"Per document"},
+  automatic:{"zh-CN":"自动挡","zh-TW":"自排","vi-VN":"Số tự động","en-US":"Automatic"},
+  manual:{"zh-CN":"手动挡","zh-TW":"手排","vi-VN":"Số sàn","en-US":"Manual"},
+  withDriver:{"zh-CN":"带司机","zh-TW":"附司機","vi-VN":"Có tài xế","en-US":"With driver"},
+  selfDrive:{"zh-CN":"自驾","zh-TW":"自駕","vi-VN":"Tự lái","en-US":"Self-drive"},
+  onsite:{"zh-CN":"现场口译","zh-TW":"現場口譯","vi-VN":"Phiên dịch trực tiếp","en-US":"On-site"},
+  remote:{"zh-CN":"线上口译","zh-TW":"線上口譯","vi-VN":"Phiên dịch online","en-US":"Remote"},
+  written:{"zh-CN":"笔译","zh-TW":"筆譯","vi-VN":"Dịch viết / tài liệu","en-US":"Written translation"},
+  unavailable:{"zh-CN":"暂停","zh-TW":"暫停","vi-VN":"Tạm ngưng","en-US":"Unavailable"},
+ };
+ return shared[option]?.[locale]||housingStatus[option]?.[locale]||option;
 }
 
 const modulePresentation: Record<string, Record<ZhaoXiLocale, { store: string; menu: string; add: string; image: string; banners: string }>> = {
@@ -224,7 +247,7 @@ function ImagePreview({ url, alt, height = 120 }: { url: string; alt: string; he
 function ItemImage({ url, alt }: { url: string; alt: string }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [url]);
-  if (!url || failed) return <div style={{ width: 100, height: 100, borderRadius: 14, background: "#eef8f1", display: "grid", placeItems: "center", fontSize: 34 }}>🍽️</div>;
+  if (!url || failed) return <div style={{ width: 100, height: 100, borderRadius: 14, background: "#eef8f1", display: "grid", placeItems: "center", fontSize: 34 }}><ServiceArt3D code="food"/></div>;
   return <img src={url} alt={alt} onError={() => setFailed(true)} style={{ width: 100, height: 100, borderRadius: 14, objectFit: "cover", border: "1px solid #dfe7e2", display: "block" }} />;
 }
 
@@ -233,7 +256,13 @@ export default function StoreManager() {
   const { locale } = useZhaoXiLocale();
   const t = copy[locale];
   const orgId = session?.organizationId || "";
-  const [moduleCode, setModuleCode] = useState("food");
+  // Opens on the kind of store this is (set at sign-up); the picker is for stores that sell in more than one category.
+  const storeModule = useStoreModule();
+  const [picked, setPicked] = useState<{ orgId: string; code: string } | null>(null);
+  // Follows the store switcher: each store opens on its own category. "" while the kind is still being
+  // resolved, so a translation office never flashes the restaurant screens; unknown kinds open on Shop.
+  const moduleCode = picked && picked.orgId === orgId ? picked.code : storeModule === null ? "" : storeModule === "general" ? "market" : storeModule;
+  const setModuleCode = (code: string) => setPicked({ orgId, code });
   const cacheKey = `partner_store_${orgId}_${moduleCode}_${locale}`;
   const cachedData = typeof window !== "undefined" ? getCached<{ items: Item[]; org: any }>(cacheKey) : null;
   const [items, setItems] = useState<Item[]>(() => cachedData?.items || []);
@@ -268,6 +297,8 @@ export default function StoreManager() {
   const [syncNotice, setSyncNotice] = useState("");
   const [isLoadingStore, setIsLoadingStore] = useState(!cachedData);
   const [itemImagePreviews, setItemImagePreviews] = useState<Record<string, string>>({});
+  // Inline editor of one listed item (name, short description, price in the current language; dish group for a menu).
+  const [editing, setEditing] = useState<{ id: string; name: string; summary: string; price: string; category: string; saving: boolean } | null>(null);
   const logoInput = useRef<HTMLInputElement>(null);
   const bannersInput = useRef<HTMLInputElement>(null);
   const itemInput = useRef<HTMLInputElement>(null);
@@ -275,6 +306,15 @@ export default function StoreManager() {
 
   const activeFields = useMemo(() => moduleFields[moduleCode]?.[locale] || [], [moduleCode, locale]);
   const presentation = modulePresentation[moduleCode]?.[locale] || { store: t.store, menu: t.menu, add: t.add, image: t.image, banners: t.banners };
+  // "Khóa món / Hết món" only make sense for a menu; every other kind of store pauses a listing.
+  const isFood = moduleCode === "food";
+  const dishCategoryField = activeFields.find((field) => field.key === "dishCategory");
+  const editCopy = {
+    "vi-VN": { edit: "Chỉnh sửa", cancel: "Hủy", pause: "Tạm ngưng", resume: "Mở lại", paused: "Đang tạm ngưng", languageHint: "Chỉ sửa bản dịch tiếng Việt; các ngôn ngữ khác giữ nguyên.", sourceHint: "Sửa nội dung tiếng Việt. Khi đổi tên hoặc mô tả ngắn, các ngôn ngữ khác được dịch lại tự động theo nội dung mới." },
+    "en-US": { edit: "Edit", cancel: "Cancel", pause: "Pause", resume: "Resume", paused: "Paused", languageHint: "Edits the English translation only; other languages stay as they are.", sourceHint: "Edits the English text. When the name or short description changes, the other languages are re-translated automatically." },
+    "zh-CN": { edit: "编辑", cancel: "取消", pause: "暂停", resume: "恢复", paused: "已暂停", languageHint: "仅修改中文（简体）译文，其他语言保持不变。", sourceHint: "修改中文（简体）内容。更改名称或简介后，其他语言会按新内容自动重新翻译。" },
+    "zh-TW": { edit: "編輯", cancel: "取消", pause: "暫停", resume: "恢復", paused: "已暫停", languageHint: "僅修改中文（繁體）譯文，其他語言保持不變。", sourceHint: "修改中文（繁體）內容。更改名稱或簡介後，其他語言會依新內容自動重新翻譯。" },
+  }[locale];
 
   useEffect(() => {
     if (!orgId) {
@@ -283,7 +323,7 @@ export default function StoreManager() {
   }, [orgId]);
 
   const load = useCallback(async () => {
-    if (!orgId) return;
+    if (!orgId || !moduleCode) return;
     setIsLoadingStore(true);
     try {
       const [serviceResponse, orgResponse] = await Promise.all([
@@ -637,6 +677,27 @@ export default function StoreManager() {
     return true;
   }
 
+  async function saveEdit(item: Item) {
+    if (!editing || editing.id !== item.id) return;
+    const name = editing.name.trim();
+    const price = Number(editing.price);
+    if (!name || !Number.isFinite(price) || price < 0) {
+      setMsg(`${t.requiredItemFields} ${!name ? t.name : t.price}`);
+      return;
+    }
+    setEditing({ ...editing, saving: true });
+    // The backend keeps one name/summary per language; this edits the language the list is shown in.
+    // Editing the language the item was written in makes the backend re-translate the others.
+    // The dish group is sent only when it changed: a renamed row is usually a dish of another group.
+    const category = editing.category.trim();
+    const categoryChanged = Boolean(dishCategoryField) && category !== String(item.metadata?.dishCategory ?? "");
+    const saved = await updateItem(item, { price, translations: { [locale]: { name, summary: editing.summary.trim() } }, ...(categoryChanged ? { metadata: { ...(item.metadata || {}), dishCategory: category } } : {}) });
+    if (saved) {
+      setItems((current) => current.map((row) => row.id === item.id ? { ...row, name, summary: editing.summary.trim(), priceFrom: String(price) } : row));
+      setEditing(null);
+    } else setEditing((current) => current && { ...current, saving: false });
+  }
+
   async function replaceExistingImage(item: Item, file?: File) {
     if (!file) return;
     const previewUrl = createPreviewUrl(file);
@@ -855,10 +916,9 @@ export default function StoreManager() {
   }
 
   return <main className="zx-store-manager" style={{ ...appShellStyle, maxWidth: 1100, margin: "0 auto", padding: 20 }}>
-    <header style={{ textAlign: "center", padding: "10px 0 4px" }}>
-      <small style={{ color: "#07c160", fontWeight: 900, letterSpacing: ".08em" }}>ZHAOXI PARTNER</small>
-      <h1 style={{ margin: "7px 0 14px", fontSize: "clamp(28px,4vw,40px)" }}>{t.title}</h1>
-
+    <header className="zx-page-head">
+      <small className="zx-eyebrow">ZhaoXi Partner</small>
+      <h1>{t.title}</h1>
     </header>
     <PartnerOrderAlerts/>
     {moduleCode==="food"&&<><RestaurantOperationsPanel organizationId={orgId}/><CouponManager organizationId={orgId}/></>}
@@ -866,7 +926,7 @@ export default function StoreManager() {
     {isLoadingStore && <div className="zx-store-loading" role="status" aria-live="polite"><span className="zx-store-loading-spinner" /><div><b>{t.loadingStore}</b><small>{t.loadingStoreHint}</small></div></div>}
 
     <div style={{ marginTop: 12, display: "flex", justifyContent: "flex-end" }}>
-      <label style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 11px", border: "1px dashed #cbd5e1", borderRadius: 12, background: "rgba(255,255,255,.55)" }}><small>{t.category}</small><select value={moduleCode} onChange={(e) => setModuleCode(e.target.value)}>{Object.entries(t.categories).map(([code, label]) => <option key={code} value={code}>{label}</option>)}</select></label>
+      <label style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 11px", border: "1px dashed #cbd5e1", borderRadius: 12, background: "rgba(255,255,255,.55)" }}><small>{t.category}</small><select value={moduleCode} disabled={!moduleCode} onChange={(e) => setModuleCode(e.target.value)}>{SERVICE_MODULES.map((code) => <option key={code} value={code}>{t.categories[code]}{code === storeModule ? " ★" : ""}</option>)}</select></label>
     </div>
 
     {msg && <div role="status" style={{ marginTop: 14, padding: 12, borderRadius: 12, background: msg.startsWith("✓") ? "#ecfdf3" : "#fff1f2", color: msg.startsWith("✓") ? "#087a3e" : "#b42318", fontWeight: 700 }}>{msg}</div>}
@@ -927,7 +987,7 @@ export default function StoreManager() {
         <input required aria-label={`${t.name} (${requiredText})`} placeholder={`${t.name} *`} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
         <input aria-label={`${t.summary} (${optionalText})`} placeholder={`${t.summary} (${optionalText})`} value={form.summary} onChange={(e) => setForm({ ...form, summary: e.target.value })} />
         <input required aria-label={`${t.price} (${requiredText})`} type="number" min="0" placeholder={`${t.price} *`} value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} />
-        {activeFields.map((field) => field.type === "select" ? <select key={field.key} value={form.extra[field.key] || ""} onChange={(e) => setForm({ ...form, extra: { ...form.extra, [field.key]: e.target.value } })}><option value="">{field.label}</option>{field.options?.map((option) => <option key={option} value={option}>{localizedOption(field.key,option,locale)}</option>)}</select> : <input key={field.key} type={field.type || "text"} placeholder={field.label} value={form.extra[field.key] || ""} onChange={(e) => setForm({ ...form, extra: { ...form.extra, [field.key]: e.target.value } })} />)}
+        {activeFields.map((field) => field.type === "select" ? <select key={field.key} value={form.extra[field.key] || ""} onChange={(e) => setForm({ ...form, extra: { ...form.extra, [field.key]: e.target.value } })}><option value="">{field.label}</option>{field.options?.map((option) => <option key={option} value={option}>{localizedOption(field.key,option,locale)}</option>)}</select> : field.type === "date" ? <label key={field.key} style={{ display: "grid", gap: 4 }}><small style={{ color: "#64748b", fontWeight: 700 }}>{field.label}</small><input type="date" aria-label={field.label} value={form.extra[field.key] || ""} onChange={(e) => setForm({ ...form, extra: { ...form.extra, [field.key]: e.target.value } })} /></label> : <input key={field.key} type={field.type || "text"} placeholder={field.label} aria-label={field.label} value={form.extra[field.key] || ""} onChange={(e) => setForm({ ...form, extra: { ...form.extra, [field.key]: e.target.value } })} />)}
       </div>
       <section style={{ display: "grid", gap: 8, marginTop: 14 }}><b>{presentation.image} <span style={{ color: "#dc2626" }}>* {requiredText}</span> <small>({t.chooseOrPasteImage})</small></b><ImagePreview url={visibleItemImage} alt={form.name || presentation.image} height={180} /><input ref={itemInput} type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={chooseItemImage} /><div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><ActionButton tone="neutral" onClick={() => itemInput.current?.click()}>{t.chooseImage}</ActionButton>{(form.image || form.imageFile) && <ActionButton tone="neutral" onClick={() => { if (form.imagePreview) URL.revokeObjectURL(form.imagePreview); setForm({ ...form, image: "", imageFile: undefined, imagePreview: undefined }); setItemPreview(""); setItemNotice(t.imageRemoved); }}>{t.remove}</ActionButton>}</div><input aria-label={`${t.urlFallback} (${optionalText})`} placeholder={`${t.urlFallback} (${optionalText})`} value={form.image} onChange={(e) => { if (form.imagePreview) URL.revokeObjectURL(form.imagePreview); setItemPreview(""); setForm({ ...form, image: e.target.value, imageFile: undefined, imagePreview: undefined }); setItemNotice(e.target.value.trim() ? `✓ ${t.imageUrlWillUse}` : ""); }} /></section>
       <div style={{ marginTop: 12, display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}><ActionButton onClick={queueItem}>{queueText}</ActionButton><ActionButton disabled={savingItems || !queuedItems.length} onClick={() => void saveQueuedItems()}>{savingItems ? t.uploading : `${saveQueuedText}${queuedItems.length ? ` (${queuedItems.length})` : ""}`}</ActionButton></div>
@@ -939,7 +999,7 @@ export default function StoreManager() {
     {!items.length ? <p>{t.empty}</p> : <div style={{ display: "grid", gap: 12 }}>{items.map((item) => {
       const imageUrl = String(itemImagePreviews[item.id] || item.metadata?.imageUrl || "");
       const isAvailable = item.metadata?.isAvailable !== false;
-      return <Surface key={item.id} style={{ opacity: isAvailable ? 1 : .72 }}><div style={{ display: "grid", gridTemplateColumns: "100px 1fr auto", gap: 12, alignItems: "center" }}><ItemImage url={imageUrl} alt={item.name || item.id} /><div><b>{item.name || item.id}</b><p>{item.summary}</p><strong>{Number(item.priceFrom || 0).toLocaleString("vi-VN")} VND</strong><small style={{ display: "block", marginTop: 6, color: item.isEnabled ? "#07883f" : "#b45309" }}>{item.isEnabled ? `✓ ${t.synced}` : t.syncHint}</small><small style={{ display: "block", marginTop: 4, fontWeight: 800, color: isAvailable ? "#07883f" : "#dc2626" }}>{isAvailable ? t.available : t.soldOut}</small></div><div style={{ display: "grid", gap: 6 }}><ActionButton tone="neutral" onClick={() => { const price = prompt(t.price, String(item.priceFrom || 0)); if (price !== null) void updateItem(item, { price: Number(price) }); }}>{t.price}</ActionButton><label style={{ cursor: "pointer", padding: "10px 12px", borderRadius: 10, border: "1px solid #dbe4df", textAlign: "center" }}>{uploading === item.id ? t.uploading : t.chooseImage}<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={(e) => { void replaceExistingImage(item, e.target.files?.[0]); e.currentTarget.value = ""; }} /></label>{moduleCode==="food"&&<FoodCommercialEditor serviceId={item.id} metadata={item.metadata} onSaved={()=>void load()}/>}{moduleCode==="housing"&&<><select aria-label="Housing availability" value={String(item.metadata?.housingAvailabilityStatus||"available")} onChange={e=>void updateItem(item,{metadata:{...(item.metadata||{}),housingAvailabilityStatus:e.target.value}})} style={{padding:"9px 10px",borderRadius:10,border:"1px solid #dbe4df",background:"#fff",fontSize:18,fontWeight:800}}><option value="available">{localizedOption("housingAvailabilityStatus","available",locale)}</option><option value="reserved">{localizedOption("housingAvailabilityStatus","reserved",locale)}</option><option value="rented">{localizedOption("housingAvailabilityStatus","rented",locale)}</option></select><label style={{cursor:"pointer",padding:"10px 12px",borderRadius:10,border:"1px solid #dbe4df",textAlign:"center",fontSize:18,fontWeight:800}}>{uploading===`gallery-${item.id}`?t.uploading:t.addGallery}<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden onChange={e=>void appendHousingGallery(item,e.target.files)}/></label></>}<ActionButton tone={isAvailable ? "danger" : "neutral"} onClick={() => void toggleItemAvailability(item)}>{isAvailable ? t.lockItem : t.unlockItem}</ActionButton><ActionButton tone="danger" onClick={() => void deleteItem(item)}>{t.deleteItem}</ActionButton></div></div>{moduleCode==="housing"&&Array.isArray(item.metadata?.galleryUrls)&&item.metadata.galleryUrls.length>0&&<div style={{marginTop:10}}><small style={{display:"block",color:"#64748b",marginBottom:6}}>{t.housingGallery} · {t.galleryHint}</small><div style={{display:"flex",gap:7,overflowX:"auto"}}>{item.metadata.galleryUrls.filter((x):x is string=>typeof x==="string").map(url=><div key={url} style={{position:"relative",flex:"0 0 82px"}}><img src={url} alt="" style={{width:82,height:62,objectFit:"cover",borderRadius:9}}/><button type="button" onClick={()=>{if(window.confirm(t.deleteConfirm))void removeHousingGalleryImage(item,url)}} style={{position:"absolute",top:2,right:2,border:0,borderRadius:999,width:20,height:20,background:"rgba(15,23,42,.72)",color:"#fff"}}>×</button></div>)}</div></div>}</Surface>;
+      return <Surface key={item.id} style={{ opacity: isAvailable ? 1 : .72 }}><div style={{ display: "grid", gridTemplateColumns: "100px 1fr auto", gap: 12, alignItems: "center" }}><ItemImage url={imageUrl} alt={item.name || item.id} /><div><b>{item.name || item.id}</b><p>{item.summary}</p><strong>{Number(item.priceFrom || 0).toLocaleString("vi-VN")} VND</strong><small style={{ display: "block", marginTop: 6, color: item.isEnabled ? "#07883f" : "#b45309" }}>{item.isEnabled ? `✓ ${t.synced}` : t.syncHint}</small><small style={{ display: "block", marginTop: 4, fontWeight: 800, color: isAvailable ? "#07883f" : "#dc2626" }}>{isAvailable ? t.available : (isFood ? t.soldOut : editCopy.paused)}</small></div><div style={{ display: "grid", gap: 6 }}><ActionButton tone="neutral" onClick={() => setEditing(editing?.id === item.id ? null : { id: item.id, name: item.name || "", summary: item.summary || "", price: String(Number(item.priceFrom || 0)), category: String(item.metadata?.dishCategory ?? ""), saving: false })}>{editCopy.edit}</ActionButton><label style={{ cursor: "pointer", padding: "10px 12px", borderRadius: 10, border: "1px solid #dbe4df", textAlign: "center" }}>{uploading === item.id ? t.uploading : t.chooseImage}<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={(e) => { void replaceExistingImage(item, e.target.files?.[0]); e.currentTarget.value = ""; }} /></label>{moduleCode==="food"&&<FoodCommercialEditor serviceId={item.id} metadata={item.metadata} onSaved={()=>void load()}/>}{moduleCode==="housing"&&<><select aria-label="Housing availability" value={String(item.metadata?.housingAvailabilityStatus||"available")} onChange={e=>void updateItem(item,{metadata:{...(item.metadata||{}),housingAvailabilityStatus:e.target.value}})} style={{padding:"9px 10px",borderRadius:10,border:0,background:"#fff",fontSize:18,fontWeight:800,boxShadow:"var(--zx-shadow-card)"}}><option value="available">{localizedOption("housingAvailabilityStatus","available",locale)}</option><option value="reserved">{localizedOption("housingAvailabilityStatus","reserved",locale)}</option><option value="rented">{localizedOption("housingAvailabilityStatus","rented",locale)}</option></select><label style={{cursor:"pointer",padding:"10px 12px",borderRadius:10,border:"1px solid #dbe4df",textAlign:"center",fontSize:18,fontWeight:800}}>{uploading===`gallery-${item.id}`?t.uploading:t.addGallery}<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden onChange={e=>void appendHousingGallery(item,e.target.files)}/></label></>}<ActionButton tone={isAvailable ? "danger" : "neutral"} onClick={() => void toggleItemAvailability(item)}>{isAvailable ? (isFood ? t.lockItem : editCopy.pause) : (isFood ? t.unlockItem : editCopy.resume)}</ActionButton><ActionButton tone="danger" onClick={() => void deleteItem(item)}>{t.deleteItem}</ActionButton></div></div>{editing?.id === item.id && <form onSubmit={(e) => { e.preventDefault(); void saveEdit(item); }} style={{ marginTop: 12, display: "grid", gap: 8 }}><label style={{ display: "grid", gap: 4 }}><small style={{ color: "#64748b", fontWeight: 700 }}>{t.name}</small><input value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} autoFocus /></label><label style={{ display: "grid", gap: 4 }}><small style={{ color: "#64748b", fontWeight: 700 }}>{t.summary}</small><textarea value={editing.summary} rows={3} onChange={(e) => setEditing({ ...editing, summary: e.target.value })} /></label>{dishCategoryField && <label style={{ display: "grid", gap: 4 }}><small style={{ color: "#64748b", fontWeight: 700 }}>{dishCategoryField.label}</small><input value={editing.category} onChange={(e) => setEditing({ ...editing, category: e.target.value })} /></label>}<label style={{ display: "grid", gap: 4 }}><small style={{ color: "#64748b", fontWeight: 700 }}>{t.price} (VND)</small><input type="number" min={0} step={1000} inputMode="numeric" value={editing.price} onChange={(e) => setEditing({ ...editing, price: e.target.value })} /></label><small style={{ color: "#64748b" }}>{locale === (typeof item.metadata?.sourceLocale === "string" ? item.metadata.sourceLocale : "vi-VN") ? editCopy.sourceHint : editCopy.languageHint}</small><div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><ActionButton disabled={editing.saving} onClick={() => void saveEdit(item)}>{editing.saving ? t.uploading : t.save}</ActionButton><ActionButton tone="neutral" onClick={() => setEditing(null)}>{editCopy.cancel}</ActionButton></div></form>}{moduleCode==="housing"&&Array.isArray(item.metadata?.galleryUrls)&&item.metadata.galleryUrls.length>0&&<div style={{marginTop:10}}><small style={{display:"block",color:"#64748b",marginBottom:6}}>{t.housingGallery} · {t.galleryHint}</small><div style={{display:"flex",gap:7,overflowX:"auto"}}>{item.metadata.galleryUrls.filter((x):x is string=>typeof x==="string").map(url=><div key={url} style={{position:"relative",flex:"0 0 82px"}}><img src={url} alt="" style={{width:82,height:62,objectFit:"cover",borderRadius:9}}/><button type="button" onClick={()=>{if(window.confirm(t.deleteConfirm))void removeHousingGalleryImage(item,url)}} style={{position:"absolute",top:2,right:2,border:0,borderRadius:999,width:20,height:20,background:"rgba(15,23,42,.72)",color:"#fff"}}>×</button></div>)}</div></div>}</Surface>;
     })}</div>}
 
   </main>;

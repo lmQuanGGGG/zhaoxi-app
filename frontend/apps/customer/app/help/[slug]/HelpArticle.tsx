@@ -2,31 +2,32 @@
 
 import Link from "next/link";
 import {useEffect,useState} from "react";
-import {useZhaoXiLocale} from "@zhaoxi/i18n";
+import {apiLocale,useZhaoXiAppLocale} from "@zhaoxi/i18n";
 import {CustomerPageHeader,CustomerShell} from "../../_components/CustomerShell";
 
 const C={
  "vi-VN":{back:"Trợ giúp",helpful:"Bài này có hữu ích không?",yes:"Có",no:"Không",support:"Liên hệ hỗ trợ"},
  "zh-CN":{back:"帮助",helpful:"这篇文章有帮助吗？",yes:"有",no:"没有",support:"联系支持"},
  "zh-TW":{back:"幫助",helpful:"這篇文章有幫助嗎？",yes:"有",no:"沒有",support:"聯絡支援"},
- "en-US":{back:"Help",helpful:"Was this article helpful?",yes:"Yes",no:"No",support:"Contact support"}
+ "en-US":{back:"Help",helpful:"Was this article helpful?",yes:"Yes",no:"No",support:"Contact support"},
+ "ko-KR":{back:"도움말",helpful:"도움이 되었나요?",yes:"네",no:"아니요",support:"고객센터 문의"}
 } as const;
 
 export default function HelpArticle({slug}:{slug:string}){
- const{locale}=useZhaoXiLocale();
+ const{locale}=useZhaoXiAppLocale();
  const t=C[locale];
  const[x,setX]=useState<any>(null);
  const[done,setDone]=useState(false);
 
  useEffect(()=>{
-  fetch(`/api/public-support-knowledge/${encodeURIComponent(slug)}?locale=${locale}`,{cache:"no-store"})
+  fetch(`/api/public-support-knowledge/${encodeURIComponent(slug)}?locale=${apiLocale(locale)}`,{cache:"no-store"})
    .then(r=>r.json())
    .then(j=>j?.ok&&setX(j.data))
    .catch(()=>{});
  },[slug,locale]);
 
  async function vote(helpful:boolean){
-  await fetch(`/api/public-support-knowledge/${encodeURIComponent(slug)}/feedback?locale=${locale}`,{
+  await fetch(`/api/public-support-knowledge/${encodeURIComponent(slug)}/feedback?locale=${apiLocale(locale)}`,{
    method:"POST",
    headers:{"content-type":"application/json"},
    body:JSON.stringify({helpful})

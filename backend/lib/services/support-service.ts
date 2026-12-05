@@ -1,10 +1,11 @@
 import {asc,desc,eq} from "drizzle-orm";
 import {getDb} from "@/db";
+import {withLocaleFallback} from "@/lib/locale";
 import {serviceRequests,supportConversations,supportMessages} from "@/db/schema";
 
 type Locale="zh-CN"|"zh-TW"|"vi-VN"|"en-US";
 type Role="customer"|"partner"|"admin"|"driver";
-function loc(value:string):Locale{return (["zh-CN","zh-TW","vi-VN","en-US"] as string[]).includes(value)?value as Locale:"vi-VN"}
+function loc(value:string):Locale{const v=withLocaleFallback(String(value??""));return (["zh-CN","zh-TW","vi-VN","en-US"] as string[]).includes(v)?v as Locale:"vi-VN"}
 function intentOf(text:string){const s=text.toLowerCase();if(/human|agent|nhân viên|人工|客服/.test(s))return"human";if(/payment|pay|thanh toán|wechat pay|付款|支付/.test(s))return"payment";if(/driver|delivery|ship|giao|tài xế|配送|司机/.test(s))return"delivery";if(/order|đơn|订单/.test(s))return"order";if(/login|account|wechat|đăng nhập|tài khoản|登录|账号/.test(s))return"account";if(/partner|restaurant|store|đối tác|nhà hàng|合作|商家/.test(s))return"partner";return"general"}
 const answer:Record<Locale,Record<string,string>>={
  "vi-VN":{order:"Bạn có thể mở mục Đơn hàng để xem trạng thái mới nhất. Nếu gửi mã đơn (ví dụ ZX...), tôi sẽ kiểm tra ngữ cảnh đơn cho bạn.",delivery:"Khi tài xế nhận chuyến, trang chi tiết đơn sẽ hiển thị trạng thái giao hàng, vị trí gần realtime, quãng đường còn lại và ETA.",payment:"ZhaoXi hỗ trợ trạng thái thanh toán thống nhất. COD dùng được mặc định; WeChat Pay chỉ hoạt động khi merchant đã được cấu hình và giao dịch đáp ứng điều kiện tiền tệ.",account:"Đăng nhập WeChat QR là phương thức chính. Phiên đăng nhập và quyền Customer/Partner/Admin/Driver được Backend xác thực.",partner:"Đối tác quản lý gian hàng, dịch vụ, media và đơn hàng từ Partner Center. Nội dung được đồng bộ sang Customer sau khi xuất bản.",general:"Tôi có thể hỗ trợ về đơn hàng, giao hàng, thanh toán, tài khoản WeChat và hoạt động đối tác. Bạn hãy mô tả vấn đề cụ thể hơn.",human:"Tôi đã chuyển cuộc trò chuyện sang hàng chờ hỗ trợ của nhân viên."},

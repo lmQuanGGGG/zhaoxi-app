@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import {useZhaoXiLocale} from "@zhaoxi/i18n";
+import {apiLocale,useZhaoXiAppLocale} from "@zhaoxi/i18n";
 import {CustomerPageHeader,CustomerShell} from "./CustomerShell";
 import {CustomerServiceIcon} from "./CustomerServiceIcon";
 
@@ -12,6 +12,7 @@ const copy={
  "zh-TW":{favorites:"我的收藏",history:"瀏覽記錄",coupons:"優惠券",emptyFav:"暫無收藏",emptyHistory:"暫無瀏覽記錄",emptyCoupons:"暫無可用優惠",explore:"瀏覽服務",remove:"刪除",claim:"領取",claimed:"已領取"},
  "vi-VN":{favorites:"Yêu thích",history:"Lịch sử xem",coupons:"Mã ưu đãi",emptyFav:"Chưa có mục yêu thích",emptyHistory:"Chưa có lịch sử xem",emptyCoupons:"Chưa có ưu đãi khả dụng",explore:"Khám phá dịch vụ",remove:"Xóa",claim:"Nhận",claimed:"Đã nhận"},
  "en-US":{favorites:"Favorites",history:"Browsing history",coupons:"Coupons",emptyFav:"No favorites yet",emptyHistory:"No browsing history",emptyCoupons:"No available offers",explore:"Explore services",remove:"Remove",claim:"Claim",claimed:"Claimed"},
+ "ko-KR":{favorites:"찜",history:"최근 본 항목",coupons:"쿠폰",emptyFav:"찜한 항목이 없어요",emptyHistory:"최근 본 항목이 없어요",emptyCoupons:"사용 가능한 쿠폰이 없어요",explore:"서비스 둘러보기",remove:"삭제",claim:"받기",claimed:"받기 완료"},
 } as const;
 const endpoint:Record<Kind,string>={favorites:"/api/customer-favorites",history:"/api/customer-history",coupons:"/api/customer-coupons"};
 const icons:Record<Kind,string>={favorites:"☆",history:"◷",coupons:"🎟️"};
@@ -19,11 +20,11 @@ const icons:Record<Kind,string>={favorites:"☆",history:"◷",coupons:"🎟️"
 import { useClientSWR, invalidateCache } from "../_lib/client-cache";
 
 export default function PersonalDataPage({kind}:{kind:Kind}){
- const{locale}=useZhaoXiLocale();
+ const{locale}=useZhaoXiAppLocale();
  const t=copy[locale];
  const cacheKey = `personal_data_${kind}_${locale}`;
  const fetchData = useCallback(async (): Promise<any[]> => {
-  const r=await fetch(`${endpoint[kind]}?locale=${encodeURIComponent(locale)}`,{cache:"no-store"});
+  const r=await fetch(`${endpoint[kind]}?locale=${encodeURIComponent(apiLocale(locale))}`,{cache:"no-store"});
   const j=await r.json();
   return Array.isArray(j?.data)?j.data:[];
  }, [kind, locale]);
