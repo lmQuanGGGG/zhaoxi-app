@@ -9,6 +9,7 @@ import { build } from "esbuild";
 import { writeFileSync, rmSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { WEB_EXTRA_ART } from "./art3d-web-extra.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const appUi = join(here, "../../../apps/customer-mobile/src/ui");
@@ -39,6 +40,8 @@ const CODES = ["food","housing","visa","car-rental","translation","travel","paym
 const { render } = await import(pathToFileURL(out).href);
 rmSync(out);
 const { art, service, cart, zxIconPaths, servicePalettes, statusGlow, menuGlow } = render(KINDS, CODES);
+// Web-only pictograms (art3d-web-extra.mjs) come after the app's own; an app drawing of the same kind wins.
+for (const [kind, markup] of Object.entries(WEB_EXTRA_ART)) if (!(kind in art)) art[kind] = markup;
 const scope = (name, svg) => {
   const tag = "zx3d-" + name.replace(/[^a-z0-9]+/gi, "-");
   return svg.replace(/ (width|height)="64"/g, "").replace(/id="([^"]+)"/g, (_, id) => `id="${tag}-${id}"`).replace(/url\(#([^)]+)\)/g, (_, id) => `url(#${tag}-${id})`);
