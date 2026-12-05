@@ -31,13 +31,24 @@ export class GoogleIdTokenError extends Error {
 type Jwk = { kid: string; kty: string; n: string; e: string; alg?: string; use?: string };
 let jwksCache: { keys: Jwk[]; expiresAt: number } | null = null;
 
+// OAuth client IDs are public (they ship inside the app and the web page), so the ZhaoXi project's
+// own IDs (Google Cloud `zhaoxi-516310`) are the defaults; env vars only override them.
+const DEFAULT_WEB_CLIENT_ID = "855379016351-gl1ur283ut5s90077fcorggn9p9u4sf2.apps.googleusercontent.com";
+const DEFAULT_IOS_CLIENT_ID = "855379016351-9b6uu4v0k9n4soaf6tvvb0kl7qa2b558.apps.googleusercontent.com";
+const DEFAULT_ANDROID_CLIENT_ID = "855379016351-f6bpjij4fs6m5d1dtql61t7evr8vbv92.apps.googleusercontent.com";
+
+/** Client ID the web sign-in button uses (Google Identity Services on the customer and partner web). */
+export function googleWebClientId() {
+  return process.env.GOOGLE_OAUTH_WEB_CLIENT_ID?.trim() || DEFAULT_WEB_CLIENT_ID;
+}
+
 /** Web, iOS and Android OAuth client IDs this backend accepts as the token audience. */
 export function googleClientIds() {
   const ids = [
     ...(process.env.GOOGLE_OAUTH_CLIENT_IDS || "").split(","),
-    process.env.GOOGLE_OAUTH_WEB_CLIENT_ID,
-    process.env.GOOGLE_OAUTH_IOS_CLIENT_ID,
-    process.env.GOOGLE_OAUTH_ANDROID_CLIENT_ID,
+    googleWebClientId(),
+    process.env.GOOGLE_OAUTH_IOS_CLIENT_ID?.trim() || DEFAULT_IOS_CLIENT_ID,
+    process.env.GOOGLE_OAUTH_ANDROID_CLIENT_ID?.trim() || DEFAULT_ANDROID_CLIENT_ID,
     ...(process.env.GOOGLE_OAUTH_EXTRA_CLIENT_IDS || "").split(","),
   ];
   return [...new Set(ids.map((id) => String(id || "").trim()).filter(Boolean))];
