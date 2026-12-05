@@ -16,6 +16,7 @@ import {
   getCustomerServicePresentation,
   type CustomerServiceGroup,
 } from "../_components/customer-service-presentation";
+import { modulePrefetchProps } from "../_lib/service-catalog";
 import styles from "./services-hub.module.css";
 
 type ApiModule = { code?: string; name?: string; route?: string };
@@ -217,6 +218,7 @@ export default function ServicesHub() {
               <Link
                 key={x.id}
                 href={x.href || `/services/${x.id}`}
+                {...modulePrefetchProps(x.href || `/services/${x.id}`, locale)}
                 className={styles.serviceRow}
                 style={
                   {
