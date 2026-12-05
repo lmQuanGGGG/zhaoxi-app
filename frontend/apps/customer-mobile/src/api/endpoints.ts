@@ -4,8 +4,7 @@ import type {
   AccountAccess, ApiModule, MiniAppCatalogItem, AvailableCoupon, ChatAttachment, ChatMessage, CouponEvaluation, CustomerProfile, DeliveryQuote, DeliveryTracking, DeviceSession, DiscoveryResult,
   FavoriteItem, FoodPrice, HelpArticle, HomeFeed, HousingInquiry, MessageThread, MessageThreadSummary, NotificationInbox, NotificationPreferences,
   Order, OrderDetail, PartnerPaymentState, Payment, PaymentCapabilities, Point, Recommendation, RestaurantStatus, SavedAddress, Service, ServiceDetail,
-  SupportConfig, TravelBooking, TravelSlot, UiConfig, UnreadSummary,
-} from "./types";
+  SupportConfig, TravelBooking, TravelSlot, UiConfig, UnreadSummary, OrderPayosState } from "./types";
 
 const q = (params: Record<string, string | number | undefined | null>) => {
   const search = new URLSearchParams();
@@ -65,16 +64,17 @@ export const getDeliveryQuote = (serviceId: string, point: Point) =>
   request<DeliveryQuote>("/api/delivery/quote", { method: "POST", body: json({ serviceId, ...point }) });
 export const getPaymentCapabilities = () => request<PaymentCapabilities>("/api/payments/capabilities");
 export type CreatedRequest = { id: string; requestCode: string };
+export type CreatedPayment = { id: string; method: string; status: string; expiresAt?: string | null };
 /** Request payloads carry the UI locale; the backend stores it against its `languages` table. */
 function withApiLocale(payload: Record<string, unknown>) {
   return typeof payload.locale === "string" ? { ...payload, locale: apiLocale(payload.locale) } : payload;
 }
 export async function createServiceRequest(payload: Record<string, unknown>) {
-  const body = await requestRaw<{ ok: boolean; data?: CreatedRequest; routing?: { organizationCode?: string; organizationName?: string }; error?: { message?: string; code?: string } }>(
+  const body = await requestRaw<{ ok: boolean; data?: CreatedRequest; payment?: CreatedPayment | null; routing?: { organizationCode?: string; organizationName?: string }; error?: { message?: string; code?: string } }>(
     "/api/service-requests", { method: "POST", body: json(withApiLocale(payload)) },
   );
   if (!body?.ok || !body.data) throw new Error(body?.error?.message || body?.error?.code || "REQUEST_FAILED");
-  return { ...body.data, routing: body.routing };
+  return { ...body.data, routing: body.routing, payment: body.payment || null };
 }
 export const createHousingInquiry = (payload: Record<string, unknown>) => request<CreatedRequest>("/api/housing-inquiries", { method: "POST", body: json(withApiLocale(payload)) });
 export const createTravelInquiry = (payload: Record<string, unknown>) => request<CreatedRequest>("/api/travel-inquiries", { method: "POST", body: json(withApiLocale(payload)) });
@@ -116,6 +116,10 @@ export const getDeliveryTracking = (id: string) => request<DeliveryTracking | nu
 export const getSupportConfig = () => request<SupportConfig>("/api/customer-support-config");
 export const getPayments = (requestId?: string) => request<Payment[]>(`/api/payments?${q({ requestId })}`);
 export const createPayment = (requestId: string, method: string) => request<Payment>("/api/payments", { method: "POST", body: json({ requestId, method }) });
+// PayOS QR (method "payos_qr"): POST opens/reuses the QR, GET polls (the backend checks with PayOS), DELETE cancels the order.
+export const startOrderPayos = (paymentId: string) => request<OrderPayosState>(`/api/payments/${encodeURIComponent(paymentId)}/payos`, { method: "POST", body: "{}" });
+export const getOrderPayos = (paymentId: string) => request<OrderPayosState>(`/api/payments/${encodeURIComponent(paymentId)}/payos`);
+export const cancelOrderPayos = (paymentId: string) => request<OrderPayosState>(`/api/payments/${encodeURIComponent(paymentId)}/payos`, { method: "DELETE" });
 export const reportPayment = (paymentId: string) => request<Payment>(`/api/payments/${encodeURIComponent(paymentId)}/report`, { method: "POST", body: "{}" });
 
 // Notifications & messages ------------------------------------------------------------
@@ -140,8 +144,9 @@ export function uploadChatPhoto(threadId: string, photo: { uri: string; width: n
 }
 export const markThreadRead = (threadId: string) => request(`/api/customer-messages/${encodeURIComponent(threadId)}`, { method: "PATCH", body: "{}" });
 /** Opens a ZhaoXi support conversation; `id` is the full thread id (`support:<uuid>`) the chat screen takes. */
-export const createSupportThread = (message: string, subject?: string) =>
-  request<{ id: string }>("/api/customer-messages", { method: "POST", body: json({ message, subject: subject || undefined }) });
+/** Opens a ZhaoXi support chat (answered by staff in web admin); `topic` e.g. "emergency", `requestId` the order it is about. */
+export const createSupportThread = (message: string, subject?: string, extra: { topic?: string; requestId?: string } = {}) =>
+  request<{ id: string }>("/api/customer-messages", { method: "POST", body: json({ message, subject: subject || undefined, topic: extra.topic || undefined, requestId: extra.requestId || undefined }) });
 
 // Help ----------------------------------------------------------------------------------
 export const getHelpArticles = (locale: string, query: string) => request<HelpArticle[]>(`/api/public-support-knowledge?${q({ locale, q: query })}`);

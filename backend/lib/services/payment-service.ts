@@ -1,11 +1,12 @@
 import { and, desc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { organizations, paymentEvents, paymentTransactions, serviceRequests } from "@/db/schema";
+import { payosConfigured, payosOrderExpiryMinutes } from "@/lib/payments/payos/config";
 
-export type PaymentMethod = "cash_on_delivery" | "bank_transfer" | "wechat_pay";
+export type PaymentMethod = "cash_on_delivery" | "bank_transfer" | "wechat_pay" | "payos_qr";
 export type PaymentStatus = "pending" | "awaiting_payment" | "cash_due" | "paid" | "cash_collected" | "failed" | "cancelled" | "refunded";
 
-const allowedMethods = new Set<PaymentMethod>(["cash_on_delivery", "bank_transfer", "wechat_pay"]);
+const allowedMethods = new Set<PaymentMethod>(["cash_on_delivery", "bank_transfer", "wechat_pay", "payos_qr"]);
 const allowedTransitions: Record<PaymentStatus, readonly PaymentStatus[]> = {
   pending:["awaiting_payment","cash_due","paid","failed","cancelled"],
   awaiting_payment:["paid","failed","cancelled"],
@@ -49,6 +50,8 @@ export class PaymentService {
       wechatPay: wechatConfigured(),
       wechatPayMode: wechatConfigured() ? "native_v3" : "configuration_required",
       wechatPayCurrency: "CNY",
+      // PayOS VietQR: any Vietnamese banking app pays it; confirmed automatically by webhook.
+      payosQr: payosConfigured(),
     };
   }
 
@@ -83,16 +86,27 @@ export class PaymentService {
       checkoutPayload.manualVerificationRequired = true;
       if (!checkoutPayload.paymentQrUrl) throw new Error("PARTNER_PAYMENT_QR_NOT_CONFIGURED");
     }
+    let expiresAt: Date | undefined;
+    if (method === "payos_qr") {
+      if (!payosConfigured()) throw new Error("PAYOS_NOT_CONFIGURED");
+      if (currency !== "VND") throw new Error("PAYOS_VND_REQUIRED");
+      // The payment deadline: the QR (created on demand by /api/payments/[id]/payos) expires with it,
+      // and an order still unpaid then is cancelled.
+      expiresAt = new Date(Date.now() + payosOrderExpiryMinutes() * 60_000);
+      checkoutPayload.mode = "payos_pending";
+      checkoutPayload.expiresAt = expiresAt.toISOString();
+    }
     return db.transaction(async (tx) => {
       const rows = await tx.insert(paymentTransactions).values({
         requestId: request.id,
         method,
-        provider: method === "wechat_pay" ? "wechat_pay" : method === "bank_transfer" ? "bank" : "zhaoxi_cod",
+        provider: method === "wechat_pay" ? "wechat_pay" : method === "bank_transfer" ? "bank" : method === "payos_qr" ? "payos" : "zhaoxi_cod",
         status,
         amount: String(amount),
         currency,
         idempotencyKey: key,
         checkoutPayload,
+        expiresAt,
         metadata: { requestCode: request.requestCode },
       }).onConflictDoNothing({ target: paymentTransactions.idempotencyKey }).returning();
       const payment = rows[0] || (await tx.select().from(paymentTransactions).where(eq(paymentTransactions.idempotencyKey, key)).limit(1))[0];
@@ -100,7 +114,7 @@ export class PaymentService {
       if (!rows[0]) return payment;
       await tx.insert(paymentEvents).values({ paymentId: payment.id, eventType: "PAYMENT_CREATED", payload: { method, status, requestCode: request.requestCode } });
       await tx.update(serviceRequests).set({
-        details: { ...details, paymentId: payment.id, paymentMethod: method, paymentStatus: status },
+        details: { ...details, paymentId: payment.id, paymentMethod: method, paymentStatus: status, ...(expiresAt ? { paymentDeadlineAt: expiresAt.toISOString() } : {}) },
         updatedAt: new Date(),
       }).where(eq(serviceRequests.id, request.id));
       return payment;

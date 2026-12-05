@@ -9,7 +9,7 @@ import { customerMobilePushDevices, customerNotificationPreferences, modules, se
 type Locale = "vi-VN" | "zh-CN" | "zh-TW" | "en-US";
 type Category = "order" | "housing" | "travel" | "payment" | "message" | "promotion";
 type Copy = Record<Locale, { title: string; body: string }>;
-type ExpoMessage = { to: string; title: string; body: string; sound: "default"; priority: "high" | "normal"; channelId: string; data: Record<string, unknown>; ttl?: number };
+type ExpoMessage = { to: string; title: string; body: string; sound: "default"; priority: "high" | "normal"; channelId: string; data: Record<string, unknown>; ttl?: number; badge?: number };
 type ExpoTicket = { status?: string; details?: { error?: string } };
 
 const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
@@ -34,6 +34,10 @@ const fulfillmentCopy: Record<string, Copy> = {
   EXTERNAL_COURIER_BOOKED: { "vi-VN": { title: "🛵 Đã bố trí tài xế", body: "Tài xế sẽ đến nhà hàng lấy món" }, "zh-CN": { title: "🛵 已安排配送", body: "配送员将前往餐厅取餐" }, "zh-TW": { title: "🛵 已安排配送", body: "外送員將前往餐廳取餐" }, "en-US": { title: "🛵 Courier arranged", body: "The driver will collect your food" } },
   FOOD_HANDED_TO_COURIER: { "vi-VN": { title: "🛵 Tài xế đang giao", body: "Món đang trên đường đến địa chỉ của bạn" }, "zh-CN": { title: "🛵 配送中", body: "配送员正把餐品送往您的地址" }, "zh-TW": { title: "🛵 配送中", body: "外送員正把餐點送往您的地址" }, "en-US": { title: "🛵 On the way", body: "The driver is delivering to your address" } },
   EXTERNAL_DELIVERY_DELIVERED: { "vi-VN": { title: "📍 Tài xế đã đến nơi", body: "Hãy xuống lấy hàng nhé" }, "zh-CN": { title: "📍 配送员已到达", body: "请下楼取餐" }, "zh-TW": { title: "📍 外送員已到達", body: "請下樓取餐" }, "en-US": { title: "📍 Driver has arrived", body: "Please come down to collect your order" } },
+  PAYMENT_PAYOS_PAID: { "vi-VN": { title: "✅ Đã thanh toán", body: "ZhaoXi đã nhận tiền, đơn đã gửi đến cửa hàng" }, "zh-CN": { title: "✅ 支付成功", body: "已收到付款，订单已发送给商家" }, "zh-TW": { title: "✅ 付款成功", body: "已收到付款，訂單已送給商家" }, "en-US": { title: "✅ Payment received", body: "Your order has been sent to the store" } },
+  PAYMENT_PAYOS_EXPIRED: { "vi-VN": { title: "⌛ Mã QR đã hết hạn", body: "Đơn chưa được thanh toán nên đã hủy" }, "zh-CN": { title: "⌛ 二维码已过期", body: "订单未付款，已取消" }, "zh-TW": { title: "⌛ QR 碼已過期", body: "訂單未付款，已取消" }, "en-US": { title: "⌛ QR code expired", body: "The order was not paid and has been cancelled" } },
+  PAYMENT_PAYOS_CANCELLED: { "vi-VN": { title: "Đã hủy thanh toán", body: "Đơn đã được hủy" }, "zh-CN": { title: "支付已取消", body: "订单已取消" }, "zh-TW": { title: "付款已取消", body: "訂單已取消" }, "en-US": { title: "Payment cancelled", body: "The order has been cancelled" } },
+  PAYMENT_PAYOS_PAID_AFTER_CANCEL: { "vi-VN": { title: "💳 Đã nhận tiền cho đơn đã hủy", body: "ZhaoXi sẽ liên hệ để hoàn tiền cho bạn" }, "zh-CN": { title: "💳 已取消的订单收到付款", body: "赵喜会联系您办理退款" }, "zh-TW": { title: "💳 已取消的訂單收到付款", body: "趙喜會聯繫您辦理退款" }, "en-US": { title: "💳 Payment received for a cancelled order", body: "ZhaoXi will contact you about a refund" } },
   FOOD_ORDER_CANCELLED: { "vi-VN": { title: "Đơn đã hủy", body: "Đơn này sẽ không được tiếp tục xử lý" }, "zh-CN": { title: "订单已取消", body: "该订单不会继续处理" }, "zh-TW": { title: "訂單已取消", body: "此訂單不會繼續處理" }, "en-US": { title: "Order cancelled", body: "This order will not be processed further" } },
 };
 
@@ -101,7 +105,11 @@ function runInBackground(task: () => Promise<unknown>) {
 }
 
 export class CustomerMobilePushService {
-  async sendToUser(userId: string, category: Category, build: (locale: Locale) => { title: string; body: string }, data: Record<string, unknown>) {
+  /**
+   * `build` gets the device's locale mapped to the four backend locales, plus the raw one the app sent
+   * (e.g. "ko-KR") for senders that have more copy. `options.badge` sets the iOS app icon count.
+   */
+  async sendToUser(userId: string, category: Category, build: (locale: Locale, deviceLocale: string) => { title: string; body: string }, data: Record<string, unknown>, options: { badge?: number } = {}) {
     const db = getDb();
     const [devices, userRows] = await Promise.all([
       db.select().from(customerMobilePushDevices).where(and(eq(customerMobilePushDevices.userId, userId), eq(customerMobilePushDevices.enabled, true))),
@@ -110,10 +118,11 @@ export class CustomerMobilePushService {
     if (!devices.length) return { sent: 0 };
     const fallbackLocale = userRows[0]?.preferredLocale;
     const messages = devices.map((device) => {
-      const copy = build(normalizeLocale(device.locale || fallbackLocale));
+      const deviceLocale = String(device.locale || fallbackLocale || "");
+      const copy = build(normalizeLocale(deviceLocale), deviceLocale);
       return {
         deviceId: device.id,
-        message: { to: device.expoPushToken, title: copy.title, body: copy.body, sound: "default" as const, priority: "high" as const, channelId: channelFor(category), data: { ...data, category } },
+        message: { to: device.expoPushToken, title: copy.title, body: copy.body, sound: "default" as const, priority: "high" as const, channelId: channelFor(category), data: { ...data, category }, ...(options.badge === undefined ? {} : { badge: options.badge }) },
       };
     });
     return { sent: await deliver(messages) };
