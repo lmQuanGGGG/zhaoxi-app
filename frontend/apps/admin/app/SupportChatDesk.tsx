@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { useZhaoXiLocale } from "@zhaoxi/i18n";
 import { Art3D } from "@zhaoxi/ui";
 import { Mark, Segmented } from "./_components/panel-kit";
+import { groupLinkError, SupportGroupLinksEditor, type GroupLink } from "./SupportGroupLinksEditor";
 
 // Staff side of the "Hỗ trợ ZhaoXi" chat: inbox, conversation, reply with photos, assign, close/reopen,
 // the Zalo fallback settings, and alerts (sound + tab title + browser notifications).
@@ -23,7 +24,7 @@ type Thread = {
   lastMessage: string; lastSenderRole: string | null; lastMessageAt: string; createdAt: string; unreadCount: number;
   awaitingReplySince: string | null; zaloFallbackSentAt: string | null; zaloFallbackDueAt: string | null;
 };
-type Settings = { chatEnabled: boolean; zaloFallbackEnabled: boolean; zaloFallbackPhone: string; zaloFallbackMinutes: number };
+type Settings = { chatEnabled: boolean; zaloFallbackEnabled: boolean; zaloFallbackPhone: string; zaloFallbackMinutes: number; groupLinks?: GroupLink[] };
 type Inbox = { me: string; threads: Thread[]; agents: { id: string; name: string }[]; summary: Record<string, number>; settings: Settings };
 type Detail = { thread: Thread; messages: Message[]; recentOrders: { id: string; requestCode: string; title: string | null; status: string }[] };
 
@@ -85,7 +86,7 @@ const clientId = () => `web-${Date.now().toString(36)}-${Math.random().toString(
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API}${path}`, { cache: "no-store", ...init });
   const json = await response.json().catch(() => null);
-  if (!response.ok || !json?.ok) throw new Error(json?.error?.code || `HTTP_${response.status}`);
+  if (!response.ok || !json?.ok) throw Object.assign(new Error(json?.error?.code || `HTTP_${response.status}`), { details: json?.error?.details });
   return json.data as T;
 }
 const jsonInit = (method: string, body: unknown): RequestInit => ({ method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -316,7 +317,7 @@ export default function SupportChatDesk() {
         </button>
       </header>
 
-      {inbox && settingsOpen && <SettingsCard initial={inbox.settings} t={t} onSaved={loadInbox} />}
+      {inbox && settingsOpen && <SettingsCard initial={inbox.settings} t={t} locale={(locale as Locale) in copy ? (locale as Locale) : "vi-VN"} onSaved={loadInbox} />}
 
       <div style={{ display: "grid", gridTemplateColumns: "minmax(300px, 400px) minmax(0, 1fr)", gap: 14, height: "clamp(460px, calc(100dvh - 150px), 960px)" }}>
         <aside style={{ ...card, display: "grid", gridTemplateRows: "auto auto 1fr", gap: 10, padding: 12, minHeight: 0 }}>
@@ -461,18 +462,24 @@ function Bubble({ m, t, onRetry }: { m: Message; t: Copy; onRetry: () => void })
   );
 }
 
-function SettingsCard({ initial, t, onSaved }: { initial: Settings; t: Copy; onSaved: () => void }) {
+function SettingsCard({ initial, t, locale, onSaved }: { initial: Settings; t: Copy; locale: Locale; onSaved: () => void }) {
   const [form, setForm] = useState<Settings>(initial);
   const [msg, setMsg] = useState("");
+  const [linkError, setLinkError] = useState<number | null>(null);
   async function save() {
     setMsg("");
+    setLinkError(null);
     try {
+      // groupLinks is only sent by a backend that returned it (older backends ignore unknown fields anyway).
       const data = await call<Settings>("/settings", jsonInit("PATCH", { ...form, zaloFallbackMinutes: Number(form.zaloFallbackMinutes) }));
       setForm(data);
       setMsg(t.saved);
       onSaved();
     } catch (error) {
-      setMsg((error as Error).message === "ZALO_PHONE_INVALID" ? t.invalidPhone : (error as Error).message);
+      const code = (error as Error).message;
+      const index = (error as { details?: { index?: number } }).details?.index;
+      setLinkError(typeof index === "number" ? index : null);
+      setMsg(code === "ZALO_PHONE_INVALID" ? t.invalidPhone : groupLinkError(locale, code) ?? code);
     }
   }
   return (
@@ -483,6 +490,9 @@ function SettingsCard({ initial, t, onSaved }: { initial: Settings; t: Copy; onS
         <label style={{ display: "grid", gap: 5, fontWeight: 700 }}>{t.phone}<input value={form.zaloFallbackPhone} inputMode="tel" maxLength={20} onChange={(e) => setForm((v) => ({ ...v, zaloFallbackPhone: e.target.value }))} style={input} /></label>
         <label style={{ display: "grid", gap: 5, fontWeight: 700 }}>{t.minutes}<input type="number" min={1} max={1440} value={form.zaloFallbackMinutes} onChange={(e) => setForm((v) => ({ ...v, zaloFallbackMinutes: Number(e.target.value) }))} style={input} /></label>
       </div>
+      {form.groupLinks && (
+        <SupportGroupLinksEditor value={form.groupLinks} locale={locale} errorIndex={linkError} onChange={(groupLinks) => { setLinkError(null); setForm((v) => ({ ...v, groupLinks })); }} />
+      )}
       <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 12 }}>
         <button onClick={save} style={primary}>{t.save}</button>
         {msg && <b style={{ color: msg === t.saved ? "#078343" : "#b91c1c" }}>{msg}</b>}

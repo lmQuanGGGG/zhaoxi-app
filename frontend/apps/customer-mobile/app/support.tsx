@@ -3,6 +3,7 @@ import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 import { createSupportThread } from "../src/api/endpoints";
+import { SupportGroupsCard } from "../src/components/support-groups";
 import { useI18n } from "../src/i18n";
 import { useSupportMiniApp } from "../src/miniapps/support";
 import { colors, font, space } from "../src/theme";
@@ -77,6 +78,7 @@ function NativeSupportForm({ subject, topic, requestId }: { subject: string; top
             ) : null}
             <Button title={create.isError ? t.messages.retry : t.messages.create} icon="send" loading={create.isPending} disabled={!canSend} onPress={() => create.mutate()} />
           </GlassCard>
+          <SupportGroupsCard />
           <View style={{ gap: 10 }}>
             <Button variant="secondary" icon="help-buoy-outline" title={t.profile.help} onPress={() => router.push("/help")} />
             <Button variant="danger" icon="medkit-outline" title={t.profile.emergency} onPress={() => router.push("/emergency")} />

@@ -403,6 +403,9 @@ export const customerSupportSettings = pgTable("customer_support_settings", {
   zaloFallbackEnabled: boolean("zalo_fallback_enabled").notNull().default(true),
   zaloFallbackPhone: varchar("zalo_fallback_phone", { length: 20 }).notNull().default("0961499943"),
   zaloFallbackMinutes: integer("zalo_fallback_minutes").notNull().default(15),
+  // "Tham gia nhóm hỗ trợ" links (migration 0022): [{ id, kind: zalo|telegram|other, label, url, enabled, order }],
+  // validated by lib/services/support-group-links.ts.
+  groupLinks: jsonb("group_links").$type<Array<Record<string, unknown>>>().notNull().default([]),
   updatedByUserId: uuid("updated_by_user_id").references(() => users.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

@@ -3,9 +3,9 @@ import type { MiniAppBridge, MiniAppContext } from "@zhaoxi/miniapp-sdk";
 import { LinearGradient } from "expo-linear-gradient";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, AppState, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
-import type { Home, SupportApi, ThreadSummary } from "./api";
+import type { GroupLink, Home, SupportApi, ThreadSummary } from "./api";
 import { timeLabel, type SupportCopy } from "./copy";
-import { Art3D, Badge, Card, PrimaryButton, shadow } from "./ui";
+import { Art3D, Badge, Card, PrimaryButton, shadow, type ArtKind } from "./ui";
 
 const POLL_MS = 15_000;
 
@@ -76,6 +76,10 @@ export function HomeScreen({ api, bridge, context, t, topInset, pulse, onOpen, o
           </Card>
         ) : null}
 
+        {home?.settings.groupLinks?.length ? (
+          <GroupsCard links={home.settings.groupLinks} t={t} context={context} onOpen={(link) => void bridge.openUrl(link.url).catch(() => bridge.toast(link.url, "info"))} />
+        ) : null}
+
         <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>{t.history}</Text>
         {!home && !error ? <ActivityIndicator color={colors.brand} style={{ marginTop: 24 }} /> : null}
         {error && !home ? (
@@ -93,6 +97,42 @@ export function HomeScreen({ api, bridge, context, t, topInset, pulse, onOpen, o
         </View>
       </View>
     </ScrollView>
+  );
+}
+
+const GROUP_COLOR: Record<GroupLink["kind"], string> = { zalo: "#0068FF", telegram: "#229ED9", other: "#6650D4" };
+const GROUP_ART: Record<GroupLink["kind"], ArtKind> = { zalo: "zalo", telegram: "telegram", other: "group" };
+
+/** "Tham gia nhóm hỗ trợ": one brand-coloured button per group link the admin enabled. */
+function GroupsCard({ links, t, context, onOpen }: { links: GroupLink[]; t: SupportCopy; context: MiniAppContext; onOpen: (link: GroupLink) => void }) {
+  const { colors } = context.theme;
+  return (
+    <Card style={{ gap: 12 }}>
+      <View style={styles.groupsHead}>
+        <Art3D kind="group" size={46} />
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.cardTitle, { color: colors.ink }]}>{t.groupsTitle}</Text>
+          <Text style={[styles.meta, { color: colors.textSecondary }]}>{t.groupsBody}</Text>
+        </View>
+      </View>
+      {links.map((link) => {
+        const label = link.label || t.groupDefault[link.kind];
+        return (
+          <Pressable
+            key={link.id}
+            accessibilityRole="link"
+            accessibilityLabel={`${t.joinGroup}: ${label}`}
+            onPress={() => onOpen(link)}
+            style={({ pressed }) => [styles.groupButton, shadow, { backgroundColor: GROUP_COLOR[link.kind], opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.985 : 1 }] }]}
+          >
+            <View style={styles.groupIcon}><Art3D kind={GROUP_ART[link.kind]} size={26} /></View>
+            <Text style={styles.groupLabel} numberOfLines={1}>{label}</Text>
+            <Text style={styles.groupJoin}>{t.joinGroup}</Text>
+            <Ionicons name="chevron-forward" size={16} color="#FFFFFF" />
+          </Pressable>
+        );
+      })}
+    </Card>
   );
 }
 
@@ -139,6 +179,11 @@ const styles = StyleSheet.create({
   zaloCard: { flexDirection: "row", alignItems: "center", gap: 12 },
   zaloButton: { backgroundColor: "#0068FF", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
   zaloButtonText: { color: "#FFFFFF", fontWeight: "800", fontSize: 13 },
+  groupsHead: { flexDirection: "row", alignItems: "center", gap: 12 },
+  groupButton: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 18, paddingVertical: 10, paddingLeft: 10, paddingRight: 14 },
+  groupIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  groupLabel: { flex: 1, color: "#FFFFFF", fontSize: 15, fontWeight: "800" },
+  groupJoin: { color: "rgba(255,255,255,0.9)", fontSize: 13, fontWeight: "700" },
   cardTitle: { fontSize: 15, fontWeight: "800" },
   meta: { fontSize: 13, lineHeight: 18 },
   row: { flexDirection: "row", gap: 12, alignItems: "flex-start" },

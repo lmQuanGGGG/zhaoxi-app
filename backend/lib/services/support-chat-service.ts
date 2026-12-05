@@ -14,6 +14,7 @@ import {
 import { customerMobilePushService } from "@/lib/services/customer-mobile-push-service";
 import { customerSupportSettingsService } from "@/lib/services/customer-support-settings-service";
 import { supportAdminPushService } from "@/lib/services/support-admin-push-service";
+import { publicGroupLinks, storedGroupLinks, type PublicSupportGroupLink } from "@/lib/services/support-group-links";
 import {
   formatZaloPhone,
   preview,
@@ -58,7 +59,8 @@ export type SupportChatMessage = {
   adminReadAt: string | null;
   senderName: string | null;
   attachments: SupportChatAttachment[];
-  zalo: { phone: string; display: string; url: string; minutes: number } | null;
+  /** Zalo fallback message: the Zalo number, plus the "Tham gia nhóm hỗ trợ" links enabled when it was sent. */
+  zalo: { phone: string; display: string; url: string; minutes: number; groupLinks: PublicSupportGroupLink[] } | null;
 };
 export type SupportUpload = { bytes: Uint8Array; width?: unknown; height?: unknown };
 
@@ -122,9 +124,17 @@ async function settings() {
     zaloFallbackPhone: phone,
     zaloFallbackMinutes: row.zaloFallbackMinutes || 15,
     zalo: { phone, display: formatZaloPhone(phone), url: zaloUrl(phone), minutes: row.zaloFallbackMinutes || 15, enabled: row.zaloFallbackEnabled !== false },
+    /** Admin: every configured "Tham gia nhóm hỗ trợ" link. Customers get `publicGroupLinks`. */
+    groupLinks: storedGroupLinks(row.groupLinks),
+    publicGroupLinks: publicGroupLinks(row.groupLinks),
   };
 }
 type Settings = Awaited<ReturnType<typeof settings>>;
+
+/** The `settings` block customers get (GET /api/support-chat and a thread): only enabled group links. */
+function customerSettings(config: Settings) {
+  return { chatEnabled: config.chatEnabled, zalo: config.zalo, groupLinks: config.publicGroupLinks };
+}
 
 const attachmentColumns = {
   id: customerSupportAttachments.id,
@@ -147,7 +157,7 @@ function toMessage(row: MessageRow, attachments: AttachmentRow[], names: Map<str
   const seenAt = senderRole === "customer" ? row.adminReadAt : row.customerReadAt;
   const meta = (row.metadata || {}) as Record<string, unknown>;
   const zalo = row.kind === "zalo_fallback" && typeof meta.zaloPhone === "string"
-    ? { phone: meta.zaloPhone, display: formatZaloPhone(meta.zaloPhone), url: String(meta.zaloUrl || zaloUrl(meta.zaloPhone)), minutes: Number(meta.minutes || 15) }
+    ? { phone: meta.zaloPhone, display: formatZaloPhone(meta.zaloPhone), url: String(meta.zaloUrl || zaloUrl(meta.zaloPhone)), minutes: Number(meta.minutes || 15), groupLinks: publicGroupLinks(meta.groupLinks) }
     : null;
   return {
     id: row.id,
@@ -306,7 +316,7 @@ export class SupportChatService {
       orders: orders.map((o) => ({ ...o, createdAt: o.createdAt.toISOString() })),
       topics: SUPPORT_TOPICS,
       unread: rows.reduce((n, t) => n + t.unreadCount, 0),
-      settings: { chatEnabled: config.chatEnabled, zalo: config.zalo },
+      settings: customerSettings(config),
     };
   }
 
@@ -314,7 +324,7 @@ export class SupportChatService {
     const thread = await this.customerThreadRow(userId, threadId);
     const config = await settings();
     const [summary] = await this.summaries([thread], "customer", config);
-    return { thread: summary, messages: await this.messages(thread.id, "customer"), settings: { chatEnabled: config.chatEnabled, zalo: config.zalo } };
+    return { thread: summary, messages: await this.messages(thread.id, "customer"), settings: customerSettings(config) };
   }
 
   async customerCreate(userId: string, input: Record<string, unknown>, localeHint?: string | null) {
@@ -584,7 +594,7 @@ export class SupportChatService {
         const copy = zaloFallbackCopy(supportLocale(customer?.preferredLocale), config.zaloFallbackPhone, config.zaloFallbackMinutes);
         await tx.insert(customerSupportMessages).values({
           threadId: thread.id, senderRole: "system", kind: "zalo_fallback", body: copy.body, createdAt: now,
-          metadata: { zaloPhone: config.zaloFallbackPhone, zaloUrl: zaloUrl(config.zaloFallbackPhone), minutes: config.zaloFallbackMinutes, awaitingReplySince: iso(thread.awaitingReplySince) },
+          metadata: { zaloPhone: config.zaloFallbackPhone, zaloUrl: zaloUrl(config.zaloFallbackPhone), minutes: config.zaloFallbackMinutes, groupLinks: config.publicGroupLinks, awaitingReplySince: iso(thread.awaitingReplySince) },
         });
         await this.event(tx, thread.id, null, "zalo_fallback_sent", { zaloPhone: config.zaloFallbackPhone, minutes: config.zaloFallbackMinutes });
         return thread;

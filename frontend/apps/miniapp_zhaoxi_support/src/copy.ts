@@ -51,6 +51,10 @@ const vi = {
   justNow: "vừa xong",
   minutesAgo: (n: number) => `${n} phút trước`,
   back: "Quay lại",
+  groupsTitle: "Tham gia nhóm hỗ trợ",
+  groupsBody: "Nhận thông báo, mẹo dùng app và hỏi đáp cùng cộng đồng ZhaoXi.",
+  joinGroup: "Tham gia",
+  groupDefault: { zalo: "Nhóm Zalo ZhaoXi", telegram: "Nhóm Telegram ZhaoXi", other: "Nhóm ZhaoXi" },
 };
 
 type Copy = typeof vi;
@@ -104,6 +108,10 @@ const en: Copy = {
   justNow: "just now",
   minutesAgo: (n) => `${n} min ago`,
   back: "Back",
+  groupsTitle: "Join our support group",
+  groupsBody: "News, app tips and Q&A with the ZhaoXi community.",
+  joinGroup: "Join",
+  groupDefault: { zalo: "ZhaoXi Zalo group", telegram: "ZhaoXi Telegram group", other: "ZhaoXi group" },
 };
 
 const zhCN: Copy = {
@@ -155,6 +163,10 @@ const zhCN: Copy = {
   justNow: "刚刚",
   minutesAgo: (n) => `${n} 分钟前`,
   back: "返回",
+  groupsTitle: "加入支持群",
+  groupsBody: "获取通知和使用技巧，与赵喜社区一起问答。",
+  joinGroup: "加入",
+  groupDefault: { zalo: "赵喜 Zalo 群", telegram: "赵喜 Telegram 群", other: "赵喜群" },
 };
 
 const zhTW: Copy = {
@@ -206,6 +218,10 @@ const zhTW: Copy = {
   justNow: "剛剛",
   minutesAgo: (n) => `${n} 分鐘前`,
   back: "返回",
+  groupsTitle: "加入支援群",
+  groupsBody: "取得通知和使用技巧，與趙喜社群一起問答。",
+  joinGroup: "加入",
+  groupDefault: { zalo: "趙喜 Zalo 群", telegram: "趙喜 Telegram 群", other: "趙喜群" },
 };
 
 const ko: Copy = {
@@ -257,6 +273,10 @@ const ko: Copy = {
   justNow: "방금",
   minutesAgo: (n) => `${n}분 전`,
   back: "뒤로",
+  groupsTitle: "지원 그룹 참여하기",
+  groupsBody: "공지, 앱 사용 팁, ZhaoXi 커뮤니티 Q&A를 받아보세요.",
+  joinGroup: "참여",
+  groupDefault: { zalo: "ZhaoXi Zalo 그룹", telegram: "ZhaoXi 텔레그램 그룹", other: "ZhaoXi 그룹" },
 };
 
 export const copies: Record<MiniAppLocale, Copy> = { "vi-VN": vi, "en-US": en, "zh-CN": zhCN, "zh-TW": zhTW, "ko-KR": ko };
