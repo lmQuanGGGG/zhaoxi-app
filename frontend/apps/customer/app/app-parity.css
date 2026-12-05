@@ -217,7 +217,7 @@ html[data-theme="dark"] .app-skeleton { background: linear-gradient(90deg, #1531
   /* The sidebar carries the logo; the top bar trades the brand text for the home page's avatar + search. */
   [data-customer-architecture] .zx-global-topbar .zx-topbar-brand { display: none !important; }
   [data-customer-architecture] .zx-global-topbar { gap: 16px !important; padding-inline: 20px !important; }
-  [data-customer-architecture] .zx-global-topbar .zx-topbar-quick { display: flex !important; flex: 1 1 auto; align-items: center; gap: 12px; min-width: 0; max-width: 760px; }
+  [data-customer-architecture] .zx-global-topbar .zx-topbar-quick { display: flex !important; flex: 1 1 auto; align-items: center; gap: 12px; min-width: 0; }
   /* Same look as the home page's avatar + search (hub.module.css .appRoundGlass / .appSearchRing / .appSearchPill). */
   [data-customer-architecture] .zx-global-topbar { height: auto !important; min-height: calc(72px + env(safe-area-inset-top)) !important; }
   .zx-topbar-avatar {
