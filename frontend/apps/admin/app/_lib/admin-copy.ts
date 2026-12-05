@@ -4,6 +4,8 @@ import type { ZhaoXiLocale } from "@zhaoxi/i18n";
 // Every user-facing string of these screens lives here, in the four web locales.
 const vi = {
   paymentSupport: "Hỗ trợ thanh toán",
+  reviewPartners: "Duyệt đối tác",
+  emptySettlements: "Chưa có đối tác nào cần đối soát.",
   trust: "Chất lượng đối tác",
   hubPaymentSupport: "Đối chiếu, ngoại lệ, khiếu nại",
 
@@ -94,6 +96,8 @@ type Copy = typeof vi;
 
 const en: Copy = {
   paymentSupport: "Payment support",
+  reviewPartners: "Review partners",
+  emptySettlements: "No partner to settle yet.",
   trust: "Partner quality",
   hubPaymentSupport: "Reconciliation, exceptions, escalations",
 
@@ -183,6 +187,8 @@ const en: Copy = {
 
 const zhCN: Copy = {
   paymentSupport: "支付支持",
+  reviewPartners: "审核合作伙伴",
+  emptySettlements: "暂无需要结算的合作伙伴。",
   trust: "合作伙伴质量",
   hubPaymentSupport: "对账、异常、升级处理",
 
@@ -273,6 +279,8 @@ const zhCN: Copy = {
 const zhTW: Copy = {
   ...zhCN,
   paymentSupport: "支付支援",
+  reviewPartners: "審核合作夥伴",
+  emptySettlements: "暫無需要結算的合作夥伴。",
   trust: "合作夥伴品質",
   hubPaymentSupport: "對帳、異常、升級處理",
   title: "平台管理",

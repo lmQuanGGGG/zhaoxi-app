@@ -48,6 +48,12 @@ const URL_TABS: readonly Tab[] = ["services", "payments", "paymentGateways", "pa
 /** Service modules that have a tab; any other module opens the generic module view. */
 const MODULE_TAB: Record<string, Tab> = { food: "restaurants", housing: "housing", travel: "travel", "car-rental": "carRental", visa: "visa", translation: "translation" };
 
+function initialTab(): Tab {
+  if (typeof window === "undefined") return "overview";
+  const view = new URLSearchParams(window.location.search).get("view") as Tab | null;
+  return view && URL_TABS.includes(view) ? view : "overview";
+}
+
 function NavIcon({ icon, size = 22 }: { icon: Icon; size?: number }) {
   return "art" in icon ? <Art3D kind={icon.art} size={size} /> : <ServiceArt3D code={icon.service} size={size} />;
 }
@@ -86,18 +92,15 @@ export default function AdminHome() {
   const { locale } = useZhaoXiLocale();
   const t = adminCopy(locale);
   const session = useZhaoXiSession();
-  const [tab, setTab] = useState<Tab>("overview");
+  // The shell renders in the browser only (PlatformGate waits for the session), so the
+  // first tab can come straight from the address bar.
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [moduleCode, setModuleCode] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [visited, setVisited] = useState<Set<Tab>>(() => new Set<Tab>(["overview"]));
+  const [visited, setVisited] = useState<Set<Tab>>(() => new Set<Tab>(["overview", initialTab()]));
   const groups = navGroups(t);
 
   useEffect(() => {
-    const view = new URLSearchParams(window.location.search).get("view") as Tab | null;
-    if (view && URL_TABS.includes(view)) {
-      setTab(view);
-      setVisited((prev) => new Set(prev).add(view));
-    }
     const open = () => setMenuOpen(true);
     window.addEventListener("zhaoxi:mobile-menu", open);
     const mark = () => {
