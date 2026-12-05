@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import {useZhaoXiLocale,type ZhaoXiLocale} from "@zhaoxi/i18n";
-import {PanelHead,Segmented,SectionTitle} from "./_components/panel-kit";
+import { Button, Field, FormGrid, InlineStatus, Page, PageHeader, Section, Segmented } from "./_components/panel-kit";
 
 type BannerRow={title:string;subtitle:string;cityLabel:string};
 type Config={bannerEffect:number;bannerAutoCycle:boolean;bannerCycleSeconds:number;recommendationCycleSeconds:number;bannerContent:Record<ZhaoXiLocale,BannerRow>};
@@ -18,30 +18,87 @@ const empty:Config={bannerEffect:0,bannerAutoCycle:false,bannerCycleSeconds:20,r
 "vi-VN":{title:"Chào mừng đến Đà Nẵng",subtitle:"ZhaoXi đồng hành cùng bạn mỗi ngày",cityLabel:"Đà Nẵng"},
 "en-US":{title:"Welcome to Da Nang",subtitle:"ZhaoXi is with you every day",cityLabel:"Da Nang"}}};
 
-export default function CustomerExperiencePanel(){
- const{locale}=useZhaoXiLocale();const t=copy[locale];const[cfg,setCfg]=useState<Config>(empty);const[editLocale,setEditLocale]=useState<ZhaoXiLocale>(locale);const[msg,setMsg]=useState("");
- useEffect(()=>{fetch("/api/customer-ui-config",{cache:"no-store"}).then(r=>r.json()).then(j=>{if(j?.ok)setCfg({...empty,...j.data,bannerContent:{...empty.bannerContent,...j.data.bannerContent}})}).catch(()=>{})},[]);
- async function save(){setMsg("");const r=await fetch("/api/customer-ui-config",{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify(cfg)});const j=await r.json();if(r.ok&&j?.ok){setCfg({...cfg,...j.data});setMsg(t.saved)}else setMsg(j?.error?.code||"ERROR")}
- const row=cfg.bannerContent[editLocale];
- function updateRow(patch:Partial<BannerRow>){setCfg(v=>({...v,bannerContent:{...v.bannerContent,[editLocale]:{...v.bannerContent[editLocale],...patch}}}))}
- return <section style={{display:"grid",gap:14}}>
-  <PanelHead icon="push" title={t.title} sub={t.hint}/>
-  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
-   <label>{t.effect}<select value={cfg.bannerEffect} onChange={e=>setCfg(v=>({...v,bannerEffect:Number(e.target.value)}))} style={input}>{[0,1,2,3].map(x=><option key={x} value={x}>{t.effectItem} {x+1}</option>)}</select></label>
-   <label>{t.recommendSeconds}<input type="number" min={30} max={300} value={cfg.recommendationCycleSeconds} onChange={e=>setCfg(v=>({...v,recommendationCycleSeconds:Number(e.target.value)}))} style={input}/></label>
-   <label style={{display:"flex",alignItems:"center",gap:8}}><input type="checkbox" checked={cfg.bannerAutoCycle} onChange={e=>setCfg(v=>({...v,bannerAutoCycle:e.target.checked}))}/>{t.auto}</label>
-   <label>{t.bannerSeconds}<input type="number" min={8} max={120} value={cfg.bannerCycleSeconds} onChange={e=>setCfg(v=>({...v,bannerCycleSeconds:Number(e.target.value)}))} style={input}/></label>
-  </div>
-  <section style={{padding:14,border:"1px solid #dfe7e3",borderRadius:18,background:"#fff"}}>
-   <h2 style={{fontSize:17,margin:"0 0 10px"}}><SectionTitle icon="language">{t.content}</SectionTitle></h2>
-   <div style={{marginBottom:12}}><Segmented label={t.content} value={editLocale} onChange={setEditLocale} options={locales.map(x=>({value:x,label:names[x]}))}/></div>
-   <div style={{display:"grid",gap:9}}><input value={row.title} onChange={e=>updateRow({title:e.target.value})} style={input}/><input value={row.subtitle} onChange={e=>updateRow({subtitle:e.target.value})} style={input}/><input value={row.cityLabel} onChange={e=>updateRow({cityLabel:e.target.value})} style={input}/></div>
-  </section>
-  <section style={{padding:18,borderRadius:20,color:"#fff",background:["linear-gradient(135deg,#087bde,#17b8dd,#59d0d9)","linear-gradient(130deg,#7654ff,#21b8db,#52d8be)","linear-gradient(135deg,#0aa56a,#08b99c,#3acbd0)","linear-gradient(135deg,#ff8359,#ff5d7c,#8f6cff)"][cfg.bannerEffect]}}>
-   <small>{t.preview}</small><h2 style={{margin:"9px 0 5px"}}>{row.title}</h2><p style={{margin:0}}>{row.subtitle}</p>
-  </section>
-  <button onClick={save} style={{border:0,borderRadius:14,padding:"12px 16px",background:"#07c160",color:"#fff",fontWeight:850}}>{t.save}</button>
-  {msg&&<b style={{color:"#078343"}}>{msg}</b>}
- </section>
+const FIELDS = {
+  "vi-VN": { heading: "Tiêu đề lớn", subheading: "Dòng phụ", city: "Tên thành phố", failed: "Không lưu được, thử lại sau.", banner: "Banner chào mừng", rotation: "Tốc độ đổi" },
+  "en-US": { heading: "Headline", subheading: "Second line", city: "City name", failed: "Could not save, try again later.", banner: "Welcome banner", rotation: "Rotation" },
+  "zh-CN": { heading: "主标题", subheading: "副标题", city: "城市名称", failed: "保存失败，请稍后重试。", banner: "欢迎横幅", rotation: "切换速度" },
+  "zh-TW": { heading: "主標題", subheading: "副標題", city: "城市名稱", failed: "儲存失敗，請稍後重試。", banner: "歡迎橫幅", rotation: "切換速度" },
+} as const;
+const GRADIENTS = ["linear-gradient(135deg,#087bde,#17b8dd,#59d0d9)", "linear-gradient(130deg,#7654ff,#21b8db,#52d8be)", "linear-gradient(135deg,#0aa56a,#08b99c,#3acbd0)", "linear-gradient(135deg,#ff8359,#ff5d7c,#8f6cff)"];
+
+/** Home-screen banner and recommendation carousel of the customer app. */
+export default function CustomerExperiencePanel() {
+  const { locale } = useZhaoXiLocale();
+  const t = copy[locale];
+  const f = FIELDS[locale] ?? FIELDS["vi-VN"];
+  const [cfg, setCfg] = useState<Config>(empty);
+  const [editLocale, setEditLocale] = useState<ZhaoXiLocale>(locale);
+  const [saving, setSaving] = useState(false);
+  const [result, setResult] = useState<boolean | null>(null);
+  useEffect(() => {
+    fetch("/api/customer-ui-config", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => {
+        if (j?.ok) setCfg({ ...empty, ...j.data, bannerContent: { ...empty.bannerContent, ...j.data.bannerContent } });
+      })
+      .catch(() => {});
+  }, []);
+  async function save() {
+    setSaving(true);
+    setResult(null);
+    try {
+      const r = await fetch("/api/customer-ui-config", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(cfg) });
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j?.ok) throw new Error();
+      setCfg((v) => ({ ...v, ...j.data }));
+      setResult(true);
+    } catch {
+      setResult(false);
+    } finally {
+      setSaving(false);
+    }
+  }
+  const row = cfg.bannerContent[editLocale];
+  const set = (patch: Partial<Config>) => { setCfg((v) => ({ ...v, ...patch })); setResult(null); };
+  const updateRow = (patch: Partial<BannerRow>) => { setCfg((v) => ({ ...v, bannerContent: { ...v.bannerContent, [editLocale]: { ...v.bannerContent[editLocale], ...patch } } })); setResult(null); };
+
+  return (
+    <Page>
+      <PageHeader
+        icon="push"
+        title={t.title}
+        purpose={t.hint}
+        aside={result !== null ? <InlineStatus tone={result ? "ok" : "error"}>{result ? t.saved : f.failed}</InlineStatus> : undefined}
+        primary={<Button tone="primary" disabled={saving} onClick={() => void save()}>{t.save}</Button>}
+      />
+      <div className="zx-split">
+        <Section title={t.content} aside={<Segmented label={t.content} value={editLocale} onChange={setEditLocale} options={locales.map((x) => ({ value: x, label: names[x] }))} />}>
+          <FormGrid>
+            <Field label={f.heading} wide><input value={row.title} onChange={(e) => updateRow({ title: e.target.value })} /></Field>
+            <Field label={f.subheading} wide><input value={row.subtitle} onChange={(e) => updateRow({ subtitle: e.target.value })} /></Field>
+            <Field label={f.city} wide><input value={row.cityLabel} onChange={(e) => updateRow({ cityLabel: e.target.value })} /></Field>
+          </FormGrid>
+        </Section>
+        <Section title={t.preview}>
+          <div style={{ padding: 22, borderRadius: 20, color: "#fff", background: GRADIENTS[cfg.bannerEffect] ?? GRADIENTS[0] }}>
+            <small style={{ opacity: 0.85 }}>{row.cityLabel}</small>
+            <h2 style={{ margin: "9px 0 5px" }}>{row.title}</h2>
+            <p style={{ margin: 0 }}>{row.subtitle}</p>
+          </div>
+        </Section>
+      </div>
+      <Section title={f.rotation}>
+        <FormGrid>
+          <Field label={t.effect}>
+            <select value={cfg.bannerEffect} onChange={(e) => set({ bannerEffect: Number(e.target.value) })}>
+              {[0, 1, 2, 3].map((x) => <option key={x} value={x}>{t.effectItem} {x + 1}</option>)}
+            </select>
+          </Field>
+          <Field label={t.bannerSeconds}><input type="number" min={8} max={120} value={cfg.bannerCycleSeconds} onChange={(e) => set({ bannerCycleSeconds: Number(e.target.value) })} /></Field>
+          <Field label={t.recommendSeconds}><input type="number" min={30} max={300} value={cfg.recommendationCycleSeconds} onChange={(e) => set({ recommendationCycleSeconds: Number(e.target.value) })} /></Field>
+        </FormGrid>
+        <label className="zx-check"><input type="checkbox" checked={cfg.bannerAutoCycle} onChange={(e) => set({ bannerAutoCycle: e.target.checked })} /> {t.auto}</label>
+      </Section>
+    </Page>
+  );
 }
-const input={width:"100%",boxSizing:"border-box" as const,padding:"11px 12px",borderRadius:12,border:"1px solid #dbe4df",marginTop:5,background:"#fff"};

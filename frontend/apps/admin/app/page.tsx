@@ -9,6 +9,7 @@ import { adminCopy, type AdminCopy } from "./_lib/admin-copy";
 import dynamic from "next/dynamic";
 import styles from "./adminGlass.module.css";
 import { adminTabEnabled } from "./_lib/feature-switches";
+import { Page, PageHeader } from "./_components/panel-kit";
 
 // Panels render only after their tab is opened; load each one on demand to keep the admin shell small.
 const PanelLoading = () => <div className={styles.module} aria-busy="true" />;
@@ -275,11 +276,8 @@ export default function AdminHome() {
 
 function Hub({ title, sub, items, choose }: { t: AdminCopy; title: string; sub: string; items: [Tab, Icon, string, string][]; choose: (id: Tab) => void }) {
   return (
-    <div className={styles.hub}>
-      <header className="zx-admin-card">
-        <h1>{title}</h1>
-        <p>{sub}</p>
-      </header>
+    <Page>
+      <PageHeader title={title} purpose={sub} />
       <div className={styles.hubGrid}>
         {items.map(([id, icon, name, note]) => (
           <button key={id} type="button" className="zx-admin-card" onClick={() => choose(id)}>
@@ -289,6 +287,6 @@ function Hub({ title, sub, items, choose }: { t: AdminCopy; title: string; sub: 
           </button>
         ))}
       </div>
-    </div>
+    </Page>
   );
 }
