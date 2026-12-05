@@ -606,6 +606,324 @@ function EyeToggleIcon({ visible }: { visible: boolean }) {
   );
 }
 
+
+// ---------------------------------------------------------------------------
+// Quick sign-in: Google and phone number + SMS code. Signing in and signing up
+// are the same step; a guest keeps the orders made before signing in.
+// ---------------------------------------------------------------------------
+type GoogleCredentialResponse = { credential?: string };
+type GoogleAccountsId = {
+  initialize(options: Record<string, unknown>): void;
+  renderButton(element: HTMLElement, options: Record<string, unknown>): void;
+  cancel(): void;
+};
+declare global {
+  interface Window { google?: { accounts?: { id?: GoogleAccountsId } } }
+}
+
+let googleScript: Promise<GoogleAccountsId> | null = null;
+function loadGoogleIdentity(): Promise<GoogleAccountsId> {
+  if (typeof window === "undefined") return Promise.reject(new Error("NO_WINDOW"));
+  if (window.google?.accounts?.id) return Promise.resolve(window.google.accounts.id);
+  if (!googleScript) {
+    googleScript = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://accounts.google.com/gsi/client";
+      script.async = true;
+      script.defer = true;
+      // Blocked networks can leave the request hanging: give up after 10 s so the sheet shows the phone form only.
+      const timer = window.setTimeout(() => { googleScript = null; reject(new Error("GOOGLE_SCRIPT_TIMEOUT")); }, 10000);
+      script.onload = () => { window.clearTimeout(timer); if (window.google?.accounts?.id) resolve(window.google.accounts.id); else reject(new Error("GOOGLE_SCRIPT_EMPTY")); };
+      script.onerror = () => { window.clearTimeout(timer); googleScript = null; reject(new Error("GOOGLE_SCRIPT_FAILED")); };
+      document.head.appendChild(script);
+    });
+  }
+  return googleScript;
+}
+
+const googleLocale: Record<ZhaoXiAppLocale, string> = { "zh-CN": "zh_CN", "zh-TW": "zh_TW", "vi-VN": "vi", "en-US": "en", "ko-KR": "ko" };
+
+const quickCopy = {
+  "zh-CN": {
+    title: "登录或注册", hint: "使用 Google 或手机号码登录；新号码会自动创建赵喜账户，之前的订单会保留。",
+    or: "或", phone: "手机号码", send: "获取验证码", sending: "正在发送…", code: "6 位验证码", verify: "验证并登录", verifying: "正在验证…",
+    sentTo: "验证码已发送至", change: "更换号码", resend: "重新发送", resendIn: "秒后可重新发送", testMode: "测试模式：不会发送真实短信。",
+    useAccount: "使用用户名 / 密码登录", useQuick: "← 使用 Google 或手机号码登录", googleFailed: "Google 登录未完成，请重试。",
+    legal: "继续即表示您同意赵喜的", terms: "使用条款", and: "和", privacy: "隐私政策",
+  },
+  "zh-TW": {
+    title: "登入或註冊", hint: "使用 Google 或手機號碼登入；新號碼會自動建立趙喜帳戶，之前的訂單會保留。",
+    or: "或", phone: "手機號碼", send: "取得驗證碼", sending: "正在傳送…", code: "6 位驗證碼", verify: "驗證並登入", verifying: "正在驗證…",
+    sentTo: "驗證碼已傳送至", change: "更換號碼", resend: "重新傳送", resendIn: "秒後可重新傳送", testMode: "測試模式：不會傳送真實簡訊。",
+    useAccount: "使用帳號 / 密碼登入", useQuick: "← 使用 Google 或手機號碼登入", googleFailed: "Google 登入未完成，請重試。",
+    legal: "繼續即表示您同意趙喜的", terms: "使用條款", and: "和", privacy: "隱私權政策",
+  },
+  "vi-VN": {
+    title: "Đăng nhập hoặc đăng ký", hint: "Dùng Google hoặc số điện thoại. Số mới sẽ tự tạo tài khoản ZhaoXi, đơn bạn đã đặt vẫn được giữ.",
+    or: "hoặc", phone: "Số điện thoại", send: "Nhận mã OTP", sending: "Đang gửi…", code: "Mã OTP 6 số", verify: "Xác nhận & đăng nhập", verifying: "Đang xác nhận…",
+    sentTo: "Đã gửi mã tới", change: "Đổi số", resend: "Gửi lại mã", resendIn: "giây nữa có thể gửi lại", testMode: "Chế độ thử nghiệm: không gửi SMS thật.",
+    useAccount: "Đăng nhập bằng tên đăng nhập / mật khẩu", useQuick: "← Đăng nhập bằng Google hoặc số điện thoại", googleFailed: "Chưa đăng nhập được bằng Google. Vui lòng thử lại.",
+    legal: "Khi tiếp tục, bạn đồng ý với", terms: "Điều khoản sử dụng", and: "và", privacy: "Chính sách bảo mật",
+  },
+  "en-US": {
+    title: "Sign in or sign up", hint: "Use Google or your phone number. A new number creates your ZhaoXi account, and orders you already placed are kept.",
+    or: "or", phone: "Phone number", send: "Get code", sending: "Sending…", code: "6-digit code", verify: "Verify & sign in", verifying: "Verifying…",
+    sentTo: "Code sent to", change: "Change number", resend: "Resend code", resendIn: "s until you can resend", testMode: "Test mode: no real SMS is sent.",
+    useAccount: "Sign in with username / password", useQuick: "← Sign in with Google or phone", googleFailed: "Google sign-in did not finish. Please try again.",
+    legal: "By continuing you agree to ZhaoXi's", terms: "Terms of Use", and: "and", privacy: "Privacy Policy",
+  },
+  "ko-KR": {
+    title: "로그인 또는 가입", hint: "Google 또는 전화번호로 로그인하세요. 새 번호는 ZhaoXi 계정이 자동으로 만들어지고, 이미 한 주문은 그대로 남아요.",
+    or: "또는", phone: "전화번호", send: "인증번호 받기", sending: "보내는 중…", code: "6자리 인증번호", verify: "인증하고 로그인", verifying: "확인 중…",
+    sentTo: "인증번호를 보냈어요:", change: "번호 변경", resend: "다시 받기", resendIn: "초 후 다시 받을 수 있어요", testMode: "테스트 모드: 실제 SMS는 보내지 않아요.",
+    useAccount: "아이디 / 비밀번호로 로그인", useQuick: "← Google 또는 전화번호로 로그인", googleFailed: "Google 로그인이 완료되지 않았어요. 다시 시도해 주세요.",
+    legal: "계속하면 ZhaoXi의", terms: "이용약관", and: "및", privacy: "개인정보처리방침",
+  },
+} as const;
+
+const quickErrors: Record<string, Record<ZhaoXiAppLocale, string>> = {
+  OTP_RESEND_TOO_SOON: { "zh-CN": "请稍候再获取新的验证码。", "zh-TW": "請稍候再取得新的驗證碼。", "vi-VN": "Vui lòng đợi một chút rồi mới gửi lại mã.", "en-US": "Please wait a moment before requesting a new code.", "ko-KR": "잠시 후 다시 인증번호를 받아 주세요." },
+  OTP_RATE_LIMITED: { "zh-CN": "验证码请求过多，请稍后再试。", "zh-TW": "驗證碼請求過多，請稍後再試。", "vi-VN": "Bạn đã yêu cầu quá nhiều mã. Vui lòng thử lại sau.", "en-US": "Too many codes requested. Please try again later.", "ko-KR": "인증번호 요청이 너무 많아요. 나중에 다시 시도해 주세요." },
+  OTP_INVALID_OR_EXPIRED: { "zh-CN": "验证码不正确或已过期。", "zh-TW": "驗證碼不正確或已過期。", "vi-VN": "Mã OTP không đúng hoặc đã hết hạn.", "en-US": "The code is wrong or has expired.", "ko-KR": "인증번호가 틀렸거나 만료됐어요." },
+  OTP_ATTEMPTS_EXCEEDED: { "zh-CN": "输错次数过多，请重新获取验证码。", "zh-TW": "輸錯次數過多，請重新取得驗證碼。", "vi-VN": "Nhập sai quá nhiều lần. Hãy nhận mã mới.", "en-US": "Too many wrong codes. Request a new code.", "ko-KR": "너무 많이 틀렸어요. 새 인증번호를 받아 주세요." },
+  PHONE_INVALID: { "zh-CN": "手机号码不正确，请检查后重试。", "zh-TW": "手機號碼不正確，請檢查後重試。", "vi-VN": "Số điện thoại không hợp lệ. Vui lòng kiểm tra lại.", "en-US": "Invalid phone number. Please check and try again.", "ko-KR": "전화번호가 올바르지 않아요. 다시 확인해 주세요." },
+  PHONE_COUNTRY_NOT_SUPPORTED: { "zh-CN": "暂不支持向该国家/地区发送短信。", "zh-TW": "暫不支援向該國家/地區傳送簡訊。", "vi-VN": "Chưa hỗ trợ gửi SMS tới quốc gia này.", "en-US": "SMS codes cannot be sent to this country yet.", "ko-KR": "이 국가로는 아직 SMS를 보낼 수 없어요." },
+  IDENTITY_IN_USE: { "zh-CN": "此号码或 Google 账号已属于另一个赵喜账户。", "zh-TW": "此號碼或 Google 帳號已屬於另一個趙喜帳戶。", "vi-VN": "Số điện thoại hoặc tài khoản Google này đã thuộc một tài khoản ZhaoXi khác.", "en-US": "This phone or Google account already belongs to another ZhaoXi account.", "ko-KR": "이 번호 또는 Google 계정은 이미 다른 ZhaoXi 계정에 연결돼 있어요." },
+  ACCOUNT_DISABLED: { "zh-CN": "此账户已被停用。", "zh-TW": "此帳戶已被停用。", "vi-VN": "Tài khoản này đang bị khoá.", "en-US": "This account is disabled.", "ko-KR": "이 계정은 사용이 중지됐어요." },
+  OTP_PROVIDER_NOT_CONFIGURED: { "zh-CN": "短信登录暂不可用，请使用其他方式。", "zh-TW": "簡訊登入暫不可用，請使用其他方式。", "vi-VN": "Đăng nhập bằng SMS tạm thời chưa dùng được. Vui lòng chọn cách khác.", "en-US": "SMS sign-in is not available right now. Please use another method.", "ko-KR": "지금은 SMS 로그인을 쓸 수 없어요. 다른 방법을 이용해 주세요." },
+};
+
+function quickErrorMessage(code: string, locale: ZhaoXiAppLocale, details?: { remainingAttempts?: number }) {
+  if (code === "OTP_INVALID_OR_EXPIRED" && typeof details?.remainingAttempts === "number" && details.remainingAttempts > 0) {
+    const left = details.remainingAttempts;
+    const suffix = { "zh-CN": `（还可尝试 ${left} 次）`, "zh-TW": `（還可嘗試 ${left} 次）`, "vi-VN": ` (còn ${left} lần thử)`, "en-US": ` (${left} tries left)`, "ko-KR": ` (${left}번 남음)` }[locale];
+    return quickErrors.OTP_INVALID_OR_EXPIRED[locale] + suffix;
+  }
+  if (quickErrors[code]) return quickErrors[code][locale];
+  if (code.startsWith("OTP_PROVIDER") || code.startsWith("ESMS_") || code.startsWith("UNIMATRIX_")) return quickErrors.OTP_PROVIDER_NOT_CONFIGURED[locale];
+  return sanitizeAuthError(new Error(code), locale, quickErrors.OTP_INVALID_OR_EXPIRED[locale]);
+}
+
+const quickInputShell = { display: "flex", alignItems: "center", border: 0, borderRadius: 14, background: "#F8FAFC", boxShadow: "0 2px 8px rgba(15, 23, 42, 0.08), 0 8px 24px rgba(15, 23, 42, 0.06)", overflow: "hidden" } as const;
+const quickPrimary = (disabled: boolean) => ({ width: "100%", height: 50, borderRadius: 14, background: "#059669", color: "#FFFFFF", border: 0, fontWeight: 800, fontSize: 15, cursor: disabled ? "not-allowed" : "pointer", opacity: disabled ? 0.6 : 1, boxShadow: "none" }) as const;
+const quickLink = { background: "transparent", border: 0, color: "#059669", fontSize: 13, fontWeight: 700, cursor: "pointer", padding: "6px 0", textAlign: "center", boxShadow: "none" } as const;
+
+function GoogleSignInButton({ clientId, locale, onCredential, onUnavailable }: { clientId: string; locale: ZhaoXiAppLocale; onCredential: (credential: string) => void; onUnavailable?: () => void }) {
+  const holder = useRef<HTMLDivElement | null>(null);
+  const callback = useRef(onCredential);
+  callback.current = onCredential;
+  const unavailable = useRef(onUnavailable);
+  unavailable.current = onUnavailable;
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    loadGoogleIdentity().then((google) => {
+      if (!live || !holder.current) return;
+      google.initialize({
+        client_id: clientId,
+        callback: (response: GoogleCredentialResponse) => { if (response?.credential) callback.current(response.credential); },
+        ux_mode: "popup",
+        auto_select: false,
+        itp_support: true,
+        use_fedcm_for_button: true,
+      });
+      holder.current.innerHTML = "";
+      google.renderButton(holder.current, {
+        type: "standard", theme: "outline", size: "large", shape: "pill", text: "continue_with", logo_alignment: "center",
+        width: Math.min(400, Math.max(220, holder.current.offsetWidth || 320)), locale: googleLocale[locale],
+      });
+    }).catch(() => { if (live) { setFailed(true); unavailable.current?.(); } });
+    return () => { live = false; };
+  }, [clientId, locale]);
+  if (failed) return null;
+  return <div ref={holder} style={{ minHeight: 44, display: "flex", justifyContent: "center" }} />;
+}
+
+function QuickSignIn({ role, locale, googleClientId, smsAvailable, onSignedIn, onUseAccount }: {
+  role: "customer" | "partner";
+  locale: ZhaoXiAppLocale;
+  googleClientId?: string;
+  smsAvailable: boolean;
+  onSignedIn: (data: any) => void;
+  onUseAccount: () => void;
+}) {
+  const t = quickCopy[locale];
+  const [dialCode, setDialCode] = useState("+84");
+  const [phone, setPhone] = useState("");
+  const [code, setCode] = useState("");
+  const [challenge, setChallenge] = useState<{ challengeId: string; maskedPhone?: string; resendAfterSeconds?: number; testMode?: boolean } | null>(null);
+  const [resendAt, setResendAt] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  const [busy, setBusy] = useState<"" | "send" | "verify" | "google">("");
+  const [googleDown, setGoogleDown] = useState(false);
+  const [error, setError] = useState("");
+  const codeInput = useRef<HTMLInputElement | null>(null);
+  const fullPhone = `${dialCode}${phone.replace(/\D/g, "").replace(dialCode === "+84" ? /^0/ : /^$/, "")}`;
+  const phoneReady = phone.replace(/\D/g, "").length >= 8;
+
+  useEffect(() => {
+    if (!challenge) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [challenge]);
+
+  // Android Chrome can read the code from the SMS itself (WebOTP) when the text ends with
+  // "@<domain> #<code>"; elsewhere this resolves to nothing and the user types or pastes it.
+  useEffect(() => {
+    if (!challenge || typeof window === "undefined" || !("OTPCredential" in window)) return;
+    const controller = new AbortController();
+    (navigator.credentials as any).get({ otp: { transport: ["sms"] }, signal: controller.signal })
+      .then((credential: { code?: string } | null) => { if (credential?.code) setCode(String(credential.code).replace(/\D/g, "").slice(0, 6)); })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [challenge]);
+
+  async function call(path: string, body: Record<string, unknown>) {
+    const response = await fetch(`/api/auth/unified/${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok || !payload?.ok) {
+      const failure = new Error(payload?.error?.code || "AUTH_BACKEND_UNAVAILABLE") as Error & { details?: any };
+      failure.details = payload?.error?.details;
+      throw failure;
+    }
+    return payload.data;
+  }
+
+  async function sendCode() {
+    if (!phoneReady || busy) return;
+    setBusy("send");
+    setError("");
+    try {
+      const data = await call("identity/otp/start", { channel: "sms", phone: fullPhone, locale: apiLocale(locale) });
+      setChallenge(data);
+      setCode("");
+      setResendAt(Date.now() + Number(data?.resendAfterSeconds || 60) * 1000);
+      setNow(Date.now());
+      window.setTimeout(() => codeInput.current?.focus(), 50);
+    } catch (err: any) {
+      const retry = Number(err?.details?.retryAfterSeconds);
+      if (Number.isFinite(retry) && retry > 0) setResendAt(Date.now() + retry * 1000);
+      setError(quickErrorMessage(err?.message || "", locale, err?.details));
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function verifyCode(value = code) {
+    if (!challenge || value.length !== 6 || busy) return;
+    setBusy("verify");
+    setError("");
+    try {
+      const data = await call("identity/otp/verify", {
+        channel: "sms", phone: fullPhone, challengeId: challenge.challengeId, code: value,
+        role, locale: apiLocale(locale), deviceId: getDeviceId(), deviceName: deviceName(),
+      });
+      onSignedIn(data);
+    } catch (err: any) {
+      setError(quickErrorMessage(err?.message || "", locale, err?.details));
+      if (err?.message === "OTP_ATTEMPTS_EXCEEDED") setChallenge(null);
+      setCode("");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function signInWithGoogle(credential: string) {
+    setBusy("google");
+    setError("");
+    try {
+      onSignedIn(await call("identity/google", { idToken: credential, role, locale: apiLocale(locale), deviceId: getDeviceId(), deviceName: deviceName() }));
+    } catch (err: any) {
+      const codeValue = String(err?.message || "");
+      setError(quickErrors[codeValue] ? quickErrors[codeValue][locale] : t.googleFailed);
+    } finally {
+      setBusy("");
+    }
+  }
+
+  const resendSeconds = Math.max(0, Math.ceil((resendAt - now) / 1000));
+  const legalBase = role === "partner" ? (process.env.NEXT_PUBLIC_ZHAOXI_CUSTOMER_URL || "https://zhaoxi.trieuhymedia.net").replace(/\/+$/, "") : "";
+
+  return (
+    <div style={{ display: "grid", gap: 14 }}>
+      {error && <div role="alert" style={{ padding: "10px 14px", borderRadius: 12, background: "#FEF2F2", border: "1px solid #FEE2E2", color: "#991B1B", fontSize: 13, lineHeight: 1.45, fontWeight: 500 }}>{error}</div>}
+
+      {googleClientId && !googleDown && !challenge && (
+        <div style={{ display: "grid", gap: 6, opacity: busy === "google" ? 0.6 : 1, pointerEvents: busy ? "none" : "auto" }}>
+          <GoogleSignInButton clientId={googleClientId} locale={locale} onCredential={(credential) => void signInWithGoogle(credential)} onUnavailable={() => setGoogleDown(true)} />
+        </div>
+      )}
+
+      {googleClientId && !googleDown && smsAvailable && !challenge && (
+        <div style={{ display: "flex", alignItems: "center", gap: 10, color: "#94A3B8", fontSize: 12, fontWeight: 700 }}>
+          <span style={{ flex: 1, height: 1, background: "#E2E8F0" }} />{t.or}<span style={{ flex: 1, height: 1, background: "#E2E8F0" }} />
+        </div>
+      )}
+
+      {smsAvailable && (
+        challenge ? (
+          <div style={{ display: "grid", gap: 12 }}>
+            <div style={{ fontSize: 13, color: "#475569", lineHeight: 1.45 }}>
+              {t.sentTo} <b style={{ color: "#0F172A" }}>{challenge.maskedPhone || fullPhone}</b>{" · "}
+              <button type="button" onClick={() => { setChallenge(null); setCode(""); setError(""); }} style={{ ...quickLink, padding: 0, display: "inline" }}>{t.change}</button>
+            </div>
+            {challenge.testMode && <small style={{ color: "#B45309", fontWeight: 700 }}>{t.testMode}</small>}
+            <label style={{ display: "grid", gap: 6, fontSize: 13, fontWeight: 700, color: "#334155" }}>
+              {t.code}
+              <input
+                ref={codeInput}
+                value={code}
+                onChange={(e) => { const next = e.target.value.replace(/\D/g, "").slice(0, 6); setCode(next); if (next.length === 6) void verifyCode(next); }}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                name="one-time-code"
+                maxLength={6}
+                placeholder="••••••"
+                style={{ ...quickInputShell, width: "100%", boxSizing: "border-box", height: 54, padding: "0 16px", outline: "none", textAlign: "center", letterSpacing: "0.45em", fontSize: 24, fontWeight: 800, color: "#0F172A" }}
+              />
+            </label>
+            <button type="button" disabled={Boolean(busy) || code.length !== 6} onClick={() => void verifyCode()} style={quickPrimary(Boolean(busy) || code.length !== 6)}>
+              {busy === "verify" ? t.verifying : t.verify}
+            </button>
+            <button type="button" disabled={resendSeconds > 0 || Boolean(busy)} onClick={() => void sendCode()} style={{ ...quickLink, color: resendSeconds > 0 ? "#94A3B8" : "#059669", cursor: resendSeconds > 0 ? "default" : "pointer" }}>
+              {resendSeconds > 0 ? `${resendSeconds} ${t.resendIn}` : t.resend}
+            </button>
+          </div>
+        ) : (
+          <div style={{ display: "grid", gap: 12 }}>
+            <label style={{ display: "grid", gap: 6, fontSize: 13, fontWeight: 700, color: "#334155" }}>
+              {t.phone}
+              <div style={quickInputShell}>
+                <select value={dialCode} onChange={(e) => setDialCode(e.target.value)} aria-label="Country calling code" style={{ border: 0, background: "transparent", padding: "12px 6px 12px 12px", fontWeight: 700, fontSize: 14, color: "#1E293B", cursor: "pointer", outline: "none" }}>
+                  {[{ code: "+84", label: "🇻🇳 +84" }, { code: "+86", label: "🇨🇳 +86" }, { code: "+852", label: "🇭🇰 +852" }, { code: "+1", label: "🇺🇸 +1" }].map((country) => <option key={country.code} value={country.code}>{country.label}</option>)}
+                </select>
+                <div style={{ width: 1, height: 24, background: "#E2E8F0", margin: "0 2px" }} />
+                <input
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value.replace(/[^\d\s]/g, "").slice(0, 16))}
+                  onKeyDown={(e) => { if (e.key === "Enter") void sendCode(); }}
+                  inputMode="tel"
+                  autoComplete="tel-national"
+                  placeholder={dialCode === "+86" ? "138 1234 5678" : "090 123 4567"}
+                  style={{ flex: 1, minWidth: 0, border: 0, background: "transparent", padding: "12px 14px", fontSize: 15, fontWeight: 600, color: "#0F172A", outline: "none" }}
+                />
+              </div>
+            </label>
+            <button type="button" disabled={!phoneReady || Boolean(busy) || resendSeconds > 0} onClick={() => void sendCode()} style={quickPrimary(!phoneReady || Boolean(busy) || resendSeconds > 0)}>
+              {busy === "send" ? t.sending : resendSeconds > 0 ? `${t.send} (${resendSeconds}s)` : t.send}
+            </button>
+          </div>
+        )
+      )}
+
+      <button type="button" onClick={onUseAccount} style={quickLink}>{t.useAccount}</button>
+      <small style={{ textAlign: "center", color: "#94A3B8", fontSize: 11.5, lineHeight: 1.5 }}>
+        {t.legal} <a href={`${legalBase}/terms`} target={legalBase ? "_blank" : undefined} rel="noreferrer" style={{ color: "#64748B", fontWeight: 700 }}>{t.terms}</a> {t.and} <a href={`${legalBase}/privacy`} target={legalBase ? "_blank" : undefined} rel="noreferrer" style={{ color: "#64748B", fontWeight: 700 }}>{t.privacy}</a>.
+      </small>
+    </div>
+  );
+}
+
 export function IdentityUpgradeSheet({
   role,
   open,
@@ -625,6 +943,7 @@ export function IdentityUpgradeSheet({
   const [authTab, setAuthTab] = useState<"email" | "pin">("email");
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [usePinLogin, setUsePinLogin] = useState(false);
+  const [showAccountForm, setShowAccountForm] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -659,6 +978,7 @@ export function IdentityUpgradeSheet({
     setShowConfirmPassword(false);
     setAuthMode("login");
     setUsePinLogin(false);
+    setShowAccountForm(false);
     setPinStage("none");
     const current = readSession();
     const saved = String(current?.phone || "").replace(/[\s()-]/g, "");
@@ -667,8 +987,8 @@ export function IdentityUpgradeSheet({
     setPhone(savedDial ? saved.slice(savedDial.length) : saved.replace(/^\+/, ""));
     void fetch("/api/auth/unified/identity/capabilities", { cache: "no-store" })
       .then(r => r.json().catch(() => null))
-      .then(j => setCaps(j?.data || null))
-      .catch(() => setCaps(null));
+      .then(j => setCaps(j?.data || false))
+      .catch(() => setCaps(false));
   }, [open, inline, role]);
 
   useEffect(() => {
@@ -1118,6 +1438,20 @@ export function IdentityUpgradeSheet({
 
   const resendSeconds = Math.max(0, Math.ceil((resendAt - now) / 1000));
   const isInline = Boolean(inline);
+  // Google and phone OTP come first; the username/password form stays one tap away.
+  // Until the capabilities arrive, assume SMS works so the phone field shows at once.
+  const googleClientId: string | undefined = caps ? caps?.methods?.google?.webClientId || undefined : undefined;
+  const smsAvailable = caps === null ? true : Boolean(caps?.methods?.smsOtp?.available);
+  const quickView = !showAccountForm && (caps === null || Boolean(googleClientId) || smsAvailable);
+  const finishQuickSignIn = (data: any) => {
+    saveServerSession(data, role);
+    if (data?.needsProfileCompletion) {
+      setNameValue("");
+      setPinStage("name");
+    } else {
+      onVerified?.();
+    }
+  };
 
   const modernPhoneInput = (
     <label style={{ display: "grid", gap: 6, fontSize: 13, fontWeight: 700, color: "#334155" }}>
@@ -1210,6 +1544,8 @@ export function IdentityUpgradeSheet({
                 ? completeCopy.title
                 : pinStage === "name"
                 ? nameCopy.title
+                : quickView
+                ? quickCopy[locale].title
                 : usePinLogin
                 ? emailCopy.pinLoginTitle
                 : authMode === "register"
@@ -1254,6 +1590,8 @@ export function IdentityUpgradeSheet({
           ? completeCopy.hint
           : pinStage === "name"
           ? nameCopy.hint
+          : quickView
+          ? quickCopy[locale].hint
           : usePinLogin
           ? emailCopy.pinLoginHint
           : authMode === "register"
@@ -1263,7 +1601,7 @@ export function IdentityUpgradeSheet({
           : c.body}
       </p>
 
-      {error && (
+      {error && !(quickView && pinStage === "none") && (
         <div style={{
           padding: "10px 14px",
           borderRadius: 12,
@@ -1552,8 +1890,26 @@ export function IdentityUpgradeSheet({
             {locale === "ko-KR" ? "나중에" : locale === "vi-VN" ? "Để sau / Bỏ qua" : "Skip for now"}
           </button>
         </div>
+      ) : quickView ? (
+        <QuickSignIn
+          role={role}
+          locale={locale}
+          googleClientId={googleClientId}
+          smsAvailable={smsAvailable}
+          onSignedIn={finishQuickSignIn}
+          onUseAccount={() => { setShowAccountForm(true); setError(""); }}
+        />
       ) : (
         <div style={{ display: "grid", gap: 14 }}>
+          {(caps === null || googleClientId || smsAvailable) && (
+            <button
+              type="button"
+              onClick={() => { setShowAccountForm(false); setUsePinLogin(false); setError(""); }}
+              style={{ background: "transparent", border: 0, color: "#059669", fontSize: 13, fontWeight: 700, cursor: "pointer", padding: "2px 0", textAlign: "left", boxShadow: "none" }}
+            >
+              {quickCopy[locale].useQuick}
+            </button>
+          )}
           {role === "partner" && (
             <div style={{
               display: "flex",

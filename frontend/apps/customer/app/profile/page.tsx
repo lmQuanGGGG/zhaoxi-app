@@ -21,27 +21,27 @@ const copy={
 "zh-CN":{
  fallback:"赵喜用户",member:"赵喜会员",guest:"临时访客",persistent:"已保存账户",identity:"赵喜 ID",profile:"个人资料",edit:"编辑",save:"保存资料",saving:"正在保存…",cancel:"取消",saved:"资料已保存",name:"姓名",phone:"手机号码",email:"邮箱",nationality:"国籍",gender:"性别",birthday:"生日",city:"城市",address:"常用地址",whatsapp:"WhatsApp",wechat:"微信 ID",notes:"备注",optional:"选填",male:"男",female:"女",other:"其他",unset:"未设置",
  completion:"资料完整度",addressBook:"常用地址",addAddress:"添加地址",default:"默认",setDefault:"设为默认",delete:"删除",label:"地址名称",recipient:"收件人",recipientPhone:"联系电话",saveAddress:"保存地址",noAddress:"尚未保存地址",home:"家",work:"工作",
- orders:"我的订单",favorites:"我的收藏",history:"浏览记录",coupons:"优惠券",notifications:"消息中心",language:"语言设置",security:"设备与登录",emergency:"紧急帮助",personal:"个人中心",accountHint:"保存资料后，此设备下次打开赵喜会识别同一账户。",guestHint:"当前为临时访客。验证手机号码后，将成为长期赵喜账户。",verifyPhone:"验证手机号码"
+ orders:"我的订单",favorites:"我的收藏",history:"浏览记录",coupons:"优惠券",notifications:"消息中心",language:"语言设置",security:"设备与登录",emergency:"紧急帮助",personal:"个人中心",accountHint:"保存资料后，此设备下次打开赵喜会识别同一账户。",guestHint:"当前为临时访客。使用 Google 或手机号码登录后，将成为长期赵喜账户，订单会保留。",verifyPhone:"验证手机号码"
 },
 "zh-TW":{
  fallback:"趙喜用戶",member:"趙喜會員",guest:"臨時訪客",persistent:"已儲存帳戶",identity:"趙喜 ID",profile:"個人資料",edit:"編輯",save:"儲存資料",saving:"正在儲存…",cancel:"取消",saved:"資料已儲存",name:"姓名",phone:"手機號碼",email:"Email",nationality:"國籍",gender:"性別",birthday:"生日",city:"城市",address:"常用地址",whatsapp:"WhatsApp",wechat:"微信 ID",notes:"備註",optional:"選填",male:"男",female:"女",other:"其他",unset:"未設定",
  completion:"資料完整度",addressBook:"常用地址",addAddress:"新增地址",default:"預設",setDefault:"設為預設",delete:"刪除",label:"地址名稱",recipient:"收件人",recipientPhone:"聯絡電話",saveAddress:"儲存地址",noAddress:"尚未儲存地址",home:"家",work:"工作",
- orders:"我的訂單",favorites:"我的收藏",history:"瀏覽記錄",coupons:"優惠券",notifications:"訊息中心",language:"語言設定",security:"裝置與登入",emergency:"緊急協助",personal:"個人中心",accountHint:"儲存資料後，此裝置下次開啟趙喜會識別同一帳戶。",guestHint:"目前為臨時訪客。驗證手機號碼後，將成為長期趙喜帳戶。",verifyPhone:"驗證手機號碼"
+ orders:"我的訂單",favorites:"我的收藏",history:"瀏覽記錄",coupons:"優惠券",notifications:"訊息中心",language:"語言設定",security:"裝置與登入",emergency:"緊急協助",personal:"個人中心",accountHint:"儲存資料後，此裝置下次開啟趙喜會識別同一帳戶。",guestHint:"目前為臨時訪客。使用 Google 或手機號碼登入後，將成為長期趙喜帳戶，訂單會保留。",verifyPhone:"驗證手機號碼"
 },
 "vi-VN":{
  fallback:"Người dùng ZhaoXi",member:"Thành viên ZhaoXi",guest:"Khách tạm thời",persistent:"Tài khoản đã lưu",identity:"ID ZhaoXi",profile:"Thông tin cá nhân",edit:"Chỉnh sửa",save:"Lưu thông tin",saving:"Đang lưu…",cancel:"Hủy",saved:"Đã lưu thông tin",name:"Họ và tên",phone:"Số điện thoại",email:"Email",nationality:"Quốc tịch",gender:"Giới tính",birthday:"Ngày sinh",city:"Thành phố",address:"Địa chỉ thường dùng",whatsapp:"WhatsApp",wechat:"WeChat ID",notes:"Ghi chú",optional:"Không bắt buộc",male:"Nam",female:"Nữ",other:"Khác",unset:"Chưa thiết lập",
  completion:"Mức độ hoàn thiện",addressBook:"Địa chỉ đã lưu",addAddress:"Thêm địa chỉ",default:"Mặc định",setDefault:"Đặt mặc định",delete:"Xóa",label:"Tên địa chỉ",recipient:"Người nhận",recipientPhone:"Số điện thoại",saveAddress:"Lưu địa chỉ",noAddress:"Chưa có địa chỉ đã lưu",home:"Nhà",work:"Công việc",
- orders:"Đơn của tôi",favorites:"Yêu thích",history:"Lịch sử xem",coupons:"Mã ưu đãi",notifications:"Trung tâm thông báo",language:"Ngôn ngữ",security:"Thiết bị & đăng nhập",emergency:"Hỗ trợ khẩn cấp",personal:"Cá nhân",accountHint:"Sau khi lưu hồ sơ, thiết bị này sẽ nhận lại đúng tài khoản ZhaoXi ở lần mở sau.",guestHint:"Bạn đang dùng tài khoản Guest. Hãy xác minh số điện thoại để chuyển thành tài khoản ZhaoXi lâu dài.",verifyPhone:"Xác minh số điện thoại"
+ orders:"Đơn của tôi",favorites:"Yêu thích",history:"Lịch sử xem",coupons:"Mã ưu đãi",notifications:"Trung tâm thông báo",language:"Ngôn ngữ",security:"Thiết bị & đăng nhập",emergency:"Hỗ trợ khẩn cấp",personal:"Cá nhân",accountHint:"Sau khi lưu hồ sơ, thiết bị này sẽ nhận lại đúng tài khoản ZhaoXi ở lần mở sau.",guestHint:"Bạn đang dùng tài khoản khách. Đăng nhập bằng Google hoặc số điện thoại để có tài khoản ZhaoXi lâu dài; đơn đã đặt vẫn được giữ.",verifyPhone:"Xác minh số điện thoại"
 },
 "en-US":{
  fallback:"ZhaoXi user",member:"ZhaoXi member",guest:"Temporary guest",persistent:"Saved account",identity:"ZhaoXi ID",profile:"Personal information",edit:"Edit",save:"Save profile",saving:"Saving…",cancel:"Cancel",saved:"Profile saved",name:"Full name",phone:"Phone",email:"Email",nationality:"Nationality",gender:"Gender",birthday:"Birthday",city:"City",address:"Usual address",whatsapp:"WhatsApp",wechat:"WeChat ID",notes:"Notes",optional:"Optional",male:"Male",female:"Female",other:"Other",unset:"Not set",
  completion:"Profile completion",addressBook:"Saved addresses",addAddress:"Add address",default:"Default",setDefault:"Set default",delete:"Delete",label:"Address label",recipient:"Recipient",recipientPhone:"Phone",saveAddress:"Save address",noAddress:"No saved addresses",home:"Home",work:"Work",
- orders:"My orders",favorites:"Favorites",history:"Browsing history",coupons:"Coupons",notifications:"Notification center",language:"Language",security:"Devices & sign-in",emergency:"Emergency help",personal:"Personal",accountHint:"After saving your profile, this device will recognize the same ZhaoXi account next time.",guestHint:"You are using a Guest identity. Verify your phone number to make it a persistent ZhaoXi account.",verifyPhone:"Verify phone number"
+ orders:"My orders",favorites:"Favorites",history:"Browsing history",coupons:"Coupons",notifications:"Notification center",language:"Language",security:"Devices & sign-in",emergency:"Emergency help",personal:"Personal",accountHint:"After saving your profile, this device will recognize the same ZhaoXi account next time.",guestHint:"You are using a guest identity. Sign in with Google or your phone number to keep a ZhaoXi account; orders you placed are kept.",verifyPhone:"Verify phone number"
 },
 "ko-KR":{
  fallback:"ZhaoXi 사용자",member:"ZhaoXi 회원",guest:"임시 게스트",persistent:"저장된 계정",identity:"ZhaoXi ID",profile:"개인 정보",edit:"수정",save:"프로필 저장",saving:"저장 중…",cancel:"취소",saved:"프로필을 저장했어요",name:"이름",phone:"전화번호",email:"이메일",nationality:"국적",gender:"성별",birthday:"생년월일",city:"도시",address:"자주 쓰는 주소",whatsapp:"WhatsApp",wechat:"WeChat ID",notes:"메모",optional:"선택 사항",male:"남성",female:"여성",other:"기타",unset:"미설정",
  completion:"프로필 완성도",addressBook:"저장된 주소",addAddress:"주소 추가",default:"기본",setDefault:"기본 주소로 설정",delete:"삭제",label:"주소 별칭",recipient:"받는 분",recipientPhone:"전화번호",saveAddress:"주소 저장",noAddress:"저장된 주소가 없어요",home:"집",work:"회사",
- orders:"내 주문",favorites:"찜",history:"최근 본 항목",coupons:"쿠폰",notifications:"알림 센터",language:"언어",security:"기기 및 로그인",emergency:"긴급 지원",personal:"개인",accountHint:"프로필을 저장하면 다음부터 이 기기에서 같은 ZhaoXi 계정으로 인식돼요.",guestHint:"현재 게스트로 이용 중이에요. 전화번호를 인증하면 계속 사용할 수 있는 ZhaoXi 계정이 돼요.",verifyPhone:"전화번호 인증"
+ orders:"내 주문",favorites:"찜",history:"최근 본 항목",coupons:"쿠폰",notifications:"알림 센터",language:"언어",security:"기기 및 로그인",emergency:"긴급 지원",personal:"개인",accountHint:"프로필을 저장하면 다음부터 이 기기에서 같은 ZhaoXi 계정으로 인식돼요.",guestHint:"현재 게스트로 이용 중이에요. Google 또는 전화번호로 로그인하면 계속 쓸 수 있는 ZhaoXi 계정이 되고, 한 주문도 그대로 남아요.",verifyPhone:"전화번호 인증"
 }} as const;
 
 import { getCached, setCached } from "../_lib/client-cache";
@@ -201,6 +201,7 @@ export default function Profile(){
 
    <section style={{padding:"13px 15px",borderRadius:18,background:data.identity.isGuest?"#fff7ed":"#ecfdf5",color:data.identity.isGuest?"#9a5b13":"#067647",fontSize:11.5,lineHeight:1.55,border:0,boxShadow:"0 10px 34px rgba(15,23,42,.075)"}}>
     <div>{data.identity.isGuest?t.guestHint:t.accountHint}</div>
+    {data.identity.isGuest&&<Link href="/login?redirect=%2Fprofile" style={{display:"inline-block",marginTop:9,padding:"8px 14px",borderRadius:999,background:"#059669",color:"#FFFFFF",fontWeight:800,fontSize:12,textDecoration:"none"}}>{({"zh-CN":"登录 / 注册","zh-TW":"登入 / 註冊","vi-VN":"Đăng nhập / Đăng ký","en-US":"Sign in / Sign up","ko-KR":"로그인 / 가입"} as Record<ZhaoXiAppLocale,string>)[locale]}</Link>}
    </section>
 
    <section className={styles.listing} style={{display:"grid",gap:12,borderRadius:20,border:0,background:"#FFFFFF",boxShadow:"0 10px 34px rgba(15,23,42,.075)"}}>
