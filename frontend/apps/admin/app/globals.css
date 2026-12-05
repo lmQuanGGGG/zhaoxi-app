@@ -369,19 +369,18 @@ body {
 button {
   position:relative;
   border-color:rgba(255,255,255,.7);
-  box-shadow:0 5px 0 rgba(113,55,27,.18), 0 9px 18px rgba(105,58,34,.13), inset 0 1px 0 rgba(255,255,255,.82);
-  backdrop-filter:blur(12px) saturate(140%);
-  -webkit-backdrop-filter:blur(12px) saturate(140%);
+  box-shadow:0 4px 12px rgba(15,23,42,.08), inset 0 1px 0 rgba(255,255,255,.82);
+  transition:transform .14s ease, box-shadow .14s ease;
 }
 
 button:not(:disabled):hover {
-  transform:translateY(-2px);
-  box-shadow:0 7px 0 rgba(113,55,27,.2), 0 13px 24px rgba(105,58,34,.16), inset 0 1px 0 rgba(255,255,255,.9);
+  transform:translateY(-1px);
+  box-shadow:0 8px 18px rgba(15,23,42,.1), inset 0 1px 0 rgba(255,255,255,.9);
 }
 
 button:not(:disabled):active {
-  transform:translateY(3px) scale(.99);
-  box-shadow:0 2px 0 rgba(113,55,27,.2), 0 4px 9px rgba(105,58,34,.12), inset 0 1px 4px rgba(88,38,17,.12);
+  transform:translateY(0) scale(.99);
+  box-shadow:0 2px 6px rgba(15,23,42,.08);
 }
 
 .mode-switch button {
