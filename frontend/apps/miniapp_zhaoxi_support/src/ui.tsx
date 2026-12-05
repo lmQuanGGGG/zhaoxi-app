@@ -66,7 +66,9 @@ export function Badge({ count, color = "#EF4444" }: { count: number; color?: str
   );
 }
 
-const palette: Record<Topic | "chat" | "zalo", [string, string, string]> = {
+export type ArtKind = Topic | "chat" | "zalo" | "telegram" | "group";
+
+const palette: Record<ArtKind, [string, string, string]> = {
   emergency: ["#FF7A6B", "#D7262B", "#FFECEA"],
   order: ["#FFB866", "#F08A3C", "#FFF4E6"],
   payment: ["#FFD366", "#E59410", "#FFF8E6"],
@@ -76,10 +78,12 @@ const palette: Record<Topic | "chat" | "zalo", [string, string, string]> = {
   other: ["#8EE3C0", "#0FAF7A", "#E8FAF2"],
   chat: ["#6FE0B0", "#0B8F55", "#E8FAF2"],
   zalo: ["#6AB6FF", "#0068FF", "#E6F1FF"],
+  telegram: ["#7AD3F7", "#229ED9", "#E7F6FD"],
+  group: ["#B9A8FF", "#6650D4", "#F2EFFE"],
 };
 
 /** Clay 3D icon on a 48×48 grid: gradient body, highlight and contact shadow. */
-export function Art3D({ kind, size = 44 }: { kind: Topic | "chat" | "zalo"; size?: number }) {
+export function Art3D({ kind, size = 44 }: { kind: ArtKind; size?: number }) {
   const [light, dark] = palette[kind];
   const id = `g-${kind}`;
   return (
@@ -100,7 +104,7 @@ export function Art3D({ kind, size = 44 }: { kind: Topic | "chat" | "zalo"; size
   );
 }
 
-function glyph(kind: Topic | "chat" | "zalo", fill: string) {
+function glyph(kind: ArtKind, fill: string) {
   const shine = "rgba(255,255,255,0.55)";
   switch (kind) {
     case "order":
@@ -169,6 +173,27 @@ function glyph(kind: Topic | "chat" | "zalo", fill: string) {
           <Path d="M17 16h8l-8 9h8" stroke="#FFFFFF" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
           <Circle cx={31} cy={20.5} r={3.2} stroke="#FFFFFF" strokeWidth={2.4} fill="none" />
           <Path d="M13 12h6" stroke={shine} strokeWidth={2} strokeLinecap="round" />
+        </>
+      );
+    case "telegram":
+      // Round badge with a paper plane.
+      return (
+        <>
+          <Circle cx={24} cy={22} r={16} fill={fill} />
+          <Path d="M14.5 21.5 33 14.2c.9-.35 1.7.45 1.45 1.35l-4.3 16.1c-.25.95-1.35 1.3-2.1.7l-5.2-4.1-2.7 2.6c-.45.45-1.2.2-1.3-.45l-.9-5.6-3.6-1.25c-.95-.33-.97-1.67-.15-2.05Z" fill="#FFFFFF" />
+          <Path d="m20.4 26.2 9.6-8.3" stroke="#BFE7F8" strokeWidth={1.6} strokeLinecap="round" />
+          <Path d="M14 15a12 12 0 0 1 6-5" stroke={shine} strokeWidth={2} strokeLinecap="round" fill="none" />
+        </>
+      );
+    case "group":
+      // Two people side by side.
+      return (
+        <>
+          <Circle cx={30.5} cy={16} r={6} fill={fill} opacity={0.75} />
+          <Path d="M21 36c1-6.5 5-9.5 9.5-9.5S39 29.5 40 36Z" fill={fill} opacity={0.75} />
+          <Circle cx={19} cy={17} r={7} fill={fill} />
+          <Path d="M7 38c1.2-7.5 6-11 12-11s10.8 3.5 12 11Z" fill={fill} />
+          <Ellipse cx={16.5} cy={14.5} rx={2.6} ry={1.8} fill={shine} />
         </>
       );
     case "chat":

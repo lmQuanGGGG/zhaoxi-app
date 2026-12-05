@@ -226,7 +226,9 @@ export type DeliveryTracking = {
   timeline?: Array<{ id: string; toStatus?: DeliveryJobStatus; eventType?: string; createdAt: string }>;
   telemetry?: { isLive: boolean; isStale?: boolean; locationAgeSeconds?: number; distanceRemainingKm?: number; etaMinutes?: number; targetType?: "pickup" | "dropoff" };
 };
-export type SupportConfig = { zaloQrUrl?: string | null; wechatQrUrl?: string | null; zaloChatUrl?: string | null; wechatChatUrl?: string | null };
+/** "Tham gia nhóm hỗ trợ" link (enabled ones only, in order); `label` may be empty → show a default per kind. */
+export type SupportGroupLink = { id: string; kind: "zalo" | "telegram" | "other"; label: string; url: string; order: number };
+export type SupportConfig = { zaloQrUrl?: string | null; wechatQrUrl?: string | null; zaloChatUrl?: string | null; wechatChatUrl?: string | null; groupLinks?: SupportGroupLink[] };
 
 export type NotificationCategory = "order" | "housing" | "travel" | "payment" | "saved_search";
 export type NotificationItem = {

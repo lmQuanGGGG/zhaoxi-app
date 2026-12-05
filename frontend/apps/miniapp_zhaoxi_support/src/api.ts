@@ -4,6 +4,10 @@ import type { Topic } from "./copy";
 // Backend contract: backend/app/api/support-chat (see backend/docs/SUPPORT_CHAT.md).
 
 export type Zalo = { phone: string; display: string; url: string; minutes: number; enabled: boolean };
+/** "Tham gia nhóm hỗ trợ": enabled links only, in display order. `label` may be empty (show a default per kind). */
+export type GroupLink = { id: string; kind: "zalo" | "telegram" | "other"; label: string; url: string; order: number };
+/** `groupLinks` is missing on backends from before the group links. */
+export type SupportSettings = { chatEnabled: boolean; zalo: Zalo; groupLinks?: GroupLink[] };
 export type Attachment = { id: string; url: string; mimeType: string; width: number | null; height: number | null; sizeBytes: number };
 export type Message = {
   id: string;
@@ -15,7 +19,7 @@ export type Message = {
   status: "sent" | "seen";
   senderName: string | null;
   attachments: Attachment[];
-  zalo: { phone: string; display: string; url: string; minutes: number } | null;
+  zalo: { phone: string; display: string; url: string; minutes: number; groupLinks?: GroupLink[] } | null;
 };
 export type ThreadSummary = {
   id: string;
@@ -34,8 +38,8 @@ export type ThreadSummary = {
   zaloFallbackDueAt: string | null;
 };
 export type Order = { id: string; requestCode: string; title: string; status: string; createdAt: string };
-export type Home = { threads: ThreadSummary[]; orders: Order[]; unread: number; settings: { chatEnabled: boolean; zalo: Zalo } };
-export type ThreadView = { thread: ThreadSummary; messages: Message[]; settings: { chatEnabled: boolean; zalo: Zalo } };
+export type Home = { threads: ThreadSummary[]; orders: Order[]; unread: number; settings: SupportSettings };
+export type ThreadView = { thread: ThreadSummary; messages: Message[]; settings: SupportSettings };
 
 export function supportApi(bridge: MiniAppBridge) {
   return {
