@@ -38,3 +38,9 @@
 - Lưới dịch vụ thay cho vòng cung cuộn ngang của app.
 - Emoji còn ở các màn khác: form yêu cầu dịch vụ, chi tiết nhà, tìm kiếm, trợ giúp, giỏ hàng.
 - App vẫn tự giữ bản `statusArt` riêng; nên cho app dùng `orderStatusArt` chung.
+
+## Màn lớn: sidebar thay dock (từ 1024px)
+
+`desktop-1440-sidebar-{home,services}.jpg`. Từ 1024px trở lên, dock nổi dưới đáy (trước đó đè lên các thẻ nội dung) được ẩn. Thay vào đó là sidebar dọc cố định bên trái, rộng 232px: kính trắng, không viền, bóng mềm, có logo ZhaoXi và đủ 5 mục của dock (Trang chủ, Đơn hàng, Dịch vụ, Tin nhắn, Cá nhân). Mục đang mở được tô bằng một màu bạc hà duy nhất, giống thấu kính của dock. Nội dung chừa lề trái đúng 232px; thanh trên bỏ logo vì sidebar đã có. Dưới 1024px vẫn dùng dock như app.
+Markup nằm ở `packages/platform/src/role-navigation.tsx`, nên mọi trang đều có. CSS nằm ở `apps/customer/app/app-parity.css`.
+Đã kiểm tra bằng đo phần tử: ở 1023px chỉ có dock; ở 1024px và 1440px sidebar nằm ở x=0–232 và nội dung bắt đầu từ 232; ở 1920px sidebar nằm sát mép trái khung 1440px. Không trang nào bị cuộn ngang.
