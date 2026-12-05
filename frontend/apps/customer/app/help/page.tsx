@@ -4,6 +4,8 @@ import Link from "next/link";
 import {useEffect,useState} from "react";
 import {apiLocale,useZhaoXiAppLocale} from "@zhaoxi/i18n";
 import {CustomerPageHeader,CustomerShell} from "../_components/CustomerShell";
+import { CustomerIcon } from "../_components/CustomerIcon";
+import { Art3D } from "@zhaoxi/ui/art3d";
 
 const C={
  "vi-VN":{title:"Trung tâm trợ giúp ZhaoXi",search:"Tìm câu trả lời…",empty:"Chưa có bài hướng dẫn phù hợp",support:"Vẫn cần hỗ trợ?",message:"Mở Message Center"},
@@ -29,7 +31,7 @@ export default function Help(){
    <CustomerPageHeader
     title={t.title}
     backHref="/"
-    actions={<Link href="/messages" style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:36,height:36,borderRadius:12,background:"#F1F5F9",textDecoration:"none",fontSize:18}}>💬</Link>}
+    actions={<Link href="/messages" style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:36,height:36,borderRadius:12,background:"#F1F5F9",textDecoration:"none",fontSize:18,color:"#18211E"}}><CustomerIcon name="messages" size={19}/></Link>}
    />
    <section style={{display:"grid",gap:12,paddingBottom:"calc(90px + env(safe-area-inset-bottom))"}}>
     <input
@@ -48,7 +50,7 @@ export default function Help(){
      ))}
      {!rows.length&&(
       <div style={{textAlign:"center",padding:"40px 20px",color:"#94A3B8"}}>
-       <div style={{fontSize:32,marginBottom:8}}>❓</div>
+       <div style={{display:"grid",placeItems:"center",marginBottom:8}}><Art3D kind="help" size={48}/></div>
        <p style={{fontSize:13}}>{t.empty}</p>
       </div>
      )}

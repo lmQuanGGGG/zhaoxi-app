@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { useZhaoXiAppLocale } from "@zhaoxi/i18n";
+import { CustomerIcon } from "../../_components/CustomerIcon";
+import { Art3D } from "@zhaoxi/ui/art3d";
 const C = {
   "zh-CN": {
     title: "支付与退款支持",
@@ -147,7 +149,7 @@ export default function PaymentSupportPanel({
       }}
     >
       <div style={{ display: "flex", justifyContent: "space-between" }}>
-        <b>🛟 {t.title}</b>
+        <b><Art3D kind="help" size={18}/> {t.title}</b>
         {unread > 0 && (
           <span style={{ fontSize: 7, color: "#b42318", fontWeight: 900 }}>
             {t.new} {unread}
@@ -155,7 +157,7 @@ export default function PaymentSupportPanel({
         )}
       </div>
       <small style={{ display: "block", color: "#067647", marginTop: 3 }}>
-        ✓ {t.direct}
+        <CustomerIcon name="check" size={11} style={{verticalAlign:"-2px"}}/> {t.direct}
       </small>
       {ticket ? (
         <div style={{ fontSize: 8, marginTop: 6 }}>

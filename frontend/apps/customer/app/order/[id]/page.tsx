@@ -9,8 +9,10 @@ import {Art3D,StatusArt3D,orderStatusArt} from "@zhaoxi/ui/art3d";
 import styles from "../../orders.module.css";
 import {DeliveryLiveMap,deliveryStageLabel,type DeliveryTracking} from "@zhaoxi/driver";
 import {paymentMethodLabel,paymentStatusLabel} from "@zhaoxi/payment";
+import PayosCheckoutPanel from "../../_components/PayosCheckoutPanel";
 import {playCustomerOrderChime,registerAudioUnlock,type OrderStageType} from "../../_lib/customer-audio";
 import {GrabLogo, XanhSMLogo} from "../../_components/DeliveryCourierLogos";
+import { CustomerIcon } from "../../_components/CustomerIcon";
 
 type Data={requestCode:string;status:string;details?:Record<string,unknown>;title:string;serviceName?:string;moduleName?:string;moduleCode?:string|null;description?:string;addressText?:string;createdAt:string;history:Array<{id:string;toStatus:string;note?:string;createdAt:string}>};
 type SupportConfig={zaloQrUrl?:string|null;wechatQrUrl?:string|null;zaloChatUrl?:string|null;wechatChatUrl?:string|null};
@@ -223,7 +225,7 @@ export default function OrderDetail(){
 
      {data.status==='completed'&&(
       <div className="zx-finding-courier" style={{marginTop:12,padding:14,borderRadius:16,background:"#ECFDF5",border:"1px solid #A7F3D0",color:"#065F46"}}>
-       <b style={{fontSize:14}}>✓ {t.completed}</b>
+       <b style={{fontSize:14}}><CustomerIcon name="check" size={15} style={{verticalAlign:"-2px"}}/> {t.completed}</b>
        <span style={{display:"block",fontSize:12,marginTop:2}}>{external?t.externalPending:t.finding}</span>
       </div>
      )}
@@ -247,14 +249,14 @@ export default function OrderDetail(){
          {locale === "ko-KR" ? "기사님에게 직접 결제" : locale === "vi-VN" ? "Khách tự trả tài xế" : locale === "en-US" ? "Direct pay" : locale === "zh-TW" ? "顧客自付" : "顾客自付"}
         </span>
        </div>
-       <small style={{color:"#64748B",fontSize:11.5,lineHeight:1.4}}>
-        {locale === "ko-KR" ? "💡 배달비는 음식을 받을 때 고객이 기사님에게 직접 결제해요." : locale === "vi-VN"
-         ? "💡 Cước phí giao hàng do khách tự thanh toán trực tiếp cho tài xế khi nhận món."
+       <small style={{color:"#64748B",fontSize:11.5,lineHeight:1.4,display:"flex",gap:6,alignItems:"flex-start"}}>
+        <Art3D kind="sparkle" size={16}/>{locale === "ko-KR" ? "배달비는 음식을 받을 때 고객이 기사님에게 직접 결제해요." : locale === "vi-VN"
+         ? "Cước phí giao hàng do khách tự thanh toán trực tiếp cho tài xế khi nhận món."
          : locale === "en-US"
-          ? "💡 Delivery fee is paid directly by customer to the driver upon delivery."
+          ? "Delivery fee is paid directly by customer to the driver upon delivery."
           : locale === "zh-TW"
-           ? "💡 配送費由顧客在取餐時直接支付給外送員。"
-           : "💡 配送费由顾客在收餐时直接支付给骑手。"}
+           ? "配送費由顧客在取餐時直接支付給外送員。"
+           : "配送费由顾客在收餐时直接支付给骑手。"}
        </small>
       </div>
      )}
@@ -278,6 +280,9 @@ export default function OrderDetail(){
       <div style={{margin:"12px 0 0",padding:"12px 14px",border:"1px solid #E2E8F0",borderRadius:16,background:"#FFFFFF",fontSize:12.5}}>
        <b><Art3D kind="card"/> {paymentMethodLabel(String(details.paymentMethod||"cash_on_delivery"),locale)}</b>
        <span style={{display:"block",marginTop:4,color:"#059669",fontWeight:650}}>{paymentStatusLabel(String(details.paymentStatus),locale)}</span>
+       {details.paymentMethod==="payos_qr"&&typeof details.paymentId==="string"&&["pending","awaiting_payment"].includes(String(details.paymentStatus))&&!["cancelled","rejected","completed"].includes(String(data?.status||""))&&(
+        <div style={{marginTop:10}}><PayosCheckoutPanel paymentId={details.paymentId} onSettled={load}/></div>
+       )}
       </div>
      )}
 
@@ -297,7 +302,7 @@ export default function OrderDetail(){
       <div style={{display:"grid",gap:7,margin:"12px 0 0",padding:"12px 14px",borderRadius:16,background:"#F8FAFC",border:0,fontSize:12.5}}>
        <div style={{display:"flex",gap:12,flexWrap:"wrap",color:"#475569",fontWeight:600}}>
         <span><Art3D kind="pin"/> {Number(details.deliveryDistanceKm).toFixed(1)} km</span>
-        {details.deliveryEtaMinutes!=null&&<span>⏱ ≈ {String(details.deliveryEtaMinutes)} min</span>}
+        {details.deliveryEtaMinutes!=null&&<span><CustomerIcon name="clock" size={13} style={{verticalAlign:"-2px"}}/> ≈ {String(details.deliveryEtaMinutes)} min</span>}
        </div>
        {details.deliveryGrossFee!=null&&(
         <div style={{display:"flex",justifyContent:"space-between",color:"#64748B"}}><span>{t.grossDelivery}</span><b>{Number(details.deliveryGrossFee).toLocaleString("vi-VN")} VND</b></div>
@@ -337,7 +342,7 @@ export default function OrderDetail(){
       <div style={{display:"flex",gap:10,flexWrap:"wrap",marginTop:10,fontSize:11,color:"#64748B"}}>
        {tracking.telemetry?.targetType&&<span><Art3D kind="compass"/> {tracking.telemetry.targetType==="pickup"?t.toPickup:t.toDropoff}</span>}
        {tracking.telemetry?.distanceRemainingKm!=null&&<span><Art3D kind="pin"/> {tracking.telemetry.distanceRemainingKm.toFixed(1)} km</span>}
-       {tracking.telemetry?.etaMinutes!=null&&<span>⏱ {tracking.telemetry.etaMinutes} min</span>}
+       {tracking.telemetry?.etaMinutes!=null&&<span><CustomerIcon name="clock" size={13} style={{verticalAlign:"-2px"}}/> {tracking.telemetry.etaMinutes} min</span>}
        {tracking.telemetry?.locationAgeSeconds!=null&&<span>{tracking.telemetry.locationAgeSeconds}s</span>}
       </div>
       {tracking.timeline&&tracking.timeline.length>0&&(
@@ -399,6 +404,6 @@ function OrderSupport({labels,zaloQrUrl,wechatQrUrl,onOpenZalo,onOpenWechat,onCo
     <button type="button" onClick={onOpenWechat} style={button}>{labels.wechat}</button>
    </article>
   </div>
-  <button type="button" onClick={onCopy} style={{marginTop:10,width:"100%",minHeight:38,border:"1px solid #B7D7CC",borderRadius:11,padding:"8px 10px",fontWeight:750,fontSize:12,cursor:"pointer",background:"#FFFFFF",color:"#065F46"}}>{copied?`✓ ${labels.copied}`:<><Art3D kind="clipboard"/> {labels.copy}</>}</button>
+  <button type="button" onClick={onCopy} style={{marginTop:10,width:"100%",minHeight:38,border:"1px solid #B7D7CC",borderRadius:11,padding:"8px 10px",fontWeight:750,fontSize:12,cursor:"pointer",background:"#FFFFFF",color:"#065F46"}}>{copied?<><CustomerIcon name="check" size={14} style={{verticalAlign:"-2px"}}/> {labels.copied}</>:<><Art3D kind="clipboard"/> {labels.copy}</>}</button>
  </section>;
 }

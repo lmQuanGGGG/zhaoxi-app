@@ -320,6 +320,7 @@ export default function HousingBrowser() {
         <label className={styles.search}>
           <CustomerIcon name="search" />
           <input
+            className="zx-bare-input"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={t.search}
@@ -354,7 +355,7 @@ export default function HousingBrowser() {
             onClick={() => setShowFilters((v) => !v)}
             style={chip(showFilters)}
           >
-            ⚙ {t.filters}
+            <CustomerIcon name="sliders" size={14} style={{verticalAlign:"-2px"}}/> {t.filters}
           </button>
         </div>
         {showFilters && (
@@ -521,7 +522,7 @@ export default function HousingBrowser() {
                         fontWeight: 900,
                       }}
                     >
-                      ✓ {t.verified}
+                      <CustomerIcon name="check" size={11} style={{verticalAlign:"-2px"}}/> {t.verified}
                     </span>
                   )}
                 </div>
@@ -608,7 +609,7 @@ export default function HousingBrowser() {
                   )}
                   {x.distanceKm != null && (
                     <small style={{ display: "block", color: "#64748b" }}>
-                      ⌖ {x.distanceKm.toFixed(1)} km
+                      <CustomerIcon name="location" size={12} style={{verticalAlign:"-2px"}}/> {x.distanceKm.toFixed(1)} km
                     </small>
                   )}
                 </div>

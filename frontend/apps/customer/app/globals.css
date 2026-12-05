@@ -375,22 +375,15 @@ body {
   -webkit-backdrop-filter:blur(18px) saturate(145%);
 }
 
+/* Buttons follow the app: flat, no raised 3D edge; a press only shrinks them a little. */
 button {
   position:relative;
-  border-color:rgba(255,255,255,.7);
-  box-shadow:0 5px 0 rgba(113,55,27,.18), 0 9px 18px rgba(105,58,34,.13), inset 0 1px 0 rgba(255,255,255,.82);
-  backdrop-filter:blur(12px) saturate(140%);
-  -webkit-backdrop-filter:blur(12px) saturate(140%);
-}
-
-button:not(:disabled):hover {
-  transform:translateY(-2px);
-  box-shadow:0 7px 0 rgba(113,55,27,.2), 0 13px 24px rgba(105,58,34,.16), inset 0 1px 0 rgba(255,255,255,.9);
+  border-color:transparent;
+  box-shadow:none;
 }
 
 button:not(:disabled):active {
-  transform:translateY(3px) scale(.99);
-  box-shadow:0 2px 0 rgba(113,55,27,.2), 0 4px 9px rgba(105,58,34,.12), inset 0 1px 4px rgba(88,38,17,.12);
+  transform:scale(.98);
 }
 
 .mode-switch button {
@@ -1180,9 +1173,10 @@ button.zx-loc-search-btn {
 }
 
 /* Global Inputs: NO BORDER, LUXURY CLEAR SOFT SHADOW */
-input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
+/* :where() keeps this at zero specificity so a field drawn inside its own shell (.zx-bare-input) can opt out. */
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
 textarea,
-select {
+select) {
   border: 0 !important;
   border: none !important;
   outline: none !important;
@@ -1190,9 +1184,9 @@ select {
   transition: all 0.2s ease !important;
 }
 
-input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]):focus,
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]):focus,
 textarea:focus,
-select:focus {
+select:focus) {
   border: 0 !important;
   border: none !important;
   outline: none !important;

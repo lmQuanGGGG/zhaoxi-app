@@ -8,7 +8,8 @@ import { Platform } from "react-native";
 import { getDeviceId } from "./api/client";
 import { registerPushToken, unregisterPushToken } from "./api/endpoints";
 import { routeForWebHref } from "./links";
-import { isMiniAppOpen, PARTNER_MINIAPP_ID } from "./miniapps/registry";
+import { isMiniAppOpen, PARTNER_MINIAPP_ID, SUPPORT_MINIAPP_ID } from "./miniapps/registry";
+import { supportMiniAppHref, supportMiniAppRunnable } from "./miniapps/support";
 import { queryClient } from "./query";
 
 const TOKEN_KEY = "zhaoxi.push.token.v1";
@@ -119,6 +120,12 @@ function miniAppPushTarget(data: Record<string, unknown>) {
 function openFromNotification(response: Notifications.NotificationResponse | null) {
   const data = response?.notification.request.content.data as Record<string, unknown> | undefined;
   if (!data) return;
+  // Trả lời của ZhaoXi hỗ trợ / tin Zalo: mở mini app "Hỗ trợ ZhaoXi" đúng cuộc trò chuyện. Mini app đang mở thì
+  // chính nó nhận sự kiện; chưa phát hành thì đi theo `url` (chat native).
+  if (data.miniappId === SUPPORT_MINIAPP_ID && typeof data.thread === "string" && supportMiniAppRunnable()) {
+    if (!isMiniAppOpen(SUPPORT_MINIAPP_ID)) router.push(routeForWebHref(supportMiniAppHref({ thread: data.thread })));
+    return;
+  }
   if (typeof data.url !== "string" || !data.url) {
     const target = miniAppPushTarget(data);
     if (target && !isMiniAppOpen(target.miniappId)) router.push(routeForWebHref(target.href));
@@ -128,9 +135,20 @@ function openFromNotification(response: Notifications.NotificationResponse | nul
 }
 
 function refreshLiveData() {
-  for (const key of ["orders", "order", "notifications", "unread", "threads", "thread", "tracking"]) {
+  for (const key of ["orders", "order", "notifications", "unread", "threads", "thread", "tracking", "payments", "payos"]) {
     void queryClient.invalidateQueries({ queryKey: [key] });
   }
+}
+
+/**
+ * Số trên icon app = tổng chưa đọc (tin nhắn + thông báo). Push trả lời hỗ trợ đặt `badge` lúc gửi; khi khách đọc
+ * trong app, con số được hạ theo `/api/customer-unread-summary`.
+ */
+export function useAppIconBadge(total: number | undefined) {
+  useEffect(() => {
+    if (typeof total !== "number") return;
+    void Notifications.setBadgeCountAsync(Math.max(0, total)).catch(() => undefined);
+  }, [total]);
 }
 
 /** Routes notification taps (cold start + background) and refreshes data on arrival. */

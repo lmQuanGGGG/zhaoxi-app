@@ -7,6 +7,7 @@ import { Linking, RefreshControl, ScrollView, StyleSheet, Text, View } from "rea
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { getDeliveryTracking, getOrder, getSupportConfig } from "../../src/api/endpoints";
 import { LiveDelivery } from "../../src/components/LiveDelivery";
+import { PayosPayment } from "../../src/components/PayosPayment";
 import { MilestoneTrack, OrderStatusArt, OrderTimeline, statusArt } from "../../src/components/order-progress";
 import { money, num, shortDate, str } from "../../src/format";
 import { useNow, usePullRefresh } from "../../src/hooks";
@@ -27,6 +28,8 @@ export default function OrderDetailScreen() {
   const order = useQuery({
     queryKey: keys.order(id, locale),
     queryFn: () => getOrder(id, locale),
+    // Short enough that coming back to the app (focus refetch) shows the real state right away.
+    staleTime: 5_000,
     // Every status change already arrives as a push that invalidates this query;
     // polling is only a slow fallback for devices without push permission.
     refetchInterval: (query) => (query.state.data && ACTIVE_STATUSES.has(query.state.data.status) ? 20_000 : false),
@@ -73,6 +76,11 @@ export default function OrderDetailScreen() {
   const paymentStatus = str(details.paymentStatus);
   // "cash_due" on a cash-on-delivery order only repeats the method line, so it is left out.
   const showPaymentStatus = Boolean(paymentStatus) && !(paymentStatus === "cash_due" && paymentMethod === "cash_on_delivery");
+  // QR (PayOS) orders show the real QR until PayOS confirms the payment.
+  const payosPaymentId = paymentMethod === "payos_qr" ? str(details.paymentId) : "";
+  const payosOpen = Boolean(payosPaymentId) && ["pending", "awaiting_payment"].includes(paymentStatus) && !["cancelled", "rejected", "completed"].includes(data.status);
+  const paymentStatusLabel = paymentMethod === "payos_qr" && paymentStatus === "awaiting_payment" ? paymentStatusLabels[locale].pending : paymentStatusLabels[locale][paymentStatus] || paymentStatus;
+  const exception = (details.paymentException || null) as { requiresRefund?: boolean } | null;
   const artKind = statusArt({ status: data.status, stage, moduleCode: data.moduleCode, paymentStatus });
   // zalo:// / weixin:// throw when the app isn't installed; the order text is already on the clipboard either way.
   const openChat = async (url: string) => {
@@ -118,6 +126,8 @@ export default function OrderDetailScreen() {
           </GlassCard>
         </Animated.View>
 
+        {payosOpen ? <PayosPayment paymentId={payosPaymentId} /> : null}
+
         {data.organizationName ? (
           <Animated.View entering={FadeInDown.delay(21).duration(200)}>
             <GlassCard style={styles.store}>
@@ -147,7 +157,8 @@ export default function OrderDetailScreen() {
           {data.addressText ? <Row label={t.order.address} value={data.addressText.length > 34 ? `${data.addressText.slice(0, 34)}…` : data.addressText} /> : null}
           <Row label={t.order.placed} value={shortDate(data.createdAt, locale)} />
           {paymentMethod ? <Row label={t.order.payment} value={paymentMethodLabels[locale][paymentMethod] || paymentMethod} /> : null}
-          {showPaymentStatus ? <Row label={paymentMethod ? "" : t.order.payment} value={paymentStatusLabels[locale][paymentStatus] || paymentStatus} color={paymentTone(paymentStatus)} /> : null}
+          {showPaymentStatus ? <Row label={paymentMethod ? "" : t.order.payment} value={paymentStatusLabel} color={paymentTone(paymentStatus)} /> : null}
+          {exception?.requiresRefund ? <Row label="" value={refundCopy[locale]} color={colors.danger} /> : null}
           {num(details.deliveryCustomerFee) > 0 ? <Row label={t.checkout.delivery} value={money(details.deliveryCustomerFee as number, currency)} /> : null}
           {num(details.couponDiscount) > 0 ? <Row label={t.checkout.couponDiscount} value={`-${money(details.couponDiscount as number, currency)}`} color={colors.brandStrong} /> : null}
           {total > 0 ? <Row label={t.order.total} value={money(total, currency)} strong color={colors.price} /> : null}
@@ -168,12 +179,14 @@ export default function OrderDetailScreen() {
             {support.data?.zaloChatUrl ? <Button small variant="secondary" title={t.order.zalo} style={{ flex: 1 }} onPress={() => void openChat(String(support.data?.zaloChatUrl))} /> : null}
             {support.data?.wechatChatUrl ? <Button small variant="secondary" title={t.order.wechat} style={{ flex: 1 }} onPress={() => void openChat(String(support.data?.wechatChatUrl))} /> : null}
           </View>
-          <Button small icon="chatbubbles" title={t.order.chat} onPress={() => router.push({ pathname: "/support", params: { subject: `${t.success.code} ${data.requestCode}` } })} />
+          <Button small icon="chatbubbles" title={t.order.chat} onPress={() => router.push({ pathname: "/support", params: { subject: `${t.success.code} ${data.requestCode}`, topic: "order", order: id } })} />
         </GlassCard>
       </ScrollView>
     </Screen>
   );
 }
+
+const refundCopy = { "vi-VN": "Đã nhận tiền sau khi hủy · chờ hoàn tiền", "en-US": "Paid after cancellation · refund pending", "zh-CN": "取消后收到付款 · 等待退款", "zh-TW": "取消後收到付款 · 等待退款", "ko-KR": "취소 후 입금됨 · 환불 대기" } as const;
 
 function noteForStage(stage: string) {
   return ({ preparing: "FOOD_PREPARING", ready_for_pickup: "FOOD_READY_FOR_PICKUP", courier_booked: "EXTERNAL_COURIER_BOOKED", handed_off: "FOOD_HANDED_TO_COURIER", delivered: "EXTERNAL_DELIVERY_DELIVERED", cancelled: "FOOD_ORDER_CANCELLED" } as Record<string, string>)[stage] || "";

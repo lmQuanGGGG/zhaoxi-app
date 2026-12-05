@@ -12,6 +12,10 @@ export const fulfillmentCopy: Record<ZhaoXiLocale, Record<string, Step>> = {
     FOOD_HANDED_TO_COURIER: { title: "Đã bàn giao món cho tài xế", detail: "Tài xế đang giao món đến địa chỉ của bạn" },
     EXTERNAL_DELIVERY_DELIVERED: { title: "Tài xế đã đến nơi", detail: "Hãy xuống lấy hàng" },
     FOOD_ORDER_CANCELLED: { title: "Đơn đã hủy", detail: "Đơn này sẽ không được tiếp tục xử lý" },
+    PAYMENT_PAYOS_PAID: { title: "Đã thanh toán", detail: "ZhaoXi đã nhận tiền, đơn đã gửi đến cửa hàng" },
+    PAYMENT_PAYOS_EXPIRED: { title: "Mã QR đã hết hạn", detail: "Đơn chưa được thanh toán nên đã hủy" },
+    PAYMENT_PAYOS_CANCELLED: { title: "Đã hủy thanh toán", detail: "Đơn đã được hủy" },
+    PAYMENT_PAYOS_PAID_AFTER_CANCEL: { title: "Đã nhận tiền cho đơn đã hủy", detail: "ZhaoXi sẽ liên hệ để hoàn tiền cho bạn" },
   },
   "en-US": {
     PARTNER_ACCEPTED_FOOD_ORDER: { title: "Restaurant accepted the order", detail: "The restaurant has started preparing your food" },
@@ -22,6 +26,10 @@ export const fulfillmentCopy: Record<ZhaoXiLocale, Record<string, Step>> = {
     FOOD_HANDED_TO_COURIER: { title: "Food handed to driver", detail: "The driver is delivering to your address" },
     EXTERNAL_DELIVERY_DELIVERED: { title: "Driver has arrived", detail: "Please come down to collect your order" },
     FOOD_ORDER_CANCELLED: { title: "Order cancelled", detail: "This order will not be processed further" },
+    PAYMENT_PAYOS_PAID: { title: "Payment received", detail: "Your order has been sent to the store" },
+    PAYMENT_PAYOS_EXPIRED: { title: "QR code expired", detail: "The order was not paid and has been cancelled" },
+    PAYMENT_PAYOS_CANCELLED: { title: "Payment cancelled", detail: "The order has been cancelled" },
+    PAYMENT_PAYOS_PAID_AFTER_CANCEL: { title: "Payment received for a cancelled order", detail: "ZhaoXi will contact you about a refund" },
   },
   "zh-CN": {
     PARTNER_ACCEPTED_FOOD_ORDER: { title: "餐厅已接单", detail: "餐厅正在开始准备餐品" },
@@ -32,6 +40,10 @@ export const fulfillmentCopy: Record<ZhaoXiLocale, Record<string, Step>> = {
     FOOD_HANDED_TO_COURIER: { title: "已交给配送员", detail: "配送员正把餐品送往您的地址" },
     EXTERNAL_DELIVERY_DELIVERED: { title: "配送员已到达", detail: "请下楼取餐" },
     FOOD_ORDER_CANCELLED: { title: "订单已取消", detail: "该订单不会继续处理" },
+    PAYMENT_PAYOS_PAID: { title: "支付成功", detail: "已收到付款，订单已发送给商家" },
+    PAYMENT_PAYOS_EXPIRED: { title: "二维码已过期", detail: "订单未付款，已取消" },
+    PAYMENT_PAYOS_CANCELLED: { title: "支付已取消", detail: "订单已取消" },
+    PAYMENT_PAYOS_PAID_AFTER_CANCEL: { title: "已取消的订单收到付款", detail: "赵喜会联系您办理退款" },
   },
   "zh-TW": {
     PARTNER_ACCEPTED_FOOD_ORDER: { title: "餐廳已接單", detail: "餐廳正在開始準備餐點" },
@@ -42,6 +54,10 @@ export const fulfillmentCopy: Record<ZhaoXiLocale, Record<string, Step>> = {
     FOOD_HANDED_TO_COURIER: { title: "已交給外送員", detail: "外送員正把餐點送往您的地址" },
     EXTERNAL_DELIVERY_DELIVERED: { title: "外送員已到達", detail: "請下樓取餐" },
     FOOD_ORDER_CANCELLED: { title: "訂單已取消", detail: "此訂單不會繼續處理" },
+    PAYMENT_PAYOS_PAID: { title: "付款成功", detail: "已收到付款，訂單已送給商家" },
+    PAYMENT_PAYOS_EXPIRED: { title: "QR 碼已過期", detail: "訂單未付款，已取消" },
+    PAYMENT_PAYOS_CANCELLED: { title: "付款已取消", detail: "訂單已取消" },
+    PAYMENT_PAYOS_PAID_AFTER_CANCEL: { title: "已取消的訂單收到付款", detail: "趙喜會聯繫您辦理退款" },
   },
   "ko-KR": {
     PARTNER_ACCEPTED_FOOD_ORDER: { title: "음식점이 주문을 수락했어요", detail: "음식점에서 음식 준비를 시작했어요" },
@@ -52,6 +68,10 @@ export const fulfillmentCopy: Record<ZhaoXiLocale, Record<string, Step>> = {
     FOOD_HANDED_TO_COURIER: { title: "기사님이 음식을 픽업했어요", detail: "기사님이 고객님 주소로 배달 중이에요" },
     EXTERNAL_DELIVERY_DELIVERED: { title: "기사님이 도착했어요", detail: "내려오셔서 주문하신 음식을 받아주세요" },
     FOOD_ORDER_CANCELLED: { title: "주문이 취소됐어요", detail: "이 주문은 더 이상 처리되지 않아요" },
+    PAYMENT_PAYOS_PAID: { title: "결제 완료", detail: "매장에 주문이 전달됐어요" },
+    PAYMENT_PAYOS_EXPIRED: { title: "QR 코드가 만료됐어요", detail: "결제되지 않아 주문이 취소됐어요" },
+    PAYMENT_PAYOS_CANCELLED: { title: "결제가 취소됐어요", detail: "주문이 취소됐어요" },
+    PAYMENT_PAYOS_PAID_AFTER_CANCEL: { title: "취소된 주문에 입금이 확인됐어요", detail: "ZhaoXi가 환불 안내를 위해 연락드릴게요" },
   },
 };
 
@@ -68,11 +88,11 @@ export const milestoneLabels: Record<ZhaoXiLocale, Record<FoodMilestone, string>
 };
 
 export const paymentMethodLabels: Record<ZhaoXiLocale, Record<string, string>> = {
-  "vi-VN": { cash_on_delivery: "Thanh toán khi nhận hàng", bank_transfer: "Chuyển khoản", wechat_pay: "WeChat Pay" },
-  "en-US": { cash_on_delivery: "Cash on delivery", bank_transfer: "Bank transfer", wechat_pay: "WeChat Pay" },
-  "zh-CN": { cash_on_delivery: "货到付款", bank_transfer: "银行转账", wechat_pay: "微信支付" },
-  "zh-TW": { cash_on_delivery: "貨到付款", bank_transfer: "銀行轉帳", wechat_pay: "微信支付" },
-  "ko-KR": { cash_on_delivery: "만나서 결제", bank_transfer: "계좌이체", wechat_pay: "WeChat Pay" },
+  "vi-VN": { cash_on_delivery: "Thanh toán khi nhận hàng", payos_qr: "Chuyển khoản QR", bank_transfer: "Chuyển khoản", wechat_pay: "WeChat Pay" },
+  "en-US": { cash_on_delivery: "Cash on delivery", payos_qr: "QR bank transfer", bank_transfer: "Bank transfer", wechat_pay: "WeChat Pay" },
+  "zh-CN": { cash_on_delivery: "货到付款", payos_qr: "扫码转账", bank_transfer: "银行转账", wechat_pay: "微信支付" },
+  "zh-TW": { cash_on_delivery: "貨到付款", payos_qr: "掃碼轉帳", bank_transfer: "銀行轉帳", wechat_pay: "微信支付" },
+  "ko-KR": { cash_on_delivery: "만나서 결제", payos_qr: "QR 계좌이체", bank_transfer: "계좌이체", wechat_pay: "WeChat Pay" },
 };
 
 export const paymentStatusLabels: Record<ZhaoXiLocale, Record<string, string>> = {

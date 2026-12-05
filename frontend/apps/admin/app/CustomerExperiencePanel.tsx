@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import {useZhaoXiLocale,type ZhaoXiLocale} from "@zhaoxi/i18n";
+import {PanelHead,Segmented,SectionTitle} from "./_components/panel-kit";
 
 type BannerRow={title:string;subtitle:string;cityLabel:string};
 type Config={bannerEffect:number;bannerAutoCycle:boolean;bannerCycleSeconds:number;recommendationCycleSeconds:number;bannerContent:Record<ZhaoXiLocale,BannerRow>};
@@ -24,7 +25,7 @@ export default function CustomerExperiencePanel(){
  const row=cfg.bannerContent[editLocale];
  function updateRow(patch:Partial<BannerRow>){setCfg(v=>({...v,bannerContent:{...v.bannerContent,[editLocale]:{...v.bannerContent[editLocale],...patch}}}))}
  return <section style={{display:"grid",gap:14}}>
-  <header><h1 style={{margin:"0 0 6px"}}>{t.title}</h1><p style={{margin:0,color:"#64748b"}}>{t.hint}</p></header>
+  <PanelHead icon="push" title={t.title} sub={t.hint}/>
   <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
    <label>{t.effect}<select value={cfg.bannerEffect} onChange={e=>setCfg(v=>({...v,bannerEffect:Number(e.target.value)}))} style={input}>{[0,1,2,3].map(x=><option key={x} value={x}>Effect {x+1}</option>)}</select></label>
    <label>{t.recommendSeconds}<input type="number" min={30} max={300} value={cfg.recommendationCycleSeconds} onChange={e=>setCfg(v=>({...v,recommendationCycleSeconds:Number(e.target.value)}))} style={input}/></label>
@@ -32,8 +33,8 @@ export default function CustomerExperiencePanel(){
    <label>{t.bannerSeconds}<input type="number" min={8} max={120} value={cfg.bannerCycleSeconds} onChange={e=>setCfg(v=>({...v,bannerCycleSeconds:Number(e.target.value)}))} style={input}/></label>
   </div>
   <section style={{padding:14,border:"1px solid #dfe7e3",borderRadius:18,background:"#fff"}}>
-   <h2 style={{fontSize:17,margin:"0 0 10px"}}>{t.content}</h2>
-   <div style={{display:"flex",gap:6,overflowX:"auto",marginBottom:12}}>{locales.map(x=><button key={x} onClick={()=>setEditLocale(x)} style={{...chip,background:editLocale===x?"#07c160":"#f3f6f4",color:editLocale===x?"#fff":"#334155"}}>{names[x]}</button>)}</div>
+   <h2 style={{fontSize:17,margin:"0 0 10px"}}><SectionTitle icon="language">{t.content}</SectionTitle></h2>
+   <div style={{marginBottom:12}}><Segmented label={t.content} value={editLocale} onChange={setEditLocale} options={locales.map(x=>({value:x,label:names[x]}))}/></div>
    <div style={{display:"grid",gap:9}}><input value={row.title} onChange={e=>updateRow({title:e.target.value})} style={input}/><input value={row.subtitle} onChange={e=>updateRow({subtitle:e.target.value})} style={input}/><input value={row.cityLabel} onChange={e=>updateRow({cityLabel:e.target.value})} style={input}/></div>
   </section>
   <section style={{padding:18,borderRadius:20,color:"#fff",background:["linear-gradient(135deg,#087bde,#17b8dd,#59d0d9)","linear-gradient(130deg,#7654ff,#21b8db,#52d8be)","linear-gradient(135deg,#0aa56a,#08b99c,#3acbd0)","linear-gradient(135deg,#ff8359,#ff5d7c,#8f6cff)"][cfg.bannerEffect]}}>
@@ -44,4 +45,3 @@ export default function CustomerExperiencePanel(){
  </section>
 }
 const input={width:"100%",boxSizing:"border-box" as const,padding:"11px 12px",borderRadius:12,border:"1px solid #dbe4df",marginTop:5,background:"#fff"};
-const chip={border:0,borderRadius:999,padding:"8px 10px",fontWeight:800,whiteSpace:"nowrap" as const};

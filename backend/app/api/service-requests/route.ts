@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { after } from "next/server";
 import { getDb } from "@/db";
 import {
@@ -16,6 +16,7 @@ import { localeFromRequest, normalizeLocale } from "@/lib/locale";
 import { asObject, optionalRecord, optionalString, requiredString, ValidationError } from "@/lib/validation";
 import { scheduleOrderTimerSweep } from "@/lib/background-sweeps";
 import { paymentService } from "@/lib/services/payment-service";
+import { payosConfigured } from "@/lib/payments/payos/config";
 import { authenticatedSession } from "@/lib/auth-request";
 import { deliveryIntelligenceService } from "@/lib/services/delivery-intelligence-service";
 import { restaurantAvailabilityService } from "@/lib/services/restaurant-availability-service";
@@ -25,6 +26,8 @@ import { partnerWebPushService } from "@/lib/services/partner-web-push-service";
 import { describePartnerOrder, sanitizeOrderDetailsForModule } from "@/lib/services/partner-order-presentation";
 
 export const dynamic = "force-dynamic";
+
+const SERVER_PAYMENT_KEYS = ["paymentId", "paymentStatus", "paymentUpdatedAt", "paymentPaidAt", "paymentVerificationStatus", "paymentVerifiedAt", "paymentVerifiedBy", "paymentException", "paymentOrderCode", "paymentDeadlineAt", "paymentCustomerReportedAt"] as const;
 
 function makeRequestCode() {
   const now = new Date();
@@ -73,6 +76,10 @@ export async function GET(request: Request) {
         if (!membership) return errorResponse("Partner organization access denied.", 403);
       }
       if (organizationId) filters.push(eq(serviceRequests.assignedOrganizationId, organizationId));
+      // A PayOS QR order reaches the store only once it is paid (the store is alerted then).
+      if (session.role === "partner") {
+        filters.push(sql`(coalesce(${serviceRequests.details}->>'paymentMethod', '') <> 'payos_qr' or coalesce(${serviceRequests.details}->>'paymentStatus', '') in ('paid', 'refunded'))`);
+      }
       const allowed: ReadonlySet<string> = new Set(["new","reviewing","assigned","accepted","in_progress","waiting_customer","completed","cancelled","rejected"]);
       if (status && allowed.has(status)) filters.push(eq(serviceRequests.status, status as "new" | "reviewing" | "assigned" | "accepted" | "in_progress" | "waiting_customer" | "completed" | "cancelled" | "rejected"));
       // One service module (food, car-rental, visa, ...), e.g. the admin page of that service.
@@ -180,6 +187,12 @@ export async function POST(request: Request) {
       }
       if (!input.addressText?.trim()) return errorResponse("A delivery or service address is required.", 422);
       let requestDetails=sanitizeOrderDetailsForModule(input.moduleCode,input.details ?? {});
+      // Payment state is written by the server only (payment service, PayOS webhook, partner check).
+      for (const key of SERVER_PAYMENT_KEYS) delete requestDetails[key];
+      const payosQr = requestDetails.paymentMethod === "payos_qr";
+      if (payosQr && !payosConfigured()) {
+        return errorResponse("QR payment is not available right now.", 409, { code: "PAYOS_NOT_CONFIGURED" });
+      }
       if (requestDetails.paymentMethod === "bank_transfer") {
         if (requestDetails.paymentCustomerConfirmed !== true) {
           return errorResponse("Confirm the bank transfer before placing this order.", 422, { code: "BANK_TRANSFER_CONFIRMATION_REQUIRED" });
@@ -303,18 +316,29 @@ export async function POST(request: Request) {
         toStatus: "assigned",
         note: `Request routed directly to partner: ${serviceRow.organizationName ?? serviceRow.organizationId}`,
       });
-      try { await paymentService.ensureForRequest(created.id, typeof input.details?.paymentMethod === "string" ? input.details.paymentMethod : "cash_on_delivery"); }
-      catch (paymentError) { console.error("payment initialization failed", paymentError); }
+      let payment: Awaited<ReturnType<typeof paymentService.ensureForRequest>> | null = null;
+      try { payment = await paymentService.ensureForRequest(created.id, typeof input.details?.paymentMethod === "string" ? input.details.paymentMethod : "cash_on_delivery"); }
+      catch (paymentError) {
+        console.error("payment initialization failed", paymentError);
+        if (payosQr) {
+          // A QR order without its payment could never be paid: do not leave it behind.
+          await db.delete(serviceRequests).where(eq(serviceRequests.id, created.id));
+          return errorResponse("QR payment could not be started. Please try again.", 503, { code: "PAYOS_PAYMENT_INIT_FAILED" });
+        }
+      }
       const bankTransferReported = requestDetails.paymentMethod === "bank_transfer" && requestDetails.paymentCustomerConfirmed === true;
-      partnerWebPushService.notifyNewOrderAfterResponse(serviceRow.organizationId, {
+      // QR orders alert the store when the payment arrives (lib/payments/payos/purposes/order.ts).
+      if (!payosQr) partnerWebPushService.notifyNewOrderAfterResponse(serviceRow.organizationId, {
         id: created.id,
         requestCode: created.requestCode,
         customerName: bankTransferReported ? `${created.customerName} (Đã báo CK)` : created.customerName,
         moduleCode: input.moduleCode,
       });
+      const createdRow = payment ? (await db.select().from(serviceRequests).where(eq(serviceRequests.id, created.id)).limit(1))[0] || created : created;
       return json({
         ok: true,
-        data: created,
+        data: createdRow,
+        payment: payment ? { id: payment.id, method: payment.method, status: payment.status, amount: payment.amount, currency: payment.currency, expiresAt: payment.expiresAt } : null,
         routing: {
           mode: "direct_partner",
           organizationId: serviceRow.organizationId,
