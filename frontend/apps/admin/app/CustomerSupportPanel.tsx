@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useZhaoXiLocale } from "@zhaoxi/i18n";
 import AdminSupportDesk from "./AdminSupportDesk";
+import SupportChatDesk from "./SupportChatDesk";
 import { useClientSWR } from "./_lib/client-cache";
 import { Card, ErrorState, SkeletonRows } from "./_components/ui";
 
@@ -13,10 +14,10 @@ type Config = {
   emergencyPriority: boolean;
 };
 const copy = {
-  "zh-CN": { title: "客户支持", hint: "配置赵喜助手与人工 1对1 支持。", basic: "启用基础助手", human: "启用人工 1对1", fee: "人工服务费用", priority: "紧急求助优先", save: "保存", saving: "保存中…", saved: "已保存", loadError: "无法加载支持配置，未显示任何默认值。", saveError: "保存失败：", retry: "重试" },
-  "zh-TW": { title: "客戶支援", hint: "設定趙喜助手與人工 1對1 支援。", basic: "啟用基礎助手", human: "啟用人工 1對1", fee: "人工服務費用", priority: "緊急求助優先", save: "儲存", saving: "儲存中…", saved: "已儲存", loadError: "無法載入支援設定，未顯示任何預設值。", saveError: "儲存失敗：", retry: "重試" },
-  "vi-VN": { title: "Hỗ trợ khách hàng", hint: "Cấu hình Trợ lý ZhaoXi và hỗ trợ nhân viên 1-1.", basic: "Bật trợ lý cơ bản", human: "Bật nhân viên 1-1", fee: "Phí hỗ trợ 1-1", priority: "Ưu tiên hỗ trợ khẩn cấp", save: "Lưu", saving: "Đang lưu…", saved: "Đã lưu", loadError: "Không tải được cấu hình hỗ trợ; không hiển thị giá trị mặc định nào.", saveError: "Lưu thất bại: ", retry: "Thử lại" },
-  "en-US": { title: "Customer support", hint: "Configure ZhaoXi Assistant and paid 1-to-1 staff support.", basic: "Enable basic assistant", human: "Enable 1-to-1 staff", fee: "1-to-1 support fee", priority: "Prioritize emergency support", save: "Save", saving: "Saving…", saved: "Saved", loadError: "Could not load the support settings; no defaults are shown.", saveError: "Save failed: ", retry: "Retry" },
+  "zh-CN": { legacy: "高级工单工具（SLA、优先级、升级）", title: "客户支持", hint: "配置赵喜助手与人工 1对1 支持。", basic: "启用基础助手", human: "启用人工 1对1", fee: "人工服务费用", priority: "紧急求助优先", save: "保存", saving: "保存中…", saved: "已保存", loadError: "无法加载支持配置，未显示任何默认值。", saveError: "保存失败：", retry: "重试" },
+  "zh-TW": { legacy: "進階工單工具（SLA、優先級、升級）", title: "客戶支援", hint: "設定趙喜助手與人工 1對1 支援。", basic: "啟用基礎助手", human: "啟用人工 1對1", fee: "人工服務費用", priority: "緊急求助優先", save: "儲存", saving: "儲存中…", saved: "已儲存", loadError: "無法載入支援設定，未顯示任何預設值。", saveError: "儲存失敗：", retry: "重試" },
+  "vi-VN": { legacy: "Công cụ ticket nâng cao (SLA, ưu tiên, escalate)", title: "Hỗ trợ khách hàng", hint: "Cấu hình Trợ lý ZhaoXi và hỗ trợ nhân viên 1-1.", basic: "Bật trợ lý cơ bản", human: "Bật nhân viên 1-1", fee: "Phí hỗ trợ 1-1", priority: "Ưu tiên hỗ trợ khẩn cấp", save: "Lưu", saving: "Đang lưu…", saved: "Đã lưu", loadError: "Không tải được cấu hình hỗ trợ; không hiển thị giá trị mặc định nào.", saveError: "Lưu thất bại: ", retry: "Thử lại" },
+  "en-US": { legacy: "Advanced ticket tools (SLA, priority, escalation)", title: "Customer support", hint: "Configure ZhaoXi Assistant and paid 1-to-1 staff support.", basic: "Enable basic assistant", human: "Enable 1-to-1 staff", fee: "1-to-1 support fee", priority: "Prioritize emergency support", save: "Save", saving: "Saving…", saved: "Saved", loadError: "Could not load the support settings; no defaults are shown.", saveError: "Save failed: ", retry: "Retry" },
 } as const;
 
 async function loadConfig(): Promise<Config> {
@@ -58,7 +59,14 @@ export default function CustomerSupportPanel() {
 
   return (
     <section style={{ display: "grid", gap: 14 }}>
-      <AdminSupportDesk />
+      {/* The "Hỗ trợ ZhaoXi" chat inbox; the older ticket desk stays under the advanced tools. */}
+      <SupportChatDesk />
+      <Card>
+        <details>
+          <summary style={{ cursor: "pointer", fontWeight: 800 }}>{t.legacy}</summary>
+          <div style={{ marginTop: 12 }}><AdminSupportDesk /></div>
+        </details>
+      </Card>
       <Card>
         <header style={{ marginBottom: 10 }}>
           <h2 style={{ margin: "0 0 4px" }}>{t.title}</h2>

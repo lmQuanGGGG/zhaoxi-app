@@ -1,0 +1,40 @@
+{
+  "name": "miniapp_zhaoxi_support",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mini app \"Hỗ trợ ZhaoXi\": khách chat với nhân viên ZhaoXi ngay trong app, quá thời gian chờ thì nhận số Zalo.",
+  "scripts": {
+    "start": "zhaoxi-miniapp start",
+    "build": "zhaoxi-miniapp build",
+    "build:ios": "zhaoxi-miniapp build --platform ios",
+    "build:android": "zhaoxi-miniapp build --platform android",
+    "serve": "zhaoxi-miniapp serve",
+    "keygen": "zhaoxi-miniapp keygen",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@zhaoxi/miniapp-sdk": "1.0.0",
+    "expo-blur": "~57.0.3",
+    "expo-glass-effect": "~57.0.4",
+    "expo-image-manipulator": "~57.0.21",
+    "expo-image-picker": "~57.0.20",
+    "expo-linear-gradient": "~57.0.2",
+    "expo-modules-core": "~57.0.18",
+    "expo-notifications": "~57.0.20",
+    "react": "19.2.6",
+    "react-native": "0.86.3",
+    "react-native-svg": "^15.15.4"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.14",
+    "expo": "~57.0.24",
+    "typescript": "~6.0.3"
+  },
+  "expo": {
+    "install": {
+      "exclude": [
+        "react"
+      ]
+    }
+  }
+}

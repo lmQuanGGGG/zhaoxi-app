@@ -168,7 +168,7 @@ export default function OrderDetailScreen() {
             {support.data?.zaloChatUrl ? <Button small variant="secondary" title={t.order.zalo} style={{ flex: 1 }} onPress={() => void openChat(String(support.data?.zaloChatUrl))} /> : null}
             {support.data?.wechatChatUrl ? <Button small variant="secondary" title={t.order.wechat} style={{ flex: 1 }} onPress={() => void openChat(String(support.data?.wechatChatUrl))} /> : null}
           </View>
-          <Button small icon="chatbubbles" title={t.order.chat} onPress={() => router.push({ pathname: "/support", params: { subject: `${t.success.code} ${data.requestCode}` } })} />
+          <Button small icon="chatbubbles" title={t.order.chat} onPress={() => router.push({ pathname: "/support", params: { subject: `${t.success.code} ${data.requestCode}`, topic: "order", order: id } })} />
         </GlassCard>
       </ScrollView>
     </Screen>

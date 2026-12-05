@@ -41,6 +41,9 @@ export type MiniAppAudience = "members" | "partner" | "internal";
 /** Id mini app ZhaoXi Partner (quản lý gian hàng), dùng cho lối vào ở tab Cá nhân và push đơn hàng. */
 export const PARTNER_MINIAPP_ID = "zhaoxi.partner";
 
+/** Id mini app "Hỗ trợ ZhaoXi" (chat với nhân viên), lối vào từ màn `/support`, tab Tin nhắn và push trả lời. */
+export const SUPPORT_MINIAPP_ID = "zhaoxi.support";
+
 /** Gốc CDN chứa bundle. Dev mặc định là `zhaoxi-miniapp serve` trên máy (cổng 8093). */
 export const MINIAPP_CDN_URL = (process.env.EXPO_PUBLIC_MINIAPP_CDN_URL || (__DEV__ ? "http://localhost:8093" : `${API_URL}/miniapps`)).replace(/\/+$/, "");
 
@@ -82,6 +85,21 @@ export const fallbackMiniApps: readonly MiniAppEntry[] = [
     chrome: "light",
     audience: "partner",
     devManifestUrl: `http://localhost:8094/miniapp-manifest.json?platform=${Platform.OS}`,
+  },
+  {
+    id: SUPPORT_MINIAPP_ID,
+    title: { "vi-VN": "Hỗ trợ ZhaoXi", "en-US": "ZhaoXi Support", "zh-CN": "赵喜客服", "zh-TW": "趙喜客服", "ko-KR": "ZhaoXi 고객지원" },
+    subtitle: {
+      "vi-VN": "Chat với nhân viên ZhaoXi",
+      "en-US": "Chat with the ZhaoXi team",
+      "zh-CN": "与赵喜客服聊天",
+      "zh-TW": "與趙喜客服聊天",
+      "ko-KR": "ZhaoXi 상담원과 채팅",
+    },
+    icon: "chatbubbles-outline",
+    tint: "#0FAF7A",
+    chrome: "light",
+    devManifestUrl: `http://localhost:8096/miniapp-manifest.json?platform=${Platform.OS}`,
   },
 ];
 
@@ -163,4 +181,12 @@ export function isMiniAppOpen(id: string) {
 
 export function usesDevServer(entry: MiniAppEntry) {
   return __DEV__ && Boolean(entry.devManifestUrl) && DEV_IDS.has(entry.id);
+}
+
+/**
+ * Mini app có bản để chạy: backend đã phát hành cho nền tảng này (`release`), hoặc bản dev đang nạp từ dev server.
+ * Mục dự phòng chưa phát hành thì không (mở ra chỉ thấy lỗi tải manifest): nơi gọi dùng màn native thay thế.
+ */
+export function isMiniAppRunnable(entry: MiniAppEntry | undefined): entry is MiniAppEntry {
+  return Boolean(entry && (entry.release || usesDevServer(entry)));
 }
