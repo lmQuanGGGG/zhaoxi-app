@@ -1,21 +1,92 @@
 "use client";
-import{useEffect,useState}from"react";import AdminSupportDesk from"./AdminSupportDesk";import{useZhaoXiLocale}from"@zhaoxi/i18n";
-type Config={basicAssistantEnabled:boolean;paidHumanEnabled:boolean;paidHumanFee:number;paidHumanCurrency:string;emergencyPriority:boolean};
-const fallback:Config={basicAssistantEnabled:true,paidHumanEnabled:true,paidHumanFee:50000,paidHumanCurrency:"VND",emergencyPriority:true};
-const copy={
-"zh-CN":{title:"客户支持",hint:"配置赵喜助手与人工 1对1 支持。",basic:"启用基础助手",human:"启用人工 1对1",fee:"人工服务费用",priority:"紧急求助优先",save:"保存",saved:"已保存"},
-"zh-TW":{title:"客戶支援",hint:"設定趙喜助手與人工 1對1 支援。",basic:"啟用基礎助手",human:"啟用人工 1對1",fee:"人工服務費用",priority:"緊急求助優先",save:"儲存",saved:"已儲存"},
-"vi-VN":{title:"Hỗ trợ Customer",hint:"Cấu hình Trợ lý ZhaoXi và hỗ trợ nhân viên 1-1.",basic:"Bật trợ lý cơ bản",human:"Bật nhân viên 1-1",fee:"Phí hỗ trợ 1-1",priority:"Ưu tiên hỗ trợ khẩn cấp",save:"Lưu",saved:"Đã lưu"},
-"en-US":{title:"Customer support",hint:"Configure ZhaoXi Assistant and paid 1-to-1 staff support.",basic:"Enable basic assistant",human:"Enable 1-to-1 staff",fee:"1-to-1 support fee",priority:"Prioritize emergency support",save:"Save",saved:"Saved"}} as const;
-export default function CustomerSupportPanel(){const{locale}=useZhaoXiLocale();const t=copy[locale];const[cfg,setCfg]=useState<Config>(fallback);const[msg,setMsg]=useState("");
-useEffect(()=>{fetch("/api/customer-support-config",{cache:"no-store"}).then(r=>r.json()).then(j=>{if(j?.ok)setCfg({...fallback,...j.data})}).catch(()=>{})},[]);
-async function save(){setMsg("");const r=await fetch("/api/customer-support-config",{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify(cfg)});const j=await r.json();if(r.ok&&j?.ok){setCfg({...cfg,...j.data});setMsg(t.saved)}else setMsg(j?.error?.code||"ERROR")}
-return <section style={{display:"grid",gap:14}}><AdminSupportDesk/><header><h1 style={{margin:"0 0 6px"}}>{t.title}</h1><p style={{margin:0,color:"#64748b"}}>{t.hint}</p></header>
-<section style={{display:"grid",gap:10,padding:14,border:"1px solid #dfe7e3",borderRadius:18,background:"#fff"}}>
-<label style={check}><input type="checkbox" checked={cfg.basicAssistantEnabled} onChange={e=>setCfg(v=>({...v,basicAssistantEnabled:e.target.checked}))}/>{t.basic}</label>
-<label style={check}><input type="checkbox" checked={cfg.paidHumanEnabled} onChange={e=>setCfg(v=>({...v,paidHumanEnabled:e.target.checked}))}/>{t.human}</label>
-<label>{t.fee}<div style={{display:"grid",gridTemplateColumns:"1fr 90px",gap:8,marginTop:5}}><input type="number" min={0} value={cfg.paidHumanFee} onChange={e=>setCfg(v=>({...v,paidHumanFee:Number(e.target.value)}))} style={input}/><input value={cfg.paidHumanCurrency} maxLength={8} onChange={e=>setCfg(v=>({...v,paidHumanCurrency:e.target.value.toUpperCase()}))} style={input}/></div></label>
-<label style={check}><input type="checkbox" checked={cfg.emergencyPriority} onChange={e=>setCfg(v=>({...v,emergencyPriority:e.target.checked}))}/>{t.priority}</label>
-</section>
-<button onClick={save} style={{border:0,borderRadius:14,padding:"12px 16px",background:"#07c160",color:"#fff",fontWeight:850}}>{t.save}</button>{msg&&<b style={{color:"#078343"}}>{msg}</b>}</section>}
-const input={width:"100%",boxSizing:"border-box" as const,padding:"11px 12px",borderRadius:12,border:"1px solid #dbe4df",background:"#fff"};const check={display:"flex",alignItems:"center",gap:9,padding:"8px 0",fontWeight:750};
+import { useState } from "react";
+import { useZhaoXiLocale } from "@zhaoxi/i18n";
+import AdminSupportDesk from "./AdminSupportDesk";
+import { useClientSWR } from "./_lib/client-cache";
+import { Card, ErrorState, SkeletonRows } from "./_components/ui";
+
+type Config = {
+  basicAssistantEnabled: boolean;
+  paidHumanEnabled: boolean;
+  paidHumanFee: number;
+  paidHumanCurrency: string;
+  emergencyPriority: boolean;
+};
+const copy = {
+  "zh-CN": { title: "客户支持", hint: "配置赵喜助手与人工 1对1 支持。", basic: "启用基础助手", human: "启用人工 1对1", fee: "人工服务费用", priority: "紧急求助优先", save: "保存", saving: "保存中…", saved: "已保存", loadError: "无法加载支持配置，未显示任何默认值。", saveError: "保存失败：", retry: "重试" },
+  "zh-TW": { title: "客戶支援", hint: "設定趙喜助手與人工 1對1 支援。", basic: "啟用基礎助手", human: "啟用人工 1對1", fee: "人工服務費用", priority: "緊急求助優先", save: "儲存", saving: "儲存中…", saved: "已儲存", loadError: "無法載入支援設定，未顯示任何預設值。", saveError: "儲存失敗：", retry: "重試" },
+  "vi-VN": { title: "Hỗ trợ khách hàng", hint: "Cấu hình Trợ lý ZhaoXi và hỗ trợ nhân viên 1-1.", basic: "Bật trợ lý cơ bản", human: "Bật nhân viên 1-1", fee: "Phí hỗ trợ 1-1", priority: "Ưu tiên hỗ trợ khẩn cấp", save: "Lưu", saving: "Đang lưu…", saved: "Đã lưu", loadError: "Không tải được cấu hình hỗ trợ; không hiển thị giá trị mặc định nào.", saveError: "Lưu thất bại: ", retry: "Thử lại" },
+  "en-US": { title: "Customer support", hint: "Configure ZhaoXi Assistant and paid 1-to-1 staff support.", basic: "Enable basic assistant", human: "Enable 1-to-1 staff", fee: "1-to-1 support fee", priority: "Prioritize emergency support", save: "Save", saving: "Saving…", saved: "Saved", loadError: "Could not load the support settings; no defaults are shown.", saveError: "Save failed: ", retry: "Retry" },
+} as const;
+
+async function loadConfig(): Promise<Config> {
+  const r = await fetch("/api/customer-support-config", { cache: "no-store" });
+  const j = await r.json().catch(() => null);
+  if (!r.ok || !j?.ok || !j.data) throw new Error(j?.error?.code || `HTTP_${r.status}`);
+  return j.data as Config;
+}
+
+export default function CustomerSupportPanel() {
+  const { locale } = useZhaoXiLocale();
+  const t = copy[locale];
+  const remote = useClientSWR<Config>("admin-support-config", loadConfig, { ttlMs: 60_000 });
+  // Local edits on top of the stored settings; nothing is shown or saved before they load.
+  const [draft, setDraft] = useState<Partial<Config>>({});
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const cfg = remote.data ? { ...remote.data, ...draft } : null;
+  const set = (patch: Partial<Config>) => { setDraft((d) => ({ ...d, ...patch })); setMsg(null); };
+
+  async function save() {
+    if (!cfg) return;
+    setSaving(true);
+    setMsg(null);
+    try {
+      const r = await fetch("/api/customer-support-config", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(cfg) });
+      const j = await r.json().catch(() => null);
+      if (r.ok && j?.ok) {
+        remote.mutate({ ...cfg, ...j.data });
+        setDraft({});
+        setMsg({ ok: true, text: t.saved });
+      } else setMsg({ ok: false, text: t.saveError + (j?.error?.code || `HTTP_${r.status}`) });
+    } catch (e) {
+      setMsg({ ok: false, text: t.saveError + (e instanceof Error ? e.message : "NETWORK") });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section style={{ display: "grid", gap: 14 }}>
+      <AdminSupportDesk />
+      <Card>
+        <header style={{ marginBottom: 10 }}>
+          <h2 style={{ margin: "0 0 4px" }}>{t.title}</h2>
+          <p style={{ margin: 0, color: "var(--zx-muted)" }}>{t.hint}</p>
+        </header>
+        {!cfg ? (
+          remote.error ? <ErrorState message={t.loadError} retryLabel={t.retry} onRetry={() => void remote.revalidate()} /> : <SkeletonRows rows={4} height={36} />
+        ) : (
+          <div style={{ display: "grid", gap: 8 }}>
+            <label style={check}><input type="checkbox" checked={cfg.basicAssistantEnabled} onChange={(e) => set({ basicAssistantEnabled: e.target.checked })} />{t.basic}</label>
+            <label style={check}><input type="checkbox" checked={cfg.paidHumanEnabled} onChange={(e) => set({ paidHumanEnabled: e.target.checked })} />{t.human}</label>
+            <label style={{ fontWeight: 700 }}>
+              {t.fee}
+              <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 90px", gap: 8, marginTop: 6 }}>
+                <input type="number" min={0} value={cfg.paidHumanFee} onChange={(e) => set({ paidHumanFee: Number(e.target.value) })} style={input} />
+                <input value={cfg.paidHumanCurrency} maxLength={8} onChange={(e) => set({ paidHumanCurrency: e.target.value.toUpperCase() })} style={input} />
+              </div>
+            </label>
+            <label style={check}><input type="checkbox" checked={cfg.emergencyPriority} onChange={(e) => set({ emergencyPriority: e.target.checked })} />{t.priority}</label>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginTop: 4 }}>
+              <button type="button" className="zx-admin-pill" onClick={() => void save()} disabled={saving}>{saving ? t.saving : t.save}</button>
+              {msg && <b role="status" style={{ color: msg.ok ? "var(--zx-green-strong)" : "var(--zx-danger)" }}>{msg.text}</b>}
+            </div>
+          </div>
+        )}
+      </Card>
+    </section>
+  );
+}
+const input = { width: "100%", boxSizing: "border-box" as const, minHeight: 44, padding: "0 12px", borderRadius: 12, border: 0, background: "var(--zx-surface-muted)" };
+const check = { display: "flex", alignItems: "center", gap: 10, minHeight: 40, fontWeight: 700 };
