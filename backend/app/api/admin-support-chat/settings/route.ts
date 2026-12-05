@@ -5,7 +5,8 @@ import { readJson, sessionWithRole } from "@/lib/support-chat-http";
 
 export const dynamic = "force-dynamic";
 
-// Support chat settings on the admin page: { chatEnabled, zaloFallbackEnabled, zaloFallbackPhone, zaloFallbackMinutes }.
+// Support chat settings on the admin page: { chatEnabled, zaloFallbackEnabled, zaloFallbackPhone, zaloFallbackMinutes,
+// groupLinks }. Fields left out keep their value; groupLinks (when sent) replaces the whole list.
 export async function GET(request: Request) {
   const { session, response } = await sessionWithRole(request, "admin");
   if (!session) return response;
@@ -17,11 +18,10 @@ export async function PATCH(request: Request) {
   if (!session) return response;
   try {
     const body = await readJson(request);
-    const { chatEnabled, zaloFallbackEnabled, zaloFallbackPhone, zaloFallbackMinutes } = body;
-    await customerSupportSettingsService.update({ ...(await customerSupportSettingsService.get()), chatEnabled, zaloFallbackEnabled, zaloFallbackPhone, zaloFallbackMinutes }, session.userId);
+    await customerSupportSettingsService.updateChatSettings(body, session.userId);
     return success(await supportChatService.settings());
   } catch (error) {
-    if (error instanceof SupportSettingsError) return failure("Invalid support settings.", 422, undefined, error.message);
+    if (error instanceof SupportSettingsError) return failure("Invalid support settings.", 422, error.index === null ? undefined : { index: error.index }, error.message);
     console.error("[support-chat] settings", error);
     return failure("Unable to save support settings.", 500, undefined, "SUPPORT_SETTINGS_FAILED");
   }
