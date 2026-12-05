@@ -11,11 +11,11 @@ import { toast } from "../ui/toast";
 
 // Copy from the PWA ServiceRequestForm payment section.
 const descriptions: Record<string, Record<PaymentMethod, string>> = {
-  "vi-VN": { cash_on_delivery: "Thanh toán bằng tiền mặt hoặc chuyển khoản khi nhận hàng", payos_qr: "Quét mã VietQR bằng app ngân hàng bất kỳ, xác nhận tự động", bank_transfer: "Chuyển khoản trực tiếp qua ngân hàng", wechat_pay: "Thanh toán trực tuyến bằng WeChat Pay" },
-  "zh-CN": { cash_on_delivery: "送达时支付现金或转账", payos_qr: "用任意越南银行 App 扫 VietQR 付款，自动确认", bank_transfer: "银行转账付款", wechat_pay: "微信跨境在线支付" },
-  "zh-TW": { cash_on_delivery: "送達時支付現金或轉帳", payos_qr: "用任一越南銀行 App 掃 VietQR 付款，自動確認", bank_transfer: "銀行轉帳付款", wechat_pay: "微信跨境線上支付" },
-  "en-US": { cash_on_delivery: "Pay with cash or transfer on delivery", payos_qr: "Scan a VietQR code with any Vietnamese banking app, confirmed automatically", bank_transfer: "Bank transfer payment", wechat_pay: "Online payment via WeChat Pay" },
-  "ko-KR": { cash_on_delivery: "받을 때 현금 또는 이체로 결제", payos_qr: "베트남 은행 앱으로 VietQR을 스캔하면 자동으로 확인돼요", bank_transfer: "계좌이체 결제", wechat_pay: "WeChat Pay 온라인 결제" },
+  "vi-VN": { cash_on_delivery: "Trả tiền mặt khi nhận hàng", payos_qr: "Bấm đặt đơn để hiện mã VietQR, quét bằng app ngân hàng bất kỳ, xác nhận tự động", bank_transfer: "Chuyển khoản trực tiếp qua ngân hàng", wechat_pay: "Thanh toán trực tuyến bằng WeChat Pay" },
+  "zh-CN": { cash_on_delivery: "送达时支付现金", payos_qr: "下单后显示 VietQR，用任意越南银行 App 扫码付款，自动确认", bank_transfer: "银行转账付款", wechat_pay: "微信跨境在线支付" },
+  "zh-TW": { cash_on_delivery: "送達時支付現金", payos_qr: "下單後顯示 VietQR，用任一越南銀行 App 掃碼付款，自動確認", bank_transfer: "銀行轉帳付款", wechat_pay: "微信跨境線上支付" },
+  "en-US": { cash_on_delivery: "Pay cash on delivery", payos_qr: "Place the order to get a VietQR code, scan it with any Vietnamese banking app, confirmed automatically", bank_transfer: "Bank transfer payment", wechat_pay: "Online payment via WeChat Pay" },
+  "ko-KR": { cash_on_delivery: "받을 때 현금으로 결제", payos_qr: "주문하면 VietQR이 표시되고, 베트남 은행 앱으로 스캔하면 자동으로 확인돼요", bank_transfer: "계좌이체 결제", wechat_pay: "WeChat Pay 온라인 결제" },
 };
 const copy = {
   "vi-VN": { disabled: "Chưa kích hoạt", title: "Chuyển khoản cho quán", instruction: "Lưu QR rồi mở bằng app ngân hàng để chuyển khoản. Chuyển xong hãy bấm nút bên dưới để mở khóa đặt đơn.", save: "Lưu QR vào thư viện ảnh", confirm: "Tôi đã chuyển khoản", confirmed: "Đã xác nhận chuyển khoản", saveFailed: "Không lưu được ảnh QR", saved: "Đã lưu QR vào thư viện ảnh", permission: "Chưa có quyền lưu ảnh. Hãy cho phép trong Cài đặt, hoặc chụp màn hình mã QR." },
@@ -25,7 +25,11 @@ const copy = {
   "ko-KR": { disabled: "사용 안 함", title: "매장 계좌로 이체", instruction: "QR을 저장한 뒤 은행 앱에서 열어 이체하고, 아래에서 확인을 누르면 주문할 수 있어요.", save: "QR을 사진에 저장", confirm: "이체 완료했어요", confirmed: "이체 확인됨", saveFailed: "QR 이미지를 저장하지 못했어요", saved: "QR을 사진에 저장했어요", permission: "사진 저장 권한이 없어요. 설정에서 허용하거나 QR 화면을 캡처하세요." },
 } as const;
 
-const methods: PaymentMethod[] = ["cash_on_delivery", "payos_qr", "bank_transfer", "wechat_pay"];
+/** Two choices only: cash, or a bank transfer — the PayOS VietQR when the backend has PayOS, else the store's own QR. */
+const transferLabel: Record<string, string> = { "vi-VN": "Chuyển khoản (quét QR)", "en-US": "Bank transfer (QR)", "zh-CN": "银行转账（扫码）", "zh-TW": "銀行轉帳（掃碼）", "ko-KR": "계좌이체 (QR)" };
+export function shownPaymentMethods(capabilities?: PaymentCapabilities): PaymentMethod[] {
+  return ["cash_on_delivery", capabilities?.payosQr === true ? "payos_qr" : "bank_transfer"];
+}
 
 /** The user refused the "save photos" permission: the caller tells them to take a screenshot instead. */
 export class QrSavePermissionError extends Error {
@@ -66,15 +70,15 @@ export function PaymentMethods({ value, onChange, qr, capabilities, confirmed, o
   const enabled = (method: PaymentMethod) => method === "cash_on_delivery" || (method === "payos_qr" ? capabilities?.payosQr === true : method === "bank_transfer" ? Boolean(qr) && capabilities?.bankTransfer !== false : false);
   return (
     <View style={{ gap: 8 }}>
-      {/* The PayOS QR only shows once the backend has PayOS keys; the QR itself comes after the order is placed. */}
-      {methods.filter((method) => method !== "payos_qr" || capabilities?.payosQr === true).map((method) => {
+      {/* The PayOS QR itself comes after the order is placed (order screen). */}
+      {shownPaymentMethods(capabilities).map((method) => {
         const on = enabled(method);
         const selected = value === method;
         return (
           <PressableScale key={method} disabled={!on} hapticOnPress={false} onPress={() => { haptic.select(); onChange(method); }} scaleTo={0.985} style={[styles.card, selected ? styles.cardActive : shadow("card"), !on && styles.cardDisabled]}>
             <View style={[styles.radio, selected && styles.radioActive]}>{selected ? <View style={styles.radioInner} /> : null}</View>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={styles.name}>{paymentMethodLabels[locale][method]}</Text>
+              <Text style={styles.name}>{method === "cash_on_delivery" ? paymentMethodLabels[locale][method] : transferLabel[locale] || transferLabel["vi-VN"]}</Text>
               <Text style={styles.desc}>{descriptions[locale]?.[method]}</Text>
             </View>
             {!on ? <View style={styles.badge}><Text style={styles.badgeText}>{c.disabled}</Text></View> : null}

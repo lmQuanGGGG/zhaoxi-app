@@ -74,6 +74,8 @@ const weatherFairCopy={
   "ko-KR":"날씨 (Open-Meteo): 맑음 (할증 0đ)",
 } as const;
 
+const transferLabel: Record<string, string> = { "vi-VN": "Chuyển khoản (quét QR)", "en-US": "Bank transfer (QR)", "zh-CN": "银行转账（扫码）", "zh-TW": "銀行轉帳（掃碼）", "ko-KR": "계좌이체 (QR)" };
+
 export default function ServiceRequestForm({ serviceId }: { serviceId: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -347,7 +349,9 @@ function getDefaultSchedule() {
         },
       };
       const response = await fetch("/api/platform-requests", { method:"POST", headers:{ "content-type":"application/json" }, body:JSON.stringify(payload) });
-      const data = await response.json();
+      const data = await response.json().catch(() => null);
+      // No usable session (a guest session that expired): sign in, then come back to this order.
+      if (response.status === 401) { router.push(`/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`); return; }
       if (!response.ok || !data?.ok) throw new Error(data?.error?.message || "Unable to submit");
       const created = data.data;
       const existing = JSON.parse(localStorage.getItem("zhaoxi-request-codes") || "[]") as string[];
@@ -543,8 +547,9 @@ function getDefaultSchedule() {
         <section className={styles.paymentMethodSection}>
           <h3 className={styles.sectionHeading}>{t.paymentMethodTitle}</h3>
           <div style={{ display: "grid", gap: 8 }}>
-            {/* PayOS QR appears once the backend has PayOS keys; the QR itself is shown after the order is placed. */}
-            {(["cash_on_delivery", "payos_qr", "bank_transfer", "wechat_pay"] as PaymentMethod[]).filter((method) => method !== "payos_qr" || paymentCapabilities.payosQr === true).map((method) => {
+            {/* Two choices only: cash, or a bank transfer — the PayOS VietQR (shown right after the order is placed)
+                when the backend has PayOS, else the store's own QR. */}
+            {(["cash_on_delivery", paymentCapabilities.payosQr === true ? "payos_qr" : "bank_transfer"] as PaymentMethod[]).map((method) => {
               const enabled =
                 method === "cash_on_delivery" ||
                 (method === "payos_qr" ? paymentCapabilities.payosQr === true && currency === "VND" : method === "bank_transfer"
@@ -554,32 +559,32 @@ function getDefaultSchedule() {
 
               const methodDescriptions: Record<string, Record<PaymentMethod, string>> = {
                 "vi-VN": {
-                  cash_on_delivery: "Thanh toán bằng tiền mặt hoặc chuyển khoản khi nhận hàng",
-                  payos_qr: "Quét mã VietQR bằng app ngân hàng bất kỳ, xác nhận tự động",
+                  cash_on_delivery: "Trả tiền mặt khi nhận hàng",
+                  payos_qr: "Bấm Xác nhận đặt đơn để hiện mã VietQR, quét bằng app ngân hàng bất kỳ, xác nhận tự động",
                   bank_transfer: "Chuyển khoản trực tiếp qua ngân hàng",
                   wechat_pay: "Thanh toán trực tuyến bằng WeChat Pay",
                 },
                 "zh-CN": {
-                  cash_on_delivery: "送达时支付现金或转账",
-                  payos_qr: "用任意越南银行 App 扫 VietQR 付款，自动确认",
+                  cash_on_delivery: "送达时支付现金",
+                  payos_qr: "确认下单后显示 VietQR，用任意越南银行 App 扫码付款，自动确认",
                   bank_transfer: "银行转账付款",
                   wechat_pay: "微信跨境在线支付",
                 },
                 "zh-TW": {
-                  cash_on_delivery: "送達時支付現金或轉帳",
-                  payos_qr: "用任一越南銀行 App 掃 VietQR 付款，自動確認",
+                  cash_on_delivery: "送達時支付現金",
+                  payos_qr: "確認下單後顯示 VietQR，用任一越南銀行 App 掃碼付款，自動確認",
                   bank_transfer: "銀行轉帳付款",
                   wechat_pay: "微信跨境線上支付",
                 },
                 "en-US": {
-                  cash_on_delivery: "Pay with cash or transfer on delivery",
-                  payos_qr: "Scan a VietQR code with any Vietnamese banking app, confirmed automatically",
+                  cash_on_delivery: "Pay cash on delivery",
+                  payos_qr: "Confirm the order to get a VietQR code, scan it with any Vietnamese banking app, confirmed automatically",
                   bank_transfer: "Bank transfer payment",
                   wechat_pay: "Online payment via WeChat Pay",
                 },
                 "ko-KR": {
-                  cash_on_delivery: "받을 때 현금 또는 이체로 결제",
-                  payos_qr: "베트남 은행 앱으로 VietQR을 스캔하면 자동으로 확인돼요",
+                  cash_on_delivery: "받을 때 현금으로 결제",
+                  payos_qr: "주문을 확인하면 VietQR이 표시되고, 베트남 은행 앱으로 스캔하면 자동으로 확인돼요",
                   bank_transfer: "계좌이체 결제",
                   wechat_pay: "WeChat Pay 온라인 결제",
                 },
@@ -604,7 +609,7 @@ function getDefaultSchedule() {
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                      <span className={styles.paymentMethodName}>{paymentMethodLabel(method, locale)}</span>
+                      <span className={styles.paymentMethodName}>{method === "cash_on_delivery" ? paymentMethodLabel(method, locale) : transferLabel[locale] || transferLabel["vi-VN"]}</span>
                     </div>
                     <small className={styles.paymentMethodDesc}>
                       {methodDescriptions[locale]?.[method] || methodDescriptions["vi-VN"][method]}
