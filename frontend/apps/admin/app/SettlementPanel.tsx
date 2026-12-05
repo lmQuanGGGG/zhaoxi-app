@@ -1,9 +1,8 @@
 "use client";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useZhaoXiLocale, type ZhaoXiLocale } from "@zhaoxi/i18n";
 import { useClientSWR } from "./_lib/client-cache";
 import { formatMoney, formatNumber } from "./_lib/admin-copy";
-import CommissionPolicyPanel from "./CommissionPolicyPanel";
 import {
   Badge,
   Button,
@@ -155,7 +154,7 @@ async function send(url: string, method: string, body?: unknown) {
   return j?.data;
 }
 
-export default function SettlementPanel() {
+export default function SettlementPanel({ nav }: { nav?: ReactNode }) {
   const { locale } = useZhaoXiLocale();
   const t = C[locale] ?? vi;
   const list = useClientSWR<Row[]>("admin-settlements", loadRows, { ttlMs: 20000 });
@@ -163,7 +162,6 @@ export default function SettlementPanel() {
   const [query, setQuery] = useState("");
   const [stage, setStage] = useState<"all" | Stage | "working">("all");
   const [selected, setSelected] = useState<string | null>(null);
-  const [feesOpen, setFeesOpen] = useState(false);
   const [busy, setBusy] = useState("");
   const money = (v: number) => formatMoney(v || 0, locale);
   const dateFmt = new Intl.DateTimeFormat(locale, { day: "2-digit", month: "2-digit" });
@@ -225,8 +223,9 @@ export default function SettlementPanel() {
         icon="wallet"
         title={t.title}
         purpose={t.purpose}
-        aside={<><Button tone="secondary" onClick={() => setFeesOpen(true)}>{t.fees}</Button><RefreshButton onClick={() => void list.revalidate()} busy={list.loading} /></>}
+        aside={<RefreshButton onClick={() => void list.revalidate()} busy={list.loading} />}
       />
+      {nav}
       <KpiRow
         items={[
           { icon: "clipboard", label: t.open, value: stats.open, note: t.openNote, onClick: () => toggle("open"), active: stage === "open" },
@@ -274,7 +273,6 @@ export default function SettlementPanel() {
         filtered={Boolean(query) || stage !== "all"}
       />
       <SettlementDrawer row={selectedRow} t={t} locale={locale} onClose={() => setSelected(null)} onChanged={() => void list.revalidate()} periodText={periodText} />
-      <CommissionPolicyPanel open={feesOpen} onClose={() => setFeesOpen(false)} organizations={all.map((r) => r.organization)} />
     </Page>
   );
 }

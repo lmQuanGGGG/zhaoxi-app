@@ -19,8 +19,7 @@ const CustomerExperiencePanel = dynamic(() => import("./CustomerExperiencePanel"
 const CustomerSupportPanel = dynamic(() => import("./CustomerSupportPanel"), { loading: PanelLoading });
 const DeliveryPricingPanel = dynamic(() => import("./DeliveryPricingPanel"), { loading: PanelLoading });
 const RestaurantOversightPanel = dynamic(() => import("./RestaurantOversightPanel"), { loading: PanelLoading });
-const SettlementPanel = dynamic(() => import("./SettlementPanel"), { loading: PanelLoading });
-const PartnerRevenuePanel = dynamic(() => import("./PartnerRevenuePanel"), { loading: PanelLoading });
+const SettlementsScreen = dynamic(() => import("./SettlementsScreen"), { loading: PanelLoading });
 const HousingOversightPanel = dynamic(() => import("./HousingOversightPanel"), { loading: PanelLoading });
 const TravelOversightPanel = dynamic(() => import("./TravelOversightPanel"), { loading: PanelLoading });
 const CustomerRelationshipHub = dynamic(() => import("./CustomerRelationshipHub"), { loading: PanelLoading });
@@ -251,7 +250,7 @@ export default function AdminHome() {
         {pane("restaurants", <RestaurantOversightPanel />)}
         {pane("housing", <HousingOversightPanel />)}
         {pane("travel", <TravelOversightPanel />)}
-        {pane("settlements", <><PartnerRevenuePanel /><SettlementPanel /></>)}
+        {pane("settlements", <SettlementsScreen />)}
         {pane("customer", <CustomerExperiencePanel />)}
         {pane("customers", <CustomerRelationshipHub />)}
         {pane("support", <CustomerSupportPanel />)}

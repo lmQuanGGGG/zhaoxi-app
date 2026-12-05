@@ -1575,3 +1575,24 @@ button.zx-admin-card {
 .zx-support-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .zx-support-row { display: grid; grid-template-columns: 40px minmax(0, 1fr); }
 @media (max-width: 560px) { .zx-support-search { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---- small layout helpers used inside drawers and headers ---- */
+.zx-stack { display: grid; gap: 12px; min-width: 0; }
+.zx-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.zx-text-danger { color: var(--zx-danger); }
+.zx-admin-app .zx-month-field input {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--zx-surface);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+  font: inherit;
+  font-weight: 600;
+  color: var(--zx-ink);
+}
+.zx-details-more { margin-top: 10px; color: var(--zx-muted); font-size: 13px; }
+.zx-details-more summary { cursor: pointer; font-weight: 700; color: var(--zx-ink); }
+.zx-details-more ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+/* The row's name column never gets squeezed below a readable width by figure columns. */
+@media (min-width: 761px) { .zx-table td.is-primary { min-width: 170px; } }
