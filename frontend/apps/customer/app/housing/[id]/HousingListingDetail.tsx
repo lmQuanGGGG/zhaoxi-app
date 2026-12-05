@@ -9,6 +9,8 @@ import CrossModuleRecommendations from "../../_components/CrossModuleRecommendat
 import FavoriteServiceButton from "../../_components/FavoriteServiceButton";
 import { CustomerServiceIcon } from "../../_components/CustomerServiceIcon";
 import { getCached, setCached } from "../../_lib/client-cache";
+import { CustomerIcon } from "../../_components/CustomerIcon";
+import { Art3D } from "@zhaoxi/ui/art3d";
 
 type Listing={id:string;code:string;moduleCode:string;name?:string;summary?:string;description?:string;priceFrom?:string|null;currency?:string;metadata?:Record<string,unknown>;organization?:{id?:string;code?:string;name?:string;phone?:string;address?:string;metadata?:Record<string,unknown>}};
 const C={
@@ -59,7 +61,7 @@ export default function HousingListingDetail({id}:{id:string}){useEffect(()=>{if
            color: favorite ? "#e11d48" : "#475569",
          }}
        >
-         {favorite ? "♥" : "♡"} {favorite ? t.favorited : t.favorite}
+         <CustomerIcon name="heart" size={15} filled={favorite} style={{verticalAlign:"-2px"}}/> {favorite ? t.favorited : t.favorite}
        </button>
      </header>
      <section aria-label={t.gallery} style={galleryWrap}>
@@ -98,7 +100,7 @@ export default function HousingListingDetail({id}:{id:string}){useEffect(()=>{if
              }}
            >
              {m.adminVerified === true && (
-               <small style={verified}>✓ {t.verified}</small>
+               <small style={verified}><CustomerIcon name="check" size={11} style={{verticalAlign:"-2px"}}/> {t.verified}</small>
              )}
              <small
                style={{
@@ -143,21 +145,21 @@ export default function HousingListingDetail({id}:{id:string}){useEffect(()=>{if
        </strong>
        <section style={facts}>
          <Fact
-           icon="🛏"
+           icon={<Art3D kind="bed" size={26}/>}
            l={t.bed}
            v={Number(m.bedrooms || 0) > 0 ? String(m.bedrooms) : t.notSet}
          />
          <Fact
-           icon="🚿"
+           icon={<Art3D kind="bath" size={26}/>}
            l={t.bath}
            v={Number(m.bathrooms || 0) > 0 ? String(m.bathrooms) : t.notSet}
          />
          <Fact
-           icon="▱"
+           icon={<Art3D kind="area" size={26}/>}
            l={t.area}
            v={Number(m.areaSqm || 0) > 0 ? `${m.areaSqm} m²` : t.notSet}
          />
-         <Fact icon="🛋" l={t.furnished} v={furnishing} />
+         <Fact icon={<Art3D kind="check" size={26}/>} l={t.furnished} v={furnishing} />
        </section>
        <section style={card}>
          <h2 style={h2}>{t.property}</h2>
@@ -198,7 +200,7 @@ export default function HousingListingDetail({id}:{id:string}){useEffect(()=>{if
            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
              {amenities.map((a) => (
                <span key={a} style={amenity}>
-                 ✓ {a}
+                 <CustomerIcon name="check" size={12} style={{verticalAlign:"-2px"}}/> {a}
                </span>
              ))}
            </div>
@@ -207,7 +209,7 @@ export default function HousingListingDetail({id}:{id:string}){useEffect(()=>{if
        <section style={card}>
          <h2 style={h2}>{t.location}</h2>
          <p style={{ fontSize: 11, color: "#475569" }}>
-           ⌖ {propertyAddress || t.notSet}
+           <CustomerIcon name="location" size={13} style={{verticalAlign:"-2px"}}/> {propertyAddress || t.notSet}
          </p>
          {hasMap && (
            <iframe
@@ -225,7 +227,7 @@ export default function HousingListingDetail({id}:{id:string}){useEffect(()=>{if
              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${lat},${lng}`)}`}
              style={mapLink}
            >
-             {t.map} ↗
+             {t.map} <CustomerIcon name="chevron" size={12} style={{verticalAlign:"-2px"}}/>
            </a>
          )}
        </section>
@@ -237,7 +239,7 @@ export default function HousingListingDetail({id}:{id:string}){useEffect(()=>{if
          >
            {phone && (
              <a href={`tel:${phone}`} style={contactBtn}>
-               ☎ {t.phone}
+               <CustomerIcon name="phone" size={13} style={{verticalAlign:"-2px"}}/> {t.phone}
              </a>
            )}
            {wechat && (
@@ -245,7 +247,7 @@ export default function HousingListingDetail({id}:{id:string}){useEffect(()=>{if
                onClick={() => navigator.clipboard?.writeText(wechat)}
                style={contactBtn}
              >
-               💬 {t.wechat}: {wechat}
+               <CustomerIcon name="messages" size={13} style={{verticalAlign:"-2px"}}/> {t.wechat}: {wechat}
              </button>
            )}
          </div>
@@ -267,7 +269,7 @@ export default function HousingListingDetail({id}:{id:string}){useEffect(()=>{if
            </div>
          ) : sent ? (
            <div style={success}>
-             <b>✓ {t.sent}</b>
+             <b><CustomerIcon name="check" size={14} style={{verticalAlign:"-2px"}}/> {t.sent}</b>
              <p>{t.sentHint}</p>
              <small>
                {t.requestCode}: {sent.requestCode}
@@ -414,7 +416,7 @@ export default function HousingListingDetail({id}:{id:string}){useEffect(()=>{if
    </main>
  );
 }
-function Fact({icon,l,v}:{icon:string;l:string;v:string}){return <div style={{padding:10,borderRadius:13,background:"#f8faf9"}}><span>{icon}</span><small style={{display:"block",fontSize:7,color:"#64748b",marginTop:4}}>{l}</small><b style={{fontSize:9}}>{v}</b></div>}
+function Fact({icon,l,v}:{icon:ReactNode;l:string;v:string}){return <div style={{padding:10,borderRadius:13,background:"#f8faf9"}}><span>{icon}</span><small style={{display:"block",fontSize:7,color:"#64748b",marginTop:4}}>{l}</small><b style={{fontSize:9}}>{v}</b></div>}
 function Info({l,v}:{l:string;v:string}){return <div style={{display:"flex",justifyContent:"space-between",gap:10,padding:"7px 0",borderBottom:"1px solid #f0f3f1",fontSize:10}}><span style={{color:"#64748b"}}>{l}</span><b style={{textAlign:"right"}}>{v}</b></div>}
 function Field({l,children}:{l:string;children:ReactNode}){return <label style={fieldStyle}>{l}{children}</label>}
 const shell={minHeight:"100vh",background:"#f5f7f6",paddingBottom:78,fontFamily:"Inter,Arial,sans-serif",color:"#111827"} as const,top={position:"sticky",top:0,zIndex:20,display:"flex",justifyContent:"space-between",alignItems:"center",padding:"10px 14px",background:"rgba(255,255,255,.88)",backdropFilter:"blur(14px)",borderBottom:"1px solid rgba(226,232,240,.8)"} as const,back={display:"inline-flex",alignItems:"center",justifyContent:"center",width:36,height:36,borderRadius:12,background:"#fff",border:"1px solid #e2e8f0",textDecoration:"none",color:"#1e293b",fontSize:20,lineHeight:1,boxShadow:"none"} as const,favBase={border:"1px solid #e2e8f0",borderRadius:999,padding:"7px 13px",fontWeight:750,fontSize:11,cursor:"pointer",boxShadow:"none"} as const,galleryWrap={display:"flex",overflowX:"auto",scrollSnapType:"x mandatory",gap:7,padding:"8px 10px",scrollbarWidth:"none"} as const,galleryImage={flex:"0 0 88%",aspectRatio:"1.28",objectFit:"cover",borderRadius:18,scrollSnapAlign:"center",boxShadow:"0 8px 24px rgba(15,23,42,.08)"} as const,placeholder={height:240,width:"100%",display:"grid",placeItems:"center",background:"#e9f6ed",fontSize:54,borderRadius:18} as const,body={maxWidth:720,margin:"0 auto",padding:"4px 14px 22px"} as const,verified={color:"#078343",fontWeight:850,fontSize:8} as const,facts={display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:7,margin:"12px 0"} as const,card={background:"#fff",border:"1px solid #eef2f6",borderRadius:20,padding:16,marginTop:12,boxShadow:"0 6px 20px rgba(15,23,42,0.04)"} as const,h2={fontSize:13,margin:"0 0 8px"} as const,amenity={padding:"6px 8px",borderRadius:999,background:"#ecfdf5",color:"#067647",fontSize:8,fontWeight:800} as const,map={width:"100%",height:210,border:0,borderRadius:14,display:"block"} as const,mapLink={display:"inline-block",marginTop:8,textDecoration:"none",color:"#078343",fontSize:9,fontWeight:850} as const,contactBtn={border:"1px solid #dbe5df",borderRadius:10,padding:"8px 10px",background:"#fff",textDecoration:"none",color:"#111827",fontSize:9,fontWeight:800} as const,assist={display:"grid",gridTemplateColumns:"32px 1fr auto",gap:8,alignItems:"center",marginTop:10,padding:10,borderRadius:13,background:"#f0fdf4",textDecoration:"none",color:"#111827"} as const,formGrid={display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8} as const,fieldStyle={display:"grid",gap:4,fontSize:8,color:"#64748b"} as const,send={gridColumn:"1/-1",border:0,borderRadius:999,padding:"13px 18px",background:"#07c160",color:"#fff",fontWeight:800,fontSize:14,boxShadow:"none",cursor:"pointer"} as const,success={padding:12,borderRadius:13,background:"#ecfdf5",color:"#067647",fontSize:10} as const;

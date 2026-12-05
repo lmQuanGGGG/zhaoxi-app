@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "@zhaoxi/platform/role-sidebar.css";
 import "./partner-theme.css";
 import AppProviders from "./AppProviders";
 import { SHARED_SYNC_SCRIPT } from "@zhaoxi/platform/sync";

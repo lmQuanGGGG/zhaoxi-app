@@ -44,6 +44,18 @@ const PAYMENT_REPORTED: Record<PartnerPushLanguage, string> = {
   ko: "💳 고객이 계좌이체 완료를 알렸어요",
 };
 
+const PAID_ORDER: Record<PartnerPushLanguage, string> = {
+  vi: "💳 Đơn mới đã thanh toán QR",
+  en: "💳 New order, paid by QR",
+  zh: "💳 新订单（已扫码付款）",
+  ko: "💳 QR 결제가 완료된 새 주문",
+};
+
+/** Title of the "new order, already paid by PayOS QR" alert, before the store name is added. */
+export function paidOrderPushTitle(language: PartnerPushLanguage): string {
+  return PAID_ORDER[language];
+}
+
 /** Title of the "new order" alert, before the store name is added (`storeAlertTitle`). */
 export function newOrderPushTitle(kind: PartnerOrderKind, language: PartnerPushLanguage): string {
   return NEW_ORDER[language][kind];

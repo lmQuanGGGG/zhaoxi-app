@@ -2,6 +2,9 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { useZhaoXiLocale } from "@zhaoxi/i18n";
 import { getCached, setCached } from "./_lib/client-cache";
+import { adminCopy } from "./_lib/admin-copy";
+import { ErrorState, SkeletonRows } from "./_components/ui";
+import { IconArt, Mark, PanelHead, SectionTitle, Stat, StatGrid } from "./_components/panel-kit";
 
 type Window = { start: string; end: string };
 type LiveWeather = {
@@ -80,8 +83,8 @@ const copy = {
     timezone: "时区",
     courierNoticeTitle: "第三方即时配送模式（Xanh SM / Grab）已启用",
     courierNoticeDesc: "当前餐饮订单已切换为第三方即时配送。顾客下单时选择 Xanh SM 或 Grab，配送费由顾客在收货时直接线下支付给骑手。平台原有的自动计价配置已暂时隐藏。",
-    showLegacyConfig: "⚙️ 展开旧版计价配置（暂隐）⌄",
-    hideLegacyConfig: "✕ 收起计价配置 ⌃",
+    showLegacyConfig: "展开旧版计价配置（暂隐）",
+    hideLegacyConfig: "收起计价配置",
   },
   "zh-TW": {
     title: "配送計價與天氣附加費",
@@ -112,8 +115,8 @@ const copy = {
     timezone: "時區",
     courierNoticeTitle: "第三方即時配送模式（Xanh SM / Grab）已啟用",
     courierNoticeDesc: "目前餐飲訂單已切換為第三方即時配送。顧客下單時選擇 Xanh SM 或 Grab，配送費由顧客在收貨時直接線下支付給外送員。平台原有的自動計價設定已暫時隱藏。",
-    showLegacyConfig: "⚙️ 展開舊版計價設定（暫隱）⌄",
-    hideLegacyConfig: "✕ 收起計價設定 ⌃",
+    showLegacyConfig: "展開舊版計價設定（暫隱）",
+    hideLegacyConfig: "收起計價設定",
   },
   "vi-VN": {
     title: "Chính sách phí giao hàng & Phụ phí thời tiết",
@@ -144,8 +147,8 @@ const copy = {
     timezone: "Múi giờ",
     courierNoticeTitle: "Chế độ giao hàng bên thứ 3 (Xanh SM / Grab) đang kích hoạt",
     courierNoticeDesc: "Hiện tại các đơn món ăn đã chuyển sang hình thức gọi xe bên thứ 3 (Xanh SM / Grab). Tiền giao hàng do khách tự thanh toán trực tiếp cho tài xế khi nhận hàng. Cấu hình tính phí giao hàng tự động của nền tảng tạm thời được ẩn.",
-    showLegacyConfig: "⚙️ Xem cấu hình tính phí cũ (Đang tạm ẩn) ⌄",
-    hideLegacyConfig: "✕ Thu gọn cấu hình tính phí ⌃",
+    showLegacyConfig: "Xem cấu hình tính phí cũ (Đang tạm ẩn)",
+    hideLegacyConfig: "Thu gọn cấu hình tính phí",
   },
   "en-US": {
     title: "Delivery pricing & Weather surcharge",
@@ -176,8 +179,8 @@ const copy = {
     timezone: "Timezone",
     courierNoticeTitle: "3rd-Party Delivery Mode (Xanh SM / Grab) Active",
     courierNoticeDesc: "Food orders currently use 3rd-party on-demand delivery (Xanh SM / Grab). Delivery fee is paid directly by the customer to the driver upon delivery. Automated platform pricing configuration is temporarily hidden.",
-    showLegacyConfig: "⚙️ View legacy delivery pricing settings (Paused) ⌄",
-    hideLegacyConfig: "✕ Collapse delivery pricing settings ⌃",
+    showLegacyConfig: "View legacy delivery pricing settings (Paused)",
+    hideLegacyConfig: "Collapse delivery pricing settings",
   },
 } as const;
 
@@ -190,6 +193,11 @@ export default function DeliveryPricingPanel() {
   const [policy, setPolicy] = useState<Policy>(() => getCached<Policy>(cacheKey) || fallback);
   const [showConfig, setShowConfig] = useState(false);
   const [msg, setMsg] = useState("");
+  // The form edits the stored policy only: the built-in defaults are never shown as if they were it.
+  const [ready, setReady] = useState(() => getCached<Policy>(cacheKey) !== null);
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const ui = adminCopy(locale);
 
   useEffect(() => {
     fetch("/api/delivery-pricing-policy", { cache: "no-store" })
@@ -199,10 +207,12 @@ export default function DeliveryPricingPanel() {
           const loaded = { ...fallback, ...j.data };
           setPolicy(loaded);
           setCached(cacheKey, loaded);
-        }
+          setReady(true);
+          setLoadError(false);
+        } else setLoadError(true);
       })
-      .catch(() => {});
-  }, [cacheKey]);
+      .catch(() => setLoadError(true));
+  }, [cacheKey, attempt]);
 
   const example = useMemo(() => {
     const d = 5;
@@ -251,10 +261,7 @@ export default function DeliveryPricingPanel() {
 
   return (
     <section style={{ display: "grid", gap: 16, maxWidth: 980, margin: "0 auto" }}>
-      <header>
-        <h1 style={{ margin: "0 0 6px", fontSize: 22, fontWeight: 800, color: "#1E293B" }}>{t.title}</h1>
-        <p style={{ margin: 0, color: "#64748B", fontSize: 13 }}>{t.hint}</p>
-      </header>
+      <PanelHead icon="delivery" title={t.title} sub={t.hint} />
 
       {/* 3rd-Party Courier Mode Active Banner */}
       <section
@@ -269,45 +276,43 @@ export default function DeliveryPricingPanel() {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 14 }}>
           <div style={{ display: "grid", gap: 6, flex: 1, minWidth: 260 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span style={{ fontSize: 24 }}>🛵</span>
+              <IconArt icon="scooter" size={30} />
               <b style={{ fontSize: 16, color: "#065F46" }}>{t.courierNoticeTitle}</b>
             </div>
             <p style={{ margin: 0, fontSize: 13, color: "#047857", lineHeight: 1.5 }}>
               {t.courierNoticeDesc}
             </p>
             <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 4 }}>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 10px", borderRadius: 999, background: "#fff", border: "1px solid #00B092", boxShadow: "0 1px 2px rgba(0,0,0,0.04)" }}>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 10px", borderRadius: 9, background: "#fff", border: "1px solid #00B092", boxShadow: "0 1px 2px rgba(0,0,0,0.04)" }}>
                 <img src="/couriers/green-sm.png" alt="Xanh SM" style={{ height: 16, width: "auto", objectFit: "contain" }} />
                 <strong style={{ color: "#065F46", fontSize: 12 }}>Xanh SM</strong>
               </span>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 10px", borderRadius: 999, background: "#fff", border: "1px solid #00B14F", boxShadow: "0 1px 2px rgba(0,0,0,0.04)" }}>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 10px", borderRadius: 9, background: "#fff", border: "1px solid #00B14F", boxShadow: "0 1px 2px rgba(0,0,0,0.04)" }}>
                 <img src="/couriers/grab.png" alt="Grab" style={{ height: 16, width: "auto", objectFit: "contain" }} />
                 <strong style={{ color: "#00B14F", fontSize: 12 }}>Grab</strong>
               </span>
-              <span style={{ fontSize: 12, color: "#065F46", fontWeight: 700 }}>• Direct Pay (Khách trả trực tiếp tài xế)</span>
+              <span style={{ display: "inline-flex", alignItems: "center", fontSize: 12, color: "#065F46", fontWeight: 700 }}><Mark kind="wallet" />Direct Pay (Khách trả trực tiếp tài xế)</span>
             </div>
           </div>
           <button
             type="button"
             onClick={() => setShowConfig((v) => !v)}
-            style={{
-              padding: "9px 16px",
-              borderRadius: 12,
-              border: "1px solid #00B092",
-              background: showConfig ? "#fff" : "#00B092",
-              color: showConfig ? "#065F46" : "#fff",
-              fontSize: 13,
-              fontWeight: 700,
-              cursor: "pointer",
-              boxShadow: "0 2px 4px rgba(0,0,0,0.05)",
-            }}
+            className={showConfig ? "zx-admin-action zx-admin-action--quiet" : "zx-admin-action"}
+            aria-expanded={showConfig}
           >
+            <IconArt icon="gear" size={18} />
             {showConfig ? t.hideLegacyConfig : t.showLegacyConfig}
+            <span aria-hidden="true" style={{ display: "inline-block", transform: `rotate(${showConfig ? -90 : 90}deg)`, fontSize: 16, lineHeight: 1 }}>›</span>
           </button>
         </div>
       </section>
 
-      {showConfig && (
+      {showConfig && !ready && (
+        <section style={card}>
+          {loadError ? <ErrorState message={ui.loadError} retryLabel={ui.retry} onRetry={() => { setLoadError(false); setAttempt((n) => n + 1); }} /> : <SkeletonRows rows={4} />}
+        </section>
+      )}
+      {showConfig && ready && (
         <>
       {/* Live Weather Indicator Card */}
       <section
@@ -319,7 +324,7 @@ export default function DeliveryPricingPanel() {
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <span style={{ fontSize: 26 }}>{isRain ? "🌧️" : "🌤️"}</span>
+            <IconArt icon={isRain ? "rain" : "sun"} size={34} />
             <div>
               <b style={{ fontSize: 14, color: isRain ? "#B45309" : "#0369A1" }}>{t.liveWeather}</b>
               <p style={{ margin: "2px 0 0", fontSize: 12, color: "#475569" }}>
@@ -347,7 +352,7 @@ export default function DeliveryPricingPanel() {
       {/* Main Distance Pricing */}
       <section style={card}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid #E2E8F0", paddingBottom: 10 }}>
-          <b style={{ fontSize: 15, color: "#0F172A" }}>Cấu hình cước theo khoảng cách</b>
+          <SectionTitle icon="pin">Cấu hình cước theo khoảng cách</SectionTitle>
           <label style={check}>
             <input
               type="checkbox"
@@ -468,7 +473,7 @@ export default function DeliveryPricingPanel() {
       <section style={card}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid #E2E8F0", paddingBottom: 10 }}>
           <div>
-            <b style={{ fontSize: 15, color: "#0F172A" }}>{t.weatherTitle}</b>
+            <SectionTitle icon="rain">{t.weatherTitle}</SectionTitle>
             <p style={{ margin: "3px 0 0", fontSize: 12, color: "#64748B" }}>{t.weatherHint}</p>
           </div>
           <label style={check}>
@@ -482,7 +487,7 @@ export default function DeliveryPricingPanel() {
         </div>
 
         <div style={grid3}>
-          <Field label={`🌦️ ${t.lightRain}`}>
+          <Field label={<><IconArt icon="drizzle" size={18} />{t.lightRain}</>}>
             <input
               style={inputStyle}
               type="number"
@@ -492,7 +497,7 @@ export default function DeliveryPricingPanel() {
               onChange={(e) => setPolicy((v) => ({ ...v, weatherLightRainFee: Number(e.target.value) }))}
             />
           </Field>
-          <Field label={`🌧️ ${t.moderateRain}`}>
+          <Field label={<><IconArt icon="rain" size={18} />{t.moderateRain}</>}>
             <input
               style={inputStyle}
               type="number"
@@ -502,7 +507,7 @@ export default function DeliveryPricingPanel() {
               onChange={(e) => setPolicy((v) => ({ ...v, weatherModerateRainFee: Number(e.target.value) }))}
             />
           </Field>
-          <Field label={`⛈️ ${t.heavyRain}`}>
+          <Field label={<><IconArt icon="storm" size={18} />{t.heavyRain}</>}>
             <input
               style={inputStyle}
               type="number"
@@ -517,15 +522,15 @@ export default function DeliveryPricingPanel() {
 
       {/* Formula & Live Calculation Preview */}
       <section style={{ ...card, background: "#F0FDF4", border: "1px solid #BBF7D0" }}>
-        <b style={{ fontSize: 13, color: "#166534" }}>{t.formula}</b>
+        <SectionTitle icon="receipt">{t.formula}</SectionTitle>
         <p style={{ fontSize: 12, lineHeight: 1.6, margin: "8px 0 0", color: "#1E293B" }}>
-          • Đoạn đầu: <b>0–{policy.baseDistanceKm} km</b> = <b>{money(policy.baseFee)}</b>
+          <Mark kind="pin" />Đoạn đầu: <b>0–{policy.baseDistanceKm} km</b> = <b>{money(policy.baseFee)}</b>
           <br />
-          • Vượt mức: <b>&gt; {policy.baseDistanceKm} km</b> = <b>{money(policy.baseFee)}</b> + <b>{money(policy.perKmFee)}/km</b>
+          <Mark kind="truck" />Vượt mức: <b>&gt; {policy.baseDistanceKm} km</b> = <b>{money(policy.baseFee)}</b> + <b>{money(policy.perKmFee)}/km</b>
           <br />
-          • Khung giờ trợ giá nhà hàng: <b>{policy.subsidyWindows.map((w) => `${w.start}–${w.end}`).join(" · ")}</b> (Trợ giá tối đa <b>{money(policy.partnerSubsidyAmount)}</b>)
+          <Mark kind="calendar" />Khung giờ trợ giá nhà hàng: <b>{policy.subsidyWindows.map((w) => `${w.start}–${w.end}`).join(" · ")}</b> (Trợ giá tối đa <b>{money(policy.partnerSubsidyAmount)}</b>)
           <br />
-          • Phụ phí thời tiết tự động:{" "}
+          <Mark kind="rain" />Phụ phí thời tiết tự động:{" "}
           {policy.weatherSurchargeEnabled ? (
             <span>
               Mưa nhỏ <b>+{money(policy.weatherLightRainFee)}</b> · Mưa vừa <b>+{money(policy.weatherModerateRainFee)}</b> · Mưa to/Dông <b>+{money(policy.weatherHeavyRainFee)}</b>
@@ -535,26 +540,19 @@ export default function DeliveryPricingPanel() {
           )}
         </p>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8, marginTop: 12 }}>
-          <Metric label="Khoảng cách 5 km" value={money(example.distanceGross)} />
-          <Metric label="Mô phỏng mưa vừa" value={`+${money(example.weatherSurcharge)}`} color="#D97706" />
-          <Metric label={t.subsidy} value={`−${money(example.subsidy)}`} color="#059669" />
-          <Metric label={t.customer} value={money(example.customer)} color="#0F172A" highlight />
-        </div>
+        <StatGrid min={150}>
+          <Stat icon="truck" label="Khoảng cách 5 km" value={money(example.distanceGross)} />
+          <Stat icon="rain" label="Mô phỏng mưa vừa" value={`+${money(example.weatherSurcharge)}`} />
+          <Stat icon="store" label={t.subsidy} value={`−${money(example.subsidy)}`} />
+          <Stat icon="wallet" label={t.customer} value={money(example.customer)} />
+        </StatGrid>
       </section>
 
       <button
+        type="button"
         onClick={() => void save()}
-        style={{
-          border: 0,
-          borderRadius: 14,
-          padding: "14px 20px",
-          background: "#059669",
-          color: "#fff",
-          fontSize: 14,
-          fontWeight: 800,
-          cursor: "pointer",
-        }}
+        className="zx-admin-action"
+        style={{ justifyContent: "center", minHeight: 46, fontSize: 14 }}
       >
         {t.save}
       </button>
@@ -570,28 +568,12 @@ export default function DeliveryPricingPanel() {
   );
 }
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
+function Field({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
     <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 600, color: "#475569" }}>
-      <span>{label}</span>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>{label}</span>
       <div>{children}</div>
     </label>
-  );
-}
-
-function Metric({ label, value, color, highlight }: { label: string; value: string; color?: string; highlight?: boolean }) {
-  return (
-    <div
-      style={{
-        padding: "10px 12px",
-        borderRadius: 12,
-        background: highlight ? "#DCFCE7" : "#FFFFFF",
-        border: highlight ? "1px solid #86EFAC" : "1px solid #E2E8F0",
-      }}
-    >
-      <small style={{ display: "block", color: "#64748B", fontSize: 11 }}>{label}</small>
-      <b style={{ display: "block", marginTop: 4, fontSize: 13, color: color || "#1E293B" }}>{value}</b>
-    </div>
   );
 }
 

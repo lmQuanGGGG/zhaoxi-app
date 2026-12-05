@@ -342,8 +342,8 @@ html[data-theme="dark"] .locationBarBanner .locationPin{background:rgba(255,255,
 }
 .locationPin svg{fill:none!important;stroke:currentColor!important;stroke-width:1.85!important;stroke-linecap:round!important;stroke-linejoin:round!important}
 .locationModalBackdrop{position:fixed;z-index:1000;inset:0;display:grid;place-items:center;padding:18px;background:rgba(15,23,42,.56);backdrop-filter:blur(5px)}
-.locationModal{width:min(640px,100%);max-height:min(760px,calc(100dvh - 36px));overflow:auto;padding:18px;border-radius:24px;background:#fff;box-shadow:0 28px 70px rgba(15,23,42,.3)}
-.locationModalActions{display:grid;grid-template-columns:1fr 1.3fr;gap:10px;margin-top:14px}.locationModalActions button{min-height:46px;border:0;border-radius:13px;background:#eef2f7;color:#334155;font-weight:800}.locationModalActions button:last-child{background:#079b68;color:#fff}.locationModalActions button:disabled{opacity:.45}
+.locationModal{width:min(640px,100%);max-height:min(760px,calc(100dvh - 36px));overflow:auto;padding:20px;border-radius:28px;background:#fff;box-shadow:0 28px 70px rgba(15,23,42,.3)}
+.locationModalActions{display:grid;grid-template-columns:1fr 1.3fr;gap:10px;margin-top:14px}.locationModalActions button{min-height:48px;border:0;border-radius:24px;background:#f1f4f3;color:#18211E;font-weight:800;box-shadow:none}.locationModalActions button:last-child{background:#0FAF7A;color:#fff;box-shadow:0 10px 24px rgba(15,175,122,.22)}.locationModalActions button:disabled{opacity:.45}
 @media(max-width:560px){.locationModalBackdrop{padding:12px}.locationModal{max-height:calc(100dvh - 24px);padding:14px;border-radius:20px}.locationModal :global([style*="height: 320px"]){height:240px!important}}
 
 /* ── App parity: the customer-mobile Home (src/components/home-hero.tsx, app/(tabs)/index.tsx) ──
@@ -426,3 +426,5 @@ html[data-theme="dark"] .locationBarBanner .locationPin{background:rgba(255,255,
 html[data-theme="dark"] .appHome{background:var(--zx-bg)}
 html[data-theme="dark"] .appQuickActions,html[data-theme="dark"] .appExplore,html[data-theme="dark"] .appExplore .recommendCarousel .recommendCard{background:var(--zx-surface)}
 html[data-theme="dark"] .appServiceItem,html[data-theme="dark"] .appQuickItem,html[data-theme="dark"] .appExploreHead h2,html[data-theme="dark"] .appExplore .recommendCard b{color:var(--zx-text)}
+/* ≥1024px the avatar + search live in the shared top bar (app-parity.css); do not show them twice. */
+@media(min-width:1024px){.appHomeHeader{display:none}}

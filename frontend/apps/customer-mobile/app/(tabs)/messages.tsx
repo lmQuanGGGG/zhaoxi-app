@@ -11,6 +11,7 @@ import { TAB_BAR_SPACE } from "../../src/constants";
 import { relativeTime } from "../../src/format";
 import { usePullRefresh, useSession } from "../../src/hooks";
 import { useI18n } from "../../src/i18n";
+import { useSupportMiniApp } from "../../src/miniapps/support";
 import { keys } from "../../src/query";
 import { colors, shadow } from "../../src/theme";
 import { Art3D, Badge, Header, PressableScale, Screen, ServiceIcon, SkeletonList } from "../../src/ui";
@@ -33,6 +34,10 @@ export default function MessagesScreen() {
   const [query, setQuery] = useState("");
   const threads = useQuery({ queryKey: keys.threads(locale, userId), queryFn: () => getThreads(locale), enabled: Boolean(userId), refetchInterval: 20_000 });
   const pull = usePullRefresh(threads.refetch);
+  // Support chats open in the "Hỗ trợ ZhaoXi" mini app once it is published; the native chat until then.
+  const support = useSupportMiniApp();
+  const open = (item: { id: string; kind: ThreadKind }) =>
+    router.push(item.kind === "support" && support.available ? support.href({ thread: item.id.replace(/^support:/, "") }) as never : `/chat/${encodeURIComponent(item.id)}`);
   const label = (kind: "all" | ThreadKind) => (kind === "all" ? t.notifications.all : kind === "payment" ? c.payment : kind === "support" ? c.support : kind === "order" ? t.messages.order : t.messages[kind]);
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -67,7 +72,7 @@ export default function MessagesScreen() {
         ListEmptyComponent={<View style={{ paddingHorizontal: 14 }}>{threads.isPending ? <SkeletonList count={4} image={false} /> : <CenterEmpty title={c.empty} />}</View>}
         renderItem={({ item, index }) => (
           <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * 20).duration(200)} style={{ paddingHorizontal: 14, paddingBottom: 7 }}>
-            <PressableScale scaleTo={0.985} onPress={() => router.push(`/chat/${encodeURIComponent(item.id)}`)} style={[styles.thread, shadow("card")]}>
+            <PressableScale scaleTo={0.985} onPress={() => open(item)} style={[styles.thread, shadow("card")]}>
               {item.kind === "support" ? <View style={styles.supportAvatar}><Text style={styles.supportGlyph}>喜</Text></View> : <ServiceIcon code={item.kind === "order" ? item.moduleCode : item.kind} size={40} />}
               <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                 <Text style={styles.meta}>{label(item.kind)}{item.subtitle ? ` · ${item.subtitle}` : ""} · {item.lastMessageAt ? relativeTime(item.lastMessageAt, locale) : ""}</Text>

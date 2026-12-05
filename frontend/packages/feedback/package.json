@@ -6,6 +6,9 @@
   "exports": {
     ".": "./index.tsx"
   },
+  "dependencies": {
+    "@zhaoxi/ui": "1.0.0"
+  },
   "peerDependencies": {
     "react": "^19.0.0"
   }

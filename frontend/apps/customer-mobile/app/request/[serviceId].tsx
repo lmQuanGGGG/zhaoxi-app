@@ -153,7 +153,7 @@ export default function CheckoutScreen() {
       if (point) setManualLocation(point, form.address.trim());
       void client.invalidateQueries({ queryKey: ["orders"] });
       const partner = localizeOrganizationName(locale, created.routing?.organizationCode || data?.organization?.code, created.routing?.organizationName || data?.organization?.name);
-      router.replace({ pathname: "/request-success", params: { id: created.id, code: created.requestCode, partner, payment, reported: payment === "bank_transfer" && bankConfirmed ? "1" : "0" } });
+      router.replace({ pathname: "/request-success", params: { id: created.id, code: created.requestCode, partner, payment, reported: payment === "bank_transfer" && bankConfirmed ? "1" : "0", paymentId: created.payment?.id || "" } });
     },
     onError: (e) => { haptic.warn(); setError(e instanceof Error ? e.message : t.common.error); },
   });

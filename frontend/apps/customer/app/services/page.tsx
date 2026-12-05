@@ -168,6 +168,7 @@ export default function ServicesHub() {
         <label className={styles.searchField}>
           <CustomerIcon name="search" />
           <input
+            className="zx-bare-input"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={`${t.title}…`}

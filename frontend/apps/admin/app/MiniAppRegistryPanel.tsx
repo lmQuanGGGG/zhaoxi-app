@@ -2,6 +2,7 @@
 import {useEffect,useMemo,useRef,useState} from "react";
 import {useZhaoXiLocale} from "@zhaoxi/i18n";
 import {getCached,setCached} from "./_lib/client-cache";
+import {IconArt,Mark,PanelHead,Segmented,SectionTitle} from "./_components/panel-kit";
 
 type Locale="vi-VN"|"en-US"|"zh-CN"|"zh-TW";
 type Platform="ios"|"android";
@@ -56,10 +57,10 @@ export default function MiniAppRegistryPanel(){
  useEffect(()=>{let live=true;api<MiniApp[]>("/api/admin-miniapps").then(d=>{if(live)apply(d)},e=>{if(live)fail(e)});return()=>{live=false}},[]);
  const app=apps?.find(x=>x.id===selected)||null;
  return <section style={{display:"grid",gap:14}}>
-  <header style={{display:"flex",justifyContent:"space-between",gap:10,alignItems:"flex-start"}}><div><h1 style={{margin:"0 0 5px"}}>{t.title}</h1><p style={{margin:0,color:"#64748b",fontSize:12}}>{t.subtitle}</p></div><button onClick={()=>void load()} style={pill(false)}>↻ {t.refresh}</button></header>
+  <PanelHead icon="gift" title={t.title} sub={t.subtitle} actions={<button type="button" onClick={()=>void load()} className="zx-admin-action zx-admin-action--quiet">↻ {t.refresh}</button>}/>
   <UploadCard t={t} onUploaded={async(result)=>{await load();if(result.createdApp)setSelected(result.miniappId)}}/>
   <section style={card}>
-   <b style={{fontSize:11}}>{t.apps}</b>
+   <SectionTitle icon="push">{t.apps}</SectionTitle>
    {error&&<p style={{color:"#b42318",fontSize:10}}>{error}</p>}
    <div style={{display:"grid",gap:8,marginTop:10}}>{apps&&!apps.length?<small style={{color:"#64748b"}}>{t.empty}</small>:(apps||[]).map(x=><article key={x.id} style={row}>
     <i style={{...appIcon,background:x.tint}}>{nameOf(x,loc).slice(0,1)}</i>
@@ -103,11 +104,11 @@ function UploadCard({t,onUploaded}:{t:Copy;onUploaded:(r:UploadResult)=>Promise<
  }
  const ready=(zip||files.length)&&!busy;
  return <section style={card}>
-  <b style={{fontSize:11}}>{t.upload}</b>
+  <SectionTitle icon="orders">{t.upload}</SectionTitle>
   <p style={{margin:"5px 0 10px",color:"#64748b",fontSize:9}}>{t.uploadHint}</p>
   <div style={{display:"flex",gap:7,flexWrap:"wrap"}}>
-   <button onClick={()=>folderRef.current?.click()} style={pill(files.length>0)}>📁 {t.pickFolder}</button>
-   <button onClick={()=>zipRef.current?.click()} style={pill(Boolean(zip))}>🗜 {t.pickZip}</button>
+   <button type="button" onClick={()=>folderRef.current?.click()} className={`zx-admin-tag${files.length>0?" is-on":""}`}><IconArt icon="clipboard" size={18}/>{t.pickFolder}</button>
+   <button type="button" onClick={()=>zipRef.current?.click()} className={`zx-admin-tag${zip?" is-on":""}`}><IconArt icon="orders" size={18}/>{t.pickZip}</button>
    <input ref={folderRef} type="file" multiple hidden onChange={e=>pickFolder(e.target.files)}/>
    <input ref={zipRef} type="file" accept=".zip,application/zip" hidden onChange={e=>{setZip(e.target.files?.[0]||null);setFiles([]);setMessage(null)}}/>
   </div>
@@ -141,7 +142,7 @@ function AppModal({app,t,loc,onClose,reload}:{app:MiniApp;t:Copy;loc:Locale;onCl
   {error&&<p style={{margin:0,color:"#b42318",fontSize:10,wordBreak:"break-word"}}>{error}</p>}
 
   <section style={card}>
-   <b style={{fontSize:11}}>{t.info}</b>
+   <SectionTitle icon="pencil">{t.info}</SectionTitle>
    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(200px,1fr))",gap:8,marginTop:9}}>
     {LOCALES.map(l=><label key={l} style={label}>{t.name} · {l}<input value={draft.title[l]} maxLength={120} onChange={e=>setDraft({...draft,title:{...draft.title,[l]:e.target.value}})} style={input}/></label>)}
     {LOCALES.map(l=><label key={`s-${l}`} style={label}>{t.desc} · {l}<input value={draft.subtitle[l]} maxLength={240} onChange={e=>setDraft({...draft,subtitle:{...draft.subtitle,[l]:e.target.value}})} style={input}/></label>)}
@@ -154,14 +155,14 @@ function AppModal({app,t,loc,onClose,reload}:{app:MiniApp;t:Copy;loc:Locale;onCl
    <div style={{display:"flex",gap:7,marginTop:10,flexWrap:"wrap",alignItems:"center"}}>
     <button disabled={!!busy} onClick={()=>void save()} style={good}>{t.save}</button>
     <button disabled={!!busy} onClick={()=>void toggle()} style={app.enabled?danger:good}>{app.enabled?t.kill:t.revive}</button>
-    {saved&&<small style={{color:"#067647",fontSize:9}}>✓ {t.saved}</small>}
+    {saved&&<small style={{color:"#067647",fontSize:9,display:"inline-flex",alignItems:"center"}}><Mark kind="check"/>{t.saved}</small>}
    </div>
   </section>
 
   <section style={card}>
    <div style={{display:"flex",justifyContent:"space-between",gap:8,alignItems:"center",flexWrap:"wrap"}}>
-    <b style={{fontSize:11}}>{t.releases}</b>
-    <div style={{display:"flex",gap:6}}>{PLATFORMS.map(p=><button key={p} onClick={()=>setPlatform(p)} style={pill(platform===p)}>{p==="ios"?"iOS":"Android"} · {app.releases.filter(r=>r.platform===p).length}</button>)}</div>
+    <SectionTitle icon="play">{t.releases}</SectionTitle>
+    <Segmented label={t.releases} value={platform} onChange={setPlatform} options={PLATFORMS.map(p=>({value:p,label:`${p==="ios"?"iOS":"Android"} · ${app.releases.filter(r=>r.platform===p).length}`}))}/>
    </div>
    <small style={{display:"block",marginTop:7,fontSize:9,color:"#334155"}}>{t.live}: {live.stable?`${t.stable} ${live.stable}`:t.none}{live.rollout?` · ${t.rollout} ${live.rollout.version} → ${live.rollout.percent}%`:""}</small>
    <div style={{display:"grid",gap:8,marginTop:10}}>{!releases.length?<small style={{color:"#64748b"}}>{t.noReleases}</small>:releases.map(r=><ReleaseRow key={r.id} r={r} t={t} busy={busy} run={run} act={releaseAction}/>)}</div>
@@ -193,7 +194,6 @@ function ReleaseRow({r,t,busy,run,act}:{r:Release;t:Copy;busy:string;run:(key:st
 }
 
 function Badge({text,tone}:{text:string;tone:"good"|"bad"|"info"}){const c=tone==="good"?["#ecfdf5","#067647"]:tone==="bad"?["#fff1f2","#b42318"]:["#eff6ff","#1d4ed8"];return <span style={{padding:"3px 6px",borderRadius:999,background:c[0],color:c[1],fontSize:7,fontWeight:900}}>{text}</span>}
-const pill=(active:boolean)=>({border:"1px solid #dbe4df",borderRadius:999,padding:"7px 10px",background:active?"#07c160":"#fff",color:active?"#fff":"#111827",fontSize:8,fontWeight:850,cursor:"pointer"});
 const card={padding:12,borderRadius:16,background:"#fff",boxShadow:"0 12px 34px rgba(15,23,42,.07)"} as const;
 const row={padding:11,borderRadius:14,background:"#fff",boxShadow:"0 8px 24px rgba(15,23,42,.06)",display:"grid",gridTemplateColumns:"38px 1fr auto",gap:10,alignItems:"center"} as const;
 const appIcon={width:38,height:38,borderRadius:12,display:"grid",placeItems:"center",color:"#fff",fontStyle:"normal",fontWeight:900,fontSize:15,flex:"0 0 auto"} as const;
