@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useZhaoXiLocale, type ZhaoXiLocale } from "@zhaoxi/i18n";
-import { Art3D, ServiceArt3D } from "@zhaoxi/ui";
+import { useZhaoXiSession } from "@zhaoxi/auth";
+import { ZhaoXiSidebar, type ZhaoXiSidebarItem } from "@zhaoxi/platform";
+import { Art3D, ServiceArt3D, ZxIcon, type ZxIconName } from "@zhaoxi/ui";
 import PartnerStoreSwitcher from "./PartnerStoreSwitcher";
 import { useOrderChatUnread } from "./OrderChat";
 import { STORE_FEATURES } from "./_lib/store-modules";
@@ -13,11 +15,11 @@ import { useStoreModule } from "./_lib/use-store-module";
 type Key = "orders" | "store" | "messages" | "analytics" | "settlements" | "onboarding" | "housing" | "travel" | "tools" | "support" | "account";
 type IconName = Key;
 
-const copy: Record<ZhaoXiLocale, Record<Key, string> & { nav: string; more: string; close: string; moreTitle: string }> = {
-  "zh-CN": { orders: "订单", store: "店铺管理", messages: "消息", analytics: "经营分析", settlements: "财务对账", onboarding: "资料与审核", housing: "房源库存", travel: "旅游产品", tools: "工具", support: "客服支持", account: "账号", nav: "合作伙伴工作台", more: "更多", close: "关闭", moreTitle: "更多功能" },
-  "zh-TW": { orders: "訂單", store: "店鋪管理", messages: "訊息", analytics: "營運分析", settlements: "財務對帳", onboarding: "資料與審核", housing: "房源庫存", travel: "旅遊產品", tools: "工具", support: "客服支援", account: "帳號", nav: "合作夥伴工作台", more: "更多", close: "關閉", moreTitle: "更多功能" },
-  "vi-VN": { orders: "Đơn hàng", store: "Gian hàng", messages: "Tin nhắn", analytics: "Phân tích", settlements: "Đối soát", onboarding: "Hồ sơ đối tác", housing: "Kho nhà/phòng", travel: "Kho tour", tools: "Công cụ", support: "Hỗ trợ", account: "Tài khoản", nav: "Khu làm việc đối tác", more: "Thêm", close: "Đóng", moreTitle: "Chức năng khác" },
-  "en-US": { orders: "Orders", store: "Store", messages: "Messages", analytics: "Analytics", settlements: "Settlement", onboarding: "Profile & approval", housing: "Housing", travel: "Tours", tools: "Tools", support: "Support", account: "Account", nav: "Partner workspace", more: "More", close: "Close", moreTitle: "More" },
+const copy: Record<ZhaoXiLocale, Record<Key, string> & { nav: string; more: string; close: string; moreTitle: string; partner: string; others: string }> = {
+  "zh-CN": { orders: "订单", store: "店铺管理", messages: "消息", analytics: "经营分析", settlements: "财务对账", onboarding: "资料与审核", housing: "房源库存", travel: "旅游产品", tools: "工具", support: "客服支持", account: "账号", nav: "合作伙伴工作台", more: "更多", close: "关闭", moreTitle: "更多功能", partner: "合作伙伴", others: "其他功能" },
+  "zh-TW": { orders: "訂單", store: "店鋪管理", messages: "訊息", analytics: "營運分析", settlements: "財務對帳", onboarding: "資料與審核", housing: "房源庫存", travel: "旅遊產品", tools: "工具", support: "客服支援", account: "帳號", nav: "合作夥伴工作台", more: "更多", close: "關閉", moreTitle: "更多功能", partner: "合作夥伴", others: "其他功能" },
+  "vi-VN": { orders: "Đơn hàng", store: "Gian hàng", messages: "Tin nhắn", analytics: "Phân tích", settlements: "Đối soát", onboarding: "Hồ sơ đối tác", housing: "Kho nhà/phòng", travel: "Kho tour", tools: "Công cụ", support: "Hỗ trợ", account: "Tài khoản", nav: "Khu làm việc đối tác", more: "Thêm", close: "Đóng", moreTitle: "Chức năng khác", partner: "Đối tác", others: "Chức năng khác" },
+  "en-US": { orders: "Orders", store: "Store", messages: "Messages", analytics: "Analytics", settlements: "Settlement", onboarding: "Profile & approval", housing: "Housing", travel: "Tours", tools: "Tools", support: "Support", account: "Account", nav: "Partner workspace", more: "More", close: "Close", moreTitle: "More", partner: "Partner", others: "More" },
 };
 
 const routes: Record<Key, string> = {
@@ -39,6 +41,32 @@ const tabOrder: Key[] = ["orders", "store", "messages", "analytics", "settlement
 /** Phone dock: the four daily screens; everything else lives under "More". */
 const dockOrder: Key[] = ["orders", "store", "messages", "analytics"];
 const moreOrder: Key[] = ["settlements", "housing", "travel", "onboarding", "tools", "support", "account"];
+/** Wide-screen sidebar: the tab strip's screens, then the rest pinned to the bottom. */
+const sidebarExtra: Key[] = ["tools", "support", "account"];
+
+/** Sidebar glyphs from the app's icon set (`@zhaoxi/ui` ZxIcon); analytics has no app glyph, so it keeps the web's. */
+const appIcon: Partial<Record<Key, ZxIconName>> = {
+  orders: "orders",
+  store: "market",
+  messages: "messages",
+  settlements: "payment",
+  onboarding: "shield",
+  housing: "housing",
+  travel: "travel",
+  tools: "sliders",
+  support: "support",
+  account: "profile",
+};
+
+/** The sidebar shows from 1024px (packages/platform role-sidebar.css); the store switcher follows it there. */
+const WIDE = "(min-width: 1024px)";
+function useWide() {
+  return useSyncExternalStore(
+    (onChange) => { const query = window.matchMedia(WIDE); query.addEventListener("change", onChange); return () => query.removeEventListener("change", onChange); },
+    () => window.matchMedia(WIDE).matches,
+    () => false,
+  );
+}
 
 const paths: Record<IconName, string> = {
   orders: "M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z M9 3v3h6V3M9 11h6M9 15h4M8.5 8.5l1.2 1.2 2-2",
@@ -99,6 +127,9 @@ function FrameNav() {
   const shown = (key: Key) => (key === "housing" ? inventory === "housing" : key === "travel" ? inventory === "travel" : true);
   const tabs = tabOrder.filter(shown);
   const more = moreOrder.filter(shown);
+  const session = useZhaoXiSession();
+  const wide = useWide();
+  const name = session?.displayName || session?.organizationName || "";
 
   useEffect(() => {
     if (!moreOpen) return;
@@ -110,13 +141,25 @@ function FrameNav() {
   const badge = unread > 0 ? <span className="zx-pnav-badge" aria-label={`${unread}`}>{unread > 99 ? "99+" : unread}</span> : null;
   const moreActive = more.includes(active);
 
+  const sidebarItem = (key: Key): ZhaoXiSidebarItem => ({
+    key,
+    href: routes[key],
+    label: t[key],
+    icon: appIcon[key] ? <ZxIcon name={appIcon[key]} /> : <PartnerNavIcon name={key} />,
+    active: active === key,
+    badge: key === "messages" && unread > 0 ? (unread > 99 ? "99+" : unread) : undefined,
+  });
+
   return <div className="zx-partner-nav-wrapper">
+    <ZhaoXiSidebar className="zx-partner-sidebar" subtitle={name ? `${t.partner} · ${name}` : t.partner} ariaLabel={t.nav} items={tabs.map(sidebarItem)} secondary={sidebarExtra.map(sidebarItem)} secondaryLabel={t.others}>
+      {wide ? <PartnerStoreSwitcher /> : null}
+    </ZhaoXiSidebar>
     <nav className="zx-pnav-tabs" aria-label={t.nav}>
       {tabs.map((key) => <Link key={key} href={routes[key]} data-active={active === key} aria-current={active === key ? "page" : undefined}>
         <PartnerNavIcon name={key} />{t[key]}{key === "messages" ? badge : null}
       </Link>)}
     </nav>
-    <PartnerStoreSwitcher />
+    {wide ? null : <PartnerStoreSwitcher />}
 
     <nav className="zx-pnav-dock" aria-label={t.nav}>
       {dockOrder.map((key) => <Link key={key} href={routes[key]} data-active={active === key} aria-current={active === key ? "page" : undefined}>

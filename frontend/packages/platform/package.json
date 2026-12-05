@@ -7,7 +7,8 @@
   "types": "./src/index.tsx",
   "exports": {
     ".": "./src/index.tsx",
-    "./sync": "./src/sync.ts"
+    "./sync": "./src/sync.ts",
+    "./role-sidebar.css": "./src/role-sidebar.css"
   },
   "peerDependencies": {
     "react": ">=19"

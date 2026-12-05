@@ -1,0 +1,86 @@
+/*
+ * Shared left sidebar for the ZhaoXi web apps (markup: `ZhaoXiSidebar` in role-navigation.tsx).
+ * First made for the customer web; the partner web uses the same one. Each app only decides the
+ * layout around it: what the sidebar replaces below 1024px and how much room the page leaves for it
+ * (`padding-left: var(--zx-sidebar-w)` on its shell).
+ *
+ * Optional knobs an app may set:
+ *   --zx-sidebar-left  where the sidebar starts (the customer shell is centred at 1440px)
+ *   --zx-sidebar-z     stacking order (keep it under the app's own modals)
+ *
+ * Look: white Liquid Glass, no border, soft shadow, the app's stroke icons, one accent (mint lens)
+ * for the open item, as the app's dock.
+ */
+.zx-role-sidebar { display: none; }
+@media (min-width: 1024px) {
+  :root { --zx-sidebar-w: 232px; }
+  .zx-role-sidebar {
+    position: fixed;
+    z-index: var(--zx-sidebar-z, 1001);
+    top: 0;
+    bottom: 0;
+    left: var(--zx-sidebar-left, 0px);
+    width: var(--zx-sidebar-w);
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 18px 14px 24px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(255, 255, 255, 0.72));
+    box-shadow: 10px 0 34px rgba(15, 23, 42, 0.07);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+  }
+  .zx-role-sidebar::-webkit-scrollbar { display: none; }
+  .zx-role-sidebar-brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 10px; color: #18211e; text-decoration: none; }
+  .zx-role-sidebar-brand img { width: 40px; height: 40px; flex: 0 0 40px; border-radius: 13px; object-fit: cover; box-shadow: 0 10px 34px rgba(15, 23, 42, 0.075); }
+  .zx-role-sidebar-brand span { display: grid; gap: 2px; min-width: 0; }
+  .zx-role-sidebar-brand b { font-size: 15px; font-weight: 800; letter-spacing: 0.8px; color: #00323a; }
+  .zx-role-sidebar-brand small { font-size: 11.5px; font-weight: 600; color: #68716c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .zx-role-sidebar nav { display: grid; gap: 4px; }
+  .zx-role-sidebar nav + nav { margin-top: auto; padding-top: 12px; }
+  .zx-role-sidebar nav a {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 46px;
+    padding: 0 12px;
+    border-radius: 15px;
+    color: #3f4a46;
+    text-decoration: none;
+    transition: background-color 0.16s ease, color 0.16s ease;
+  }
+  .zx-role-sidebar nav a > span { width: 24px; height: 24px; flex: 0 0 24px; display: grid; place-items: center; }
+  .zx-role-sidebar nav svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .zx-role-sidebar nav b { min-width: 0; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .zx-role-sidebar nav a > i {
+    margin-left: auto;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    background: #ef4444;
+    color: #ffffff;
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 800;
+    line-height: 1;
+  }
+  .zx-role-sidebar nav a:hover { background: rgba(24, 33, 30, 0.04); color: #18211e; }
+  .zx-role-sidebar nav a:focus-visible { outline: 2px solid #0faf7a; outline-offset: 2px; }
+  .zx-role-sidebar nav a.active { background: rgba(15, 175, 122, 0.13); color: #183f35; }
+  .zx-role-sidebar nav a.active svg { stroke-width: 2.3; }
+  .zx-role-sidebar nav a.active b { font-weight: 800; }
+  html[data-theme="dark"] .zx-role-sidebar { background: rgba(14, 30, 27, 0.86); box-shadow: 10px 0 34px rgba(0, 0, 0, 0.3); }
+  html[data-theme="dark"] .zx-role-sidebar-brand b { color: #e6f4ee; }
+  html[data-theme="dark"] .zx-role-sidebar nav a { color: #b5c9c0; }
+  html[data-theme="dark"] .zx-role-sidebar nav a.active { color: #9ae0be; }
+}
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) { .zx-role-sidebar nav a { transition: none; } }

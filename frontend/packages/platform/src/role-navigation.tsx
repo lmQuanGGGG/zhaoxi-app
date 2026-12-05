@@ -1,6 +1,6 @@
 "use client";
 import Link from"next/link";
-import{useEffect,useMemo,useState,type MouseEvent,type PointerEvent}from"react";
+import{useEffect,useMemo,useState,type ComponentProps,type MouseEvent,type PointerEvent,type ReactNode}from"react";
 import{usePathname}from"next/navigation";
 import{useZhaoXiAppLocale}from"@zhaoxi/i18n";
 import type{ZhaoXiRole}from"@zhaoxi/auth";
@@ -83,6 +83,17 @@ const SIDEBAR_KEY="zhaoxi-customer-sidebar-collapsed";
 function SidebarToggleIcon(){return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M9.5 5v14"/></svg>}
 function ServiceGemIcon(){return <span className="zx-customer-services-gem" aria-hidden="true"><i/><i/><i/><i/></span>}
 function active(path:string,href:string){if(href.startsWith("/?view=")){if(typeof window==="undefined")return false;return path==="/"&&new URLSearchParams(window.location.search).get("view")===href.split("=")[1]}if(href==="/services"&&path.startsWith("/service/"))return true;if(href==="/orders"&&path.startsWith("/order/"))return true;return href==="/"?path==="/"&&(!(typeof window!=="undefined")||!new URLSearchParams(window.location.search).get("view")):path===href||path.startsWith(href+"/")}
+
+export type ZhaoXiSidebarItem={key:string;href:string;label:string;icon:ReactNode;active:boolean;badge?:ReactNode;linkProps?:Omit<ComponentProps<typeof Link>,"href"|"className"|"children">};
+/**
+ * The web's left sidebar (≥1024px; styles in ./role-sidebar.css, which each app imports): brand with the role
+ * line, an optional slot (the partner's store switcher), the main items and an optional second group pinned
+ * to the bottom. Below 1024px it is display:none and each app keeps its own phone navigation.
+ */
+export function ZhaoXiSidebar({className,subtitle,ariaLabel,items,secondary,secondaryLabel,children}:{className?:string;subtitle:ReactNode;ariaLabel:string;items:ZhaoXiSidebarItem[];secondary?:ZhaoXiSidebarItem[];secondaryLabel?:string;children?:ReactNode}){
+ const link=(i:ZhaoXiSidebarItem)=><Link key={i.key} prefetch={true} {...i.linkProps} href={i.href} className={i.active?"active":""} aria-current={i.active?"page":undefined}><span>{i.icon}</span><b>{i.label}</b>{i.badge?<i>{i.badge}</i>:null}</Link>;
+ return <aside className={className?`zx-role-sidebar ${className}`:"zx-role-sidebar"}><Link href="/" prefetch={true} className="zx-role-sidebar-brand" aria-label="ZhaoXi"><img src="/brand-logo.png" alt="" width={40} height={40}/><span><b>ZHAOXI</b><small>{subtitle}</small></span></Link>{children}<nav aria-label={ariaLabel}>{items.map(link)}</nav>{secondary&&secondary.length>0?<nav aria-label={secondaryLabel||ariaLabel}>{secondary.map(link)}</nav>:null}</aside>;
+}
 
 export function UnifiedRoleNavigation({role}:{role:ActiveRole}){
  const{locale}=useZhaoXiAppLocale();const copy=labels[locale];const pathname=usePathname();const[open,setOpen]=useState(false);const[pending,setPending]=useState<{href:string;from:string}|null>(null);

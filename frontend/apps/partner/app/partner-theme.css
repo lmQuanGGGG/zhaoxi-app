@@ -368,6 +368,65 @@ body {
   .zx-partner-app .zx-bottom-alert { bottom: calc(var(--zx-dock-h) + 22px + var(--zx-safe-bottom)) !important; }
 }
 
+/* ---------- wide screens (≥1024px): the customer web's left sidebar ----------
+ * Markup: ZhaoXiSidebar (packages/platform role-navigation.tsx), rendered by PartnerWorkspaceNav; its look is
+ * shared in packages/platform/src/role-sidebar.css. Here only the partner layout around it: the whole app
+ * leaves room for it, the petrol tab strip goes (its screens are in the sidebar), and the store switcher sits
+ * in the sidebar under the brand. Below 1024px the tab strip (tablet) and the dock (phone) stay as they were. */
+@media (min-width: 1024px) {
+  :root { --zx-sidebar-z: 300; }
+  .zx-partner-app { padding-left: var(--zx-sidebar-w); box-sizing: border-box; }
+  .zx-partner-app .zx-partner-web-header { display: contents; }
+  .zx-partner-app .zx-partner-web-header::after { content: none; }
+  .zx-pnav-tabs { display: none; }
+  /* keep the right edge clear for the new-order tab (PartnerOrderSystemNotifications) */
+  .zx-partner-web-frame { padding-right: 36px; box-sizing: border-box; }
+  /* The sidebar carries the brand; the top bar keeps who is signed in and the actions, then fades into the page. */
+  .zx-partner-app .zx-global-topbar { position: sticky; top: 0; }
+  .zx-partner-app .zx-global-topbar::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 28px;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(0, 50, 58, 0.16), rgba(0, 50, 58, 0));
+  }
+  .zx-partner-app .zx-global-topbar :is(.zx-topbar-logo, .zx-topbar-copy strong) { display: none !important; }
+  .zx-partner-app .zx-global-topbar .zx-topbar-copy small { font-size: 13px !important; font-weight: 700; color: var(--zx-on-petrol) !important; }
+
+  /* store switcher: a white card in the sidebar, label on top, the store as a full-width field
+     (the sidebar sits inside the header, so these override the header's glass-pill rules above) */
+  .zx-partner-app .zx-partner-web-header .zx-partner-sidebar .zx-store-switcher {
+    display: grid !important;
+    gap: 6px !important;
+    min-height: 0;
+    margin: -6px 0 0;
+    padding: 10px 10px 10px;
+    border: 0;
+    border-radius: var(--zx-r-md);
+    background: var(--zx-surface);
+    box-shadow: var(--zx-shadow-card);
+  }
+  .zx-partner-app .zx-partner-web-header .zx-partner-sidebar .zx-store-switcher-icon { display: none; }
+  .zx-partner-app .zx-partner-web-header .zx-partner-sidebar .zx-store-switcher-label { padding: 0 4px; color: var(--zx-muted); font-size: 11px; font-weight: 700; }
+  .zx-partner-app .zx-partner-web-header .zx-partner-sidebar .zx-store-switcher-menu { min-width: 0; max-width: none; }
+  .zx-partner-app .zx-partner-web-header .zx-partner-sidebar .zx-store-switcher-trigger {
+    min-height: 40px;
+    padding: 0 10px 0 12px;
+    border: 0;
+    border-radius: var(--zx-r-sm);
+    background: var(--zx-surface-muted);
+    color: var(--zx-text);
+    font: 750 13px/1.2 var(--zx-font);
+    box-shadow: none;
+  }
+  .zx-partner-app .zx-partner-web-header .zx-partner-sidebar .zx-store-switcher-trigger:hover { border: 0; background: rgba(15, 175, 122, 0.08); box-shadow: none; }
+  .zx-partner-app .zx-partner-web-header .zx-partner-sidebar .zx-store-switcher-options { left: 0; right: 0; width: auto; background: var(--zx-surface); }
+  .zx-partner-app .zx-partner-web-header .zx-partner-sidebar .zx-store-switcher-progress { padding: 0 4px; }
+}
+
 .zx-pnav-icon { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 
 @keyframes zx-fade-in { from { opacity: 0; } to { opacity: 1; } }
