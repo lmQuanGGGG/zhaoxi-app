@@ -2,9 +2,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, FadeInDown, LinearTransition } from "react-native-reanimated";
-import { ApiError, loginWithPassword, loginWithPin, setPin, startOtp, verifyOtp, type OtpChallenge } from "../src/api/client";
+import { ApiError, loginWithPassword, loginWithPin, setPin, signInWithGoogle, startOtp, verifyOtp, type OtpChallenge } from "../src/api/client";
+import { WEB_URL } from "../src/config";
+import { GoogleSignInCancelled, getGoogleIdToken, googleSignInAvailable } from "../src/google-sign-in";
 import { useNow } from "../src/hooks";
 import { useI18n } from "../src/i18n";
 import { registerForPush } from "../src/notifications";
@@ -33,6 +35,8 @@ export default function LoginScreen() {
   const [stage, setStage] = useState<"form" | "setupPin">("form");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const showGoogle = googleSignInAvailable();
 
   const fullPhone = `${dial}${phone.replace(/\D/g, "").replace(/^0/, "")}`;
   useEffect(() => setError(""), [mode]);
@@ -41,6 +45,16 @@ export default function LoginScreen() {
     const codeValue = e instanceof ApiError ? e.code : "";
     if (codeValue === "PHONE_ALREADY_REGISTERED") return t.login.registered;
     if (codeValue === "OTP_ALREADY_SENT") return t.login.otpActive;
+    if (codeValue === "OTP_RESEND_TOO_SOON") return t.login.resendSoon;
+    if (codeValue === "OTP_RATE_LIMITED") return t.login.rateLimited;
+    if (codeValue === "OTP_INVALID_OR_EXPIRED") return t.login.codeWrong;
+    if (codeValue === "OTP_ATTEMPTS_EXCEEDED") return t.login.attempts;
+    if (codeValue === "PHONE_INVALID") return t.login.phoneInvalid;
+    if (codeValue === "PHONE_COUNTRY_NOT_SUPPORTED") return t.login.country;
+    if (codeValue === "IDENTITY_IN_USE") return t.login.inUse;
+    if (codeValue === "ACCOUNT_DISABLED") return t.login.disabled;
+    if (/^(OTP_PROVIDER_|ESMS_|UNIMATRIX_|SUPABASE_OTP)/.test(codeValue)) return t.login.unavailable;
+    if (codeValue.startsWith("GOOGLE_") || (e instanceof Error && e.message.startsWith("GOOGLE_"))) return t.login.googleFailed;
     return e instanceof Error && e.message && !/^HTTP_|^[A-Z_]+$/.test(e.message) ? e.message : t.login.invalid;
   };
 
@@ -68,15 +82,39 @@ export default function LoginScreen() {
   const sendOtp = () => run(async () => {
     const result = await startOtp(fullPhone, locale);
     setChallenge(result);
-    setResendAt(Date.now() + Number(result.resendAfterSeconds || 45) * 1000);
+    setResendAt(Date.now() + Number(result.resendAfterSeconds || 60) * 1000);
     setCode("");
-    toast(`${t.login.sent} ${fullPhone}`, "info");
+    toast(`${t.login.sent} ${result.maskedPhone || fullPhone}`, "info");
   });
-  const verify = () => run(async () => {
-    if (!challenge) return;
-    await verifyOtp(fullPhone, challenge.challengeId, code);
-    setStage("setupPin");
+  const verify = (value = code) => run(async () => {
+    if (!challenge || busy) return;
+    const result = await verifyOtp(fullPhone, challenge.challengeId, value, locale);
+    // A first sign-in by phone offers a PIN for quick sign-in later; returning users go straight in.
+    if (result.isNewUser) setStage("setupPin");
+    else await finish();
   });
+  const onCode = (value: string) => {
+    const digits = value.replace(/\D/g, "").slice(0, 6);
+    setCode(digits);
+    // The OS autofills the whole SMS code at once (iOS oneTimeCode / Android sms-otp): verify right away.
+    if (digits.length === 6 && !busy) void verify(digits);
+  };
+  const googleLogin = async () => {
+    setGoogleBusy(true);
+    setError("");
+    try {
+      const idToken = await getGoogleIdToken();
+      await signInWithGoogle(idToken, locale);
+      await finish();
+    } catch (e) {
+      if (!(e instanceof GoogleSignInCancelled)) {
+        haptic.warn();
+        setError(describe(e));
+      }
+    } finally {
+      setGoogleBusy(false);
+    }
+  };
   const pinLogin = () => run(async () => {
     if (pin.length !== 6) throw new Error(t.login.invalid);
     await loginWithPin(phone.trim() ? { phone: fullPhone, pin } : { username: username.trim().toLowerCase(), pin });
@@ -122,6 +160,16 @@ export default function LoginScreen() {
           ) : (
             <Animated.View entering={FadeInDown.delay(35).duration(200)} layout={LinearTransition.duration(180)}>
               <View style={{ gap: 14 }}>
+                {showGoogle ? (
+                  <>
+                    <Button title={t.login.google} icon="logo-google" variant="secondary" loading={googleBusy} disabled={busy} onPress={() => void googleLogin()} />
+                    <View style={styles.divider}>
+                      <View style={styles.rule} />
+                      <Text style={styles.dividerText}>{t.login.or}</Text>
+                      <View style={styles.rule} />
+                    </View>
+                  </>
+                ) : null}
                 <View style={styles.segment}>
                   {(["otp", "pin", "password"] as const).map((key) => (
                     <Chip key={key} label={key === "otp" ? t.login.otp : key === "pin" ? t.login.pinTab : t.login.passwordTab} active={mode === key} onPress={() => setMode(key)} />
@@ -142,8 +190,9 @@ export default function LoginScreen() {
                   <>
                     {challenge ? (
                       <Animated.View entering={FadeIn.duration(200)} style={{ gap: 10 }}>
-                        <Field label={t.login.code} value={code} onChangeText={(v) => setCode(v.replace(/\D/g, "").slice(0, 6))} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} style={styles.code} />
-                        <Button title={t.login.verify} icon="shield-checkmark" loading={busy} disabled={code.length < 4} onPress={verify} />
+                        {challenge.testMode ? <Text style={styles.testMode}>{t.login.testMode}</Text> : null}
+                        <Field label={t.login.code} value={code} onChangeText={onCode} keyboardType="number-pad" autoComplete={Platform.OS === "android" ? "sms-otp" : "one-time-code"} textContentType="oneTimeCode" autoFocus maxLength={6} style={styles.code} />
+                        <Button title={t.login.verify} icon="shield-checkmark" loading={busy} disabled={code.length < 4} onPress={() => void verify()} />
                         <Button title={resendSeconds ? `${t.login.resendIn} ${resendSeconds}s` : t.login.resend} variant="ghost" disabled={resendSeconds > 0 || busy} onPress={sendOtp} />
                       </Animated.View>
                     ) : <Button title={t.login.sendOtp} icon="chatbox-ellipses" loading={busy} disabled={phone.replace(/\D/g, "").length < 8} onPress={sendOtp} />}
@@ -172,6 +221,14 @@ export default function LoginScreen() {
             </Animated.View>
           )}
           {stage === "form" ? <Button title={t.login.guest} variant="ghost" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} /> : null}
+          {stage === "form" ? (
+            <Text style={styles.legal}>
+              {t.login.legal}{" "}
+              <Text style={styles.link} onPress={() => void Linking.openURL(`${WEB_URL}/terms`)}>{t.login.terms}</Text>
+              {` ${t.login.and} `}
+              <Text style={styles.link} onPress={() => void Linking.openURL(`${WEB_URL}/privacy`)}>{t.login.privacy}</Text>.
+            </Text>
+          ) : null}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -183,6 +240,12 @@ const styles = StyleSheet.create({
   sheet: { width: "100%", maxWidth: 440, alignSelf: "center", padding: 24, paddingTop: 20, borderRadius: 28, backgroundColor: colors.white, gap: 16, shadowColor: "#0F172A", shadowOpacity: 0.25, shadowRadius: 32, shadowOffset: { width: 0, height: 24 } },
   logo: { width: 64, height: 64, borderRadius: 20 },
   segment: { flexDirection: "row", gap: 8 },
+  divider: { flexDirection: "row", alignItems: "center", gap: 10 },
+  rule: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.textSecondary, opacity: 0.35 },
+  dividerText: { fontSize: 12, fontWeight: "700", color: colors.textSecondary },
+  testMode: { fontSize: 12, fontWeight: "700", color: colors.brandStrong, textAlign: "center" },
+  legal: { fontSize: 12, lineHeight: 17, color: colors.textSecondary, textAlign: "center" },
+  link: { color: colors.brandStrong, fontWeight: "700" },
   label: { fontSize: 13, fontWeight: "700", color: colors.textSecondary },
   code: { fontSize: 24, letterSpacing: 8, textAlign: "center", fontWeight: "800" },
   errorBox: { flexDirection: "row", alignItems: "center", gap: 6, padding: 10, borderRadius: radius.sm, backgroundColor: colors.dangerSoft },

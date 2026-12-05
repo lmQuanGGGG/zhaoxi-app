@@ -209,16 +209,41 @@ async function finishLogin(data: unknown) {
   return value;
 }
 
-export type OtpChallenge = { challengeId: string; resendAfterSeconds?: number; expiresAt?: string };
+export type OtpChallenge = {
+  challengeId: string;
+  maskedPhone?: string;
+  codeLength?: number;
+  resendAfterSeconds?: number;
+  expiresAt?: string;
+  /** True when the backend runs in OTP test mode (no real SMS; fixed code). */
+  testMode?: boolean;
+};
+export type SignInResult = AuthState & { isNewUser?: boolean; needsProfileCompletion?: boolean; mergedGuest?: boolean; linked?: boolean };
 
 export async function startOtp(phone: string, locale: string) {
   if (!auth) await bootstrapGuest(locale);
   return request<OtpChallenge>("/api/auth/identity/otp/start", { method: "POST", body: json({ channel: "sms", phone, locale: apiLocale(locale) }) });
 }
 
-export async function verifyOtp(phone: string, challengeId: string, code: string) {
-  const data = await request<AuthState>("/api/auth/identity/otp/verify", { method: "POST", body: json({ channel: "sms", phone, challengeId, code }) });
-  return finishLogin(data);
+/** Verifies the SMS code: signs in (or signs up) by phone and keeps the guest's orders. */
+export async function verifyOtp(phone: string, challengeId: string, code: string, locale?: string) {
+  const data = await request<SignInResult>("/api/auth/identity/otp/verify", {
+    method: "POST",
+    body: json({ channel: "sms", phone, challengeId, code, role: "customer", locale: locale ? apiLocale(locale) : undefined, deviceId, deviceName: deviceName() }),
+  });
+  await finishLogin(data);
+  return data;
+}
+
+/** Sends the ID token from native Google Sign-In; the backend verifies it with Google's keys. */
+export async function signInWithGoogle(idToken: string, locale: string) {
+  if (!auth) await bootstrapGuest(locale);
+  const data = await request<SignInResult>("/api/auth/identity/google", {
+    method: "POST",
+    body: json({ idToken, role: "customer", locale: apiLocale(locale), deviceId, deviceName: deviceName() }),
+  });
+  await finishLogin(data);
+  return data;
 }
 
 export async function loginWithPin(input: { phone?: string; username?: string; pin: string }) {
