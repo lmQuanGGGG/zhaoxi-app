@@ -140,6 +140,27 @@ export default function SupportChatDesk() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const seenRef = useRef<Map<string, string> | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const deskRef = useRef<HTMLDivElement>(null);
+  // The desk fills exactly what is left of the screen below the header, so the reply box never drops below the fold.
+  useEffect(() => {
+    const desk = deskRef.current;
+    if (!desk) return;
+    const fit = () => {
+      // Space the layout keeps under the desk: padding, margins and borders of every ancestor (bigger on phones, for the bottom bar).
+      let below = 0;
+      for (let el = desk.parentElement; el; el = el.parentElement) {
+        const cs = getComputedStyle(el);
+        below += (parseFloat(cs.paddingBottom) || 0) + (parseFloat(cs.marginBottom) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+      }
+      desk.style.setProperty("--desk-top", `${Math.round(desk.getBoundingClientRect().top + window.scrollY)}px`);
+      desk.style.setProperty("--desk-bottom", `${Math.max(12, Math.round(below))}px`);
+    };
+    fit();
+    const watch = new ResizeObserver(fit);
+    if (desk.parentElement) watch.observe(desk.parentElement);
+    window.addEventListener("resize", fit);
+    return () => { watch.disconnect(); window.removeEventListener("resize", fit); };
+  }, []);
   const fileRef = useRef<HTMLInputElement>(null);
   const baseTitle = useRef("");
   const selectedRef = useRef<string | null>(null);
@@ -220,6 +241,7 @@ export default function SupportChatDesk() {
   }, [unread]);
 
   const messages = useMemo(() => [...(detail?.messages || []), ...outbox], [detail, outbox]);
+  const lastMineId = useMemo(() => [...messages].reverse().find((m) => m.senderRole === "admin")?.id ?? null, [messages]);
   useEffect(() => {
     const el = listRef.current;
     if (el) el.scrollTop = el.scrollHeight;
@@ -298,22 +320,27 @@ export default function SupportChatDesk() {
   const filters = Object.keys(t.filters) as Filter[];
 
   return (
-    <section style={{ display: "grid", gap: 14 }}>
+    <section className="zx-support-page" style={{ display: "grid", gap: 14 }}>
       <PageHeader
         icon="help"
         title={<>{t.title2}{unread > 0 && <> <Badge tone="red">{unread}</Badge></>}</>}
-        purpose={t.hint}
         aside={
           <>
-            <Button tone="quiet" onClick={enablePush} disabled={push === "on" || push === "denied"} title={push === "local" ? t.pushLocal : undefined}>
-              <Art3D kind={push === "denied" ? "cancel" : "notifications"} size={18} />
-              {push === "on" ? t.pushReady : push === "denied" ? t.pushDenied : push === "local" ? t.pushLocal : t.pushOn}
-            </Button>
+            {/* Icons only: the full wording sits in each button's tooltip, the page stays one screen of chat. */}
+            {push !== "on" && (
+              <Button tone="quiet" onClick={enablePush} disabled={push === "denied"} title={push === "denied" ? t.pushDenied : push === "local" ? t.pushLocal : t.pushOn} aria-label={t.pushOn}>
+                <Art3D kind={push === "denied" ? "cancel" : "notifications"} size={18} />
+              </Button>
+            )}
             {inbox && (
-              <Button tone="secondary" onClick={() => setSettingsOpen(true)} title={t.settings}>
+              <Button
+                tone="secondary"
+                onClick={() => setSettingsOpen(true)}
+                title={`${t.settings} · ${inbox.settings.chatEnabled ? t.chatOnShort : t.chatOffShort} · Zalo ${inbox.settings.zaloFallbackEnabled ? `${inbox.settings.zaloFallbackMinutes}′` : t.off}`}
+                aria-label={t.settings}
+              >
                 <Art3D kind="gear" size={16} />
                 <Badge tone={inbox.settings.chatEnabled ? "green" : "red"}>{inbox.settings.chatEnabled ? t.chatOnShort : t.chatOffShort}</Badge>
-                <span className="zx-muted">Zalo {inbox.settings.zaloFallbackEnabled ? `${inbox.settings.zaloFallbackMinutes}′` : t.off}</span>
               </Button>
             )}
           </>
@@ -323,7 +350,7 @@ export default function SupportChatDesk() {
       {inbox && <SettingsCard open={settingsOpen} onClose={() => setSettingsOpen(false)} initial={inbox.settings} t={t} onSaved={loadInbox} />}
 
       {/* List and conversation side by side; on a phone one at a time (see .zx-support-desk). */}
-      <div className="zx-support-desk" data-open={selected ? "true" : "false"}>
+      <div ref={deskRef} className="zx-support-desk" data-open={selected ? "true" : "false"}>
         <aside style={{ ...card, display: "grid", gridTemplateRows: "auto 1fr", gridTemplateColumns: "minmax(0, 1fr)", gap: 10, padding: 12, minHeight: 0 }}>
           {/* Six statuses do not fit as tabs in this column, so they sit in one select beside the search, with counts. */}
           <div className="zx-support-search">
@@ -396,12 +423,16 @@ export default function SupportChatDesk() {
                   {thread.awaitingReplySince && thread.status !== "resolved" && <span style={tag("#fef3c7", "#92400e")}><Mark kind="hourglass" size={12} />{t.waitingFor(ago(thread.awaitingReplySince, now))}</span>}
                   {thread.zaloFallbackSentAt ? <span style={tag("#dbeafe", "#1d4ed8")}>{t.zaloSent} · {clock(thread.zaloFallbackSentAt)}</span>
                     : thread.zaloFallbackDueAt && <span style={tag("#fff7ed", "#9a3412")}>{t.zaloAt(clock(thread.zaloFallbackDueAt))}</span>}
-                  {!!detail?.recentOrders.length && !thread.request && <span style={tag("#f8fafc", "#64748b")}>{t.orders}: {detail.recentOrders.slice(0, 3).map((o) => `#${o.requestCode}`).join(", ")}</span>}
                 </div>
               </div>
 
-              <div ref={listRef} style={{ overflowY: "auto", padding: 16, display: "grid", alignContent: "start", gridAutoRows: "max-content", gap: 8, background: "linear-gradient(180deg,#f8fbf9,#f3f7f5)", minHeight: 0 }}>
-                {messages.map((m) => <Bubble key={m.id} m={m} t={t} onRetry={() => send(m)} />)}
+              <div ref={listRef} style={{ overflowY: "auto", padding: 16, display: "grid", alignContent: "start", gridAutoRows: "max-content", gap: 4, background: "linear-gradient(180deg,#f8fbf9,#f3f7f5)", minHeight: 0 }}>
+                {messages.map((m, i) => {
+                  const prev = messages[i - 1];
+                  const next = messages[i + 1];
+                  const sameRun = (a?: Message, b?: Message) => !!a && !!b && a.senderRole === b.senderRole && a.senderName === b.senderName && Math.abs(new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()) < 5 * 60_000;
+                  return <Bubble key={m.id} m={m} t={t} first={!sameRun(prev, m)} last={!sameRun(m, next)} latestMine={m.id === lastMineId} onRetry={() => send(m)} />;
+                })}
               </div>
 
               <div style={{ padding: 12, borderTop: "1px solid #eef2f0", display: "grid", gap: 8 }}>
@@ -417,7 +448,7 @@ export default function SupportChatDesk() {
                     ))}
                   </div>
                 )}
-                <div style={{ display: "grid", gridTemplateColumns: "auto 1fr auto", gap: 8, alignItems: "end" }}>
+                <div className="zx-support-composer">
                   <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => addPhoto(e.target.files?.[0])} />
                   <button onClick={() => fileRef.current?.click()} disabled={busy === "photo" || photos.length >= 4} style={ghost} title={t.photo} aria-label={t.photo}><Art3D kind="camera" size={22} /></button>
                   <textarea
@@ -438,7 +469,7 @@ export default function SupportChatDesk() {
 
 type Copy = (typeof copy)[Locale];
 
-function Bubble({ m, t, onRetry }: { m: Message; t: Copy; onRetry: () => void }) {
+function Bubble({ m, t, first, last, latestMine, onRetry }: { m: Message; t: Copy; first: boolean; last: boolean; latestMine: boolean; onRetry: () => void }) {
   if (m.senderRole === "system") {
     return (
       <div style={{ justifySelf: "center", maxWidth: "85%", textAlign: "center", padding: "8px 12px", borderRadius: 14, background: m.zalo ? "#e0f2fe" : "#eef2f0", color: "#334155", fontSize: 13 }}>
@@ -451,7 +482,7 @@ function Bubble({ m, t, onRetry }: { m: Message; t: Copy; onRetry: () => void })
   const mine = m.senderRole === "admin";
   return (
     <div style={{ justifySelf: mine ? "end" : "start", maxWidth: "72%", display: "grid", gap: 3, justifyItems: mine ? "end" : "start" }}>
-      {mine && m.senderName && <small style={{ color: "#94a3b8" }}>{m.senderName}</small>}
+      {mine && first && m.senderName && <small style={{ color: "#94a3b8" }}>{m.senderName}</small>}
       <div style={{ padding: "9px 12px", borderRadius: 16, borderBottomRightRadius: mine ? 4 : 16, borderBottomLeftRadius: mine ? 16 : 4, background: mine ? "#07c160" : "#fff", color: mine ? "#fff" : "#0f172a", boxShadow: "0 4px 14px rgba(15,23,42,.06)", opacity: m.pending && !m.failed ? 0.7 : 1 }}>
         {!!m.attachments.length && (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginBottom: m.body ? 6 : 0 }}>
@@ -465,9 +496,11 @@ function Bubble({ m, t, onRetry }: { m: Message; t: Copy; onRetry: () => void })
         )}
         {m.body && <div style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{m.body}</div>}
       </div>
-      <small style={{ color: m.failed ? "#b91c1c" : "#94a3b8", cursor: m.failed ? "pointer" : undefined }} onClick={m.failed ? onRetry : undefined}>
-        {clock(m.createdAt)}{mine ? ` · ${m.failed ? t.failed : m.pending ? t.sending : m.status === "seen" ? t.seen : t.sent}` : ""}
-      </small>
+      {(last || m.failed || m.pending) && (
+        <small style={{ color: m.failed ? "#b91c1c" : "#94a3b8", cursor: m.failed ? "pointer" : undefined }} onClick={m.failed ? onRetry : undefined}>
+          {clock(m.createdAt)}{mine && (m.failed || m.pending || latestMine) ? ` · ${m.failed ? t.failed : m.pending ? t.sending : m.status === "seen" ? t.seen : t.sent}` : ""}
+        </small>
+      )}
     </div>
   );
 }

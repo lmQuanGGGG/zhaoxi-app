@@ -1547,15 +1547,12 @@ button.zx-admin-card {
   display: grid;
   grid-template-columns: minmax(300px, 400px) minmax(0, 1fr);
   gap: 14px;
-  height: clamp(460px, calc(100dvh - 150px), 960px);
+  /* --desk-top is measured by SupportChatDesk: the desk ends at the bottom of the screen. */
+  height: max(380px, calc(100dvh - var(--desk-top, 150px) - var(--desk-bottom, 36px)));
 }
 .zx-support-back { display: none; }
 @media (max-width: 760px) {
-  .zx-support-desk {
-    grid-template-columns: minmax(0, 1fr);
-    height: calc(100dvh - 160px);
-    min-height: 460px;
-  }
+  .zx-support-desk { grid-template-columns: minmax(0, 1fr); }
   .zx-support-desk[data-open="false"] > article,
   .zx-support-desk[data-open="true"] > aside { display: none !important; }
   .zx-admin-app .zx-support-back {
@@ -1596,3 +1593,19 @@ button.zx-admin-card {
 .zx-details-more ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; }
 /* The row's name column never gets squeezed below a readable width by figure columns. */
 @media (min-width: 761px) { .zx-table td.is-primary { min-width: 170px; } }
+/* Height the shared top bar takes (60px + 8px margin; 56px + 6px on phones), see packages/auth. */
+.zx-admin-app { --zx-topbar-space: calc(68px + env(safe-area-inset-top)); }
+@media (max-width: 600px) { .zx-admin-app { --zx-topbar-space: calc(62px + env(safe-area-inset-top)); } }
+.zx-support-composer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+@media (max-width: 760px) {
+  /* one header row on a phone: the chat gets the rest of the screen */
+  .zx-support-page .zx-page-head { flex-wrap: nowrap; align-items: center; }
+  .zx-support-page .zx-page-head__icon { display: none; }
+  .zx-support-page .zx-page-head__tools { width: auto; flex-wrap: nowrap; }
+  .zx-support-page { gap: 10px !important; }
+}
+/* Admin has no bottom navigation bar on phones: drop the space globals.css reserves for one. */
+@media (max-width: 767px) {
+  .zx-admin-app main:not(.zx-auth-main) { padding-bottom: calc(16px + env(safe-area-inset-bottom)) !important; }
+  body:has(> .zx-admin-app) { padding-bottom: 0; }
+}
