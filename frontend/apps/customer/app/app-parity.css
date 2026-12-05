@@ -162,13 +162,15 @@ html[data-theme="dark"] .app-skeleton { background: linear-gradient(90deg, #1531
 @media (min-width: 1024px) {
   :root { --zx-sidebar-w: 232px; }
   [data-customer-architecture] .zx-customer-dock { display: none !important; }
-  .zx-mobile-app[data-customer-architecture] { padding-left: var(--zx-sidebar-w); box-sizing: border-box; }
+  /* With the sidebar the shell spans the whole window: a 1440px centered frame left a grey strip and its
+   * shadow beside the sidebar on wide screens. The page content keeps its own 1440px cap (hub.module.css). */
+  .zx-mobile-app[data-customer-architecture] { padding-left: var(--zx-sidebar-w); box-sizing: border-box; width: 100% !important; max-width: none !important; margin: 0 !important; box-shadow: none !important; }
   .zx-customer-sidebar {
     position: fixed;
     z-index: 900; /* the dock's layer: under dialogs and their backdrops */
     top: 0;
     bottom: 0;
-    left: max(0px, calc((100vw - 1440px) / 2));
+    left: 0;
     width: var(--zx-sidebar-w);
     box-sizing: border-box;
     display: flex;
