@@ -120,7 +120,7 @@ const copy = {
   },
   "vi-VN": {
     title: "Chính sách phí giao hàng & Phụ phí thời tiết",
-    hint: "Quản lý tập trung phí giao đồ ăn, trợ giá đối tác và tự động tính phụ phí thời tiết theo Open-Meteo API.",
+    hint: "Phí giao đồ ăn, phần đối tác trợ giá và phụ phí khi trời mưa bão.",
     base: "Phí cơ bản đoạn đầu (VND)",
     baseKm: "Khoảng cách cơ bản (km)",
     perKm: "Phí mỗi km vượt mức (VND)",

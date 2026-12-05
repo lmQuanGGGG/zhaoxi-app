@@ -7,10 +7,10 @@ type BannerRow={title:string;subtitle:string;cityLabel:string};
 type Config={bannerEffect:number;bannerAutoCycle:boolean;bannerCycleSeconds:number;recommendationCycleSeconds:number;bannerContent:Record<ZhaoXiLocale,BannerRow>};
 const locales:ZhaoXiLocale[]=["zh-CN","zh-TW","vi-VN","en-US"];
 const copy={
-"zh-CN":{title:"客户体验",hint:"管理客户首页欢迎横幅、视觉效果与推荐轮播。",save:"保存设置",saved:"已保存",effect:"横幅效果",auto:"自动轮换效果",bannerSeconds:"横幅轮换秒数",recommendSeconds:"推荐轮播秒数",content:"横幅内容",preview:"预览"},
-"zh-TW":{title:"客戶體驗",hint:"管理客戶首頁歡迎橫幅、視覺效果與推薦輪播。",save:"儲存設定",saved:"已儲存",effect:"橫幅效果",auto:"自動輪換效果",bannerSeconds:"橫幅輪換秒數",recommendSeconds:"推薦輪播秒數",content:"橫幅內容",preview:"預覽"},
-"vi-VN":{title:"Trải nghiệm khách hàng",hint:"Quản lý banner chào mừng, hiệu ứng và carousel gợi ý của khách hàng.",save:"Lưu cài đặt",saved:"Đã lưu",effect:"Hiệu ứng banner",auto:"Tự luân phiên hiệu ứng",bannerSeconds:"Chu kỳ banner (giây)",recommendSeconds:"Chu kỳ gợi ý (giây)",content:"Nội dung banner",preview:"Xem trước"},
-"en-US":{title:"Customer experience",hint:"Manage the Customer welcome banner, visual effect, and recommendation carousel.",save:"Save settings",saved:"Saved",effect:"Banner effect",auto:"Auto-cycle effects",bannerSeconds:"Banner cycle seconds",recommendSeconds:"Recommendation cycle seconds",content:"Banner content",preview:"Preview"}} as const;
+"zh-CN":{effectItem:"效果",title:"客户体验",hint:"管理客户首页欢迎横幅、视觉效果与推荐轮播。",save:"保存设置",saved:"已保存",effect:"横幅效果",auto:"自动轮换效果",bannerSeconds:"横幅轮换秒数",recommendSeconds:"推荐轮播秒数",content:"横幅内容",preview:"预览"},
+"zh-TW":{effectItem:"效果",title:"客戶體驗",hint:"管理客戶首頁歡迎橫幅、視覺效果與推薦輪播。",save:"儲存設定",saved:"已儲存",effect:"橫幅效果",auto:"自動輪換效果",bannerSeconds:"橫幅輪換秒數",recommendSeconds:"推薦輪播秒數",content:"橫幅內容",preview:"預覽"},
+"vi-VN":{effectItem:"Kiểu",title:"Trải nghiệm khách hàng",hint:"Banner chào mừng và dải gợi ý trên trang chủ app khách.",save:"Lưu cài đặt",saved:"Đã lưu",effect:"Hiệu ứng banner",auto:"Tự luân phiên hiệu ứng",bannerSeconds:"Chu kỳ banner (giây)",recommendSeconds:"Chu kỳ gợi ý (giây)",content:"Nội dung banner",preview:"Xem trước"},
+"en-US":{effectItem:"Effect",title:"Customer experience",hint:"Manage the Customer welcome banner, visual effect, and recommendation carousel.",save:"Save settings",saved:"Saved",effect:"Banner effect",auto:"Auto-cycle effects",bannerSeconds:"Banner cycle seconds",recommendSeconds:"Recommendation cycle seconds",content:"Banner content",preview:"Preview"}} as const;
 const names={"zh-CN":"简体中文","zh-TW":"繁體中文","vi-VN":"Tiếng Việt","en-US":"English"} as const;
 const empty:Config={bannerEffect:0,bannerAutoCycle:false,bannerCycleSeconds:20,recommendationCycleSeconds:60,bannerContent:{
 "zh-CN":{title:"欢迎来到岘港",subtitle:"赵喜陪伴您的每一天",cityLabel:"岘港"},
@@ -27,7 +27,7 @@ export default function CustomerExperiencePanel(){
  return <section style={{display:"grid",gap:14}}>
   <PanelHead icon="push" title={t.title} sub={t.hint}/>
   <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
-   <label>{t.effect}<select value={cfg.bannerEffect} onChange={e=>setCfg(v=>({...v,bannerEffect:Number(e.target.value)}))} style={input}>{[0,1,2,3].map(x=><option key={x} value={x}>Effect {x+1}</option>)}</select></label>
+   <label>{t.effect}<select value={cfg.bannerEffect} onChange={e=>setCfg(v=>({...v,bannerEffect:Number(e.target.value)}))} style={input}>{[0,1,2,3].map(x=><option key={x} value={x}>{t.effectItem} {x+1}</option>)}</select></label>
    <label>{t.recommendSeconds}<input type="number" min={30} max={300} value={cfg.recommendationCycleSeconds} onChange={e=>setCfg(v=>({...v,recommendationCycleSeconds:Number(e.target.value)}))} style={input}/></label>
    <label style={{display:"flex",alignItems:"center",gap:8}}><input type="checkbox" checked={cfg.bannerAutoCycle} onChange={e=>setCfg(v=>({...v,bannerAutoCycle:e.target.checked}))}/>{t.auto}</label>
    <label>{t.bannerSeconds}<input type="number" min={8} max={120} value={cfg.bannerCycleSeconds} onChange={e=>setCfg(v=>({...v,bannerCycleSeconds:Number(e.target.value)}))} style={input}/></label>
