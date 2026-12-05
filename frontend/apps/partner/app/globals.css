@@ -1003,8 +1003,12 @@ input:-webkit-autofill:active {
    Top to bottom: a three-line grip, the label turned 90° (sideways in every language, so CJK fonts without
    vertical metrics still set it right), the app's 3D bell with the count of orders
    still waiting. Petrol Liquid Glass, rounded on the inner side only, soft shadow, no border. */
-.zx-order-tab{position:fixed;right:env(safe-area-inset-right,0px);top:50%;transform:translateY(-50%);z-index:90;box-sizing:border-box;width:32px;height:130px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:5px;padding:10px 0 9px;border:0;border-radius:14px 0 0 14px;background:linear-gradient(180deg,rgba(10,74,80,.94),rgba(0,50,58,.96));-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);color:#fff;box-shadow:-6px 10px 28px rgba(0,50,58,.24),inset 1px 1px 0 rgba(255,255,255,.14);cursor:pointer;transition:width .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s ease}
-.zx-order-tab:hover{width:36px;box-shadow:-8px 12px 32px rgba(0,50,58,.3),inset 1px 1px 0 rgba(255,255,255,.18)}
+.zx-order-tab{position:fixed;right:env(safe-area-inset-right,0px);top:0;bottom:0;margin:auto 0;z-index:90;box-sizing:border-box;width:32px;height:130px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:5px;padding:10px 0 9px;border:0;border-radius:14px 0 0 14px;background:linear-gradient(180deg,rgba(10,74,80,.94),rgba(0,50,58,.96));-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);color:#fff;box-shadow:-6px 10px 28px rgba(0,50,58,.24),inset 1px 1px 0 rgba(255,255,255,.14);cursor:pointer;transition:width .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s ease}
+/* Centred with top/bottom/margin instead of a transform, and the app-wide button lift (translateY on
+   :hover/:active) is switched off here: it replaced the centring transform, so the tab dropped from under
+   the pointer, lost :hover, came back and kept jumping. It only widens on hover. */
+button.zx-order-tab:not(:disabled):hover,button.zx-order-tab:not(:disabled):active{transform:none}
+button.zx-order-tab:not(:disabled):hover{width:36px;box-shadow:-8px 12px 32px rgba(0,50,58,.3),inset 1px 1px 0 rgba(255,255,255,.18)}
 .zx-order-tab:focus-visible{width:36px;outline:none;box-shadow:0 0 0 3px rgba(15,175,122,.45),-8px 12px 32px rgba(0,50,58,.3)}
 .zx-order-tab__grip{flex:0 0 auto;width:14px;height:14px;fill:none;stroke:rgba(255,255,255,.66);stroke-width:2.2;stroke-linecap:round}
 .zx-order-tab__label{flex:0 1 auto;min-height:0;margin:auto 0;overflow:hidden;writing-mode:vertical-rl;text-orientation:sideways;font:800 11px/1.2 var(--zx-font,system-ui,-apple-system,sans-serif);letter-spacing:.03em;white-space:nowrap}

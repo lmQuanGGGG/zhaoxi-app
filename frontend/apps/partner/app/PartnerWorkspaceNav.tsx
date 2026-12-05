@@ -11,6 +11,7 @@ import PartnerStoreSwitcher from "./PartnerStoreSwitcher";
 import { useOrderChatUnread } from "./OrderChat";
 import { STORE_FEATURES } from "./_lib/store-modules";
 import { useStoreModule } from "./_lib/use-store-module";
+import { partnerFeatures } from "./_lib/feature-switches";
 
 type Key = "orders" | "store" | "messages" | "analytics" | "settlements" | "platformFee" | "onboarding" | "housing" | "travel" | "tools" | "support" | "account";
 type IconName = Key;
@@ -41,9 +42,9 @@ const routes: Record<Key, string> = {
 const tabOrder: Key[] = ["orders", "store", "messages", "analytics", "settlements", "platformFee", "housing", "travel", "onboarding"];
 /** Phone dock: the four daily screens; everything else lives under "More". */
 const dockOrder: Key[] = ["orders", "store", "messages", "analytics"];
-const moreOrder: Key[] = ["settlements", "platformFee", "housing", "travel", "onboarding", "tools", "support", "account"];
+const moreOrder: Key[] = ["settlements", "platformFee", "housing", "travel", "onboarding", ...(partnerFeatures.tools ? (["tools"] as const) : []), "support", "account"];
 /** Wide-screen sidebar: the tab strip's screens, then the rest pinned to the bottom. */
-const sidebarExtra: Key[] = ["tools", "support", "account"];
+const sidebarExtra: Key[] = [...(partnerFeatures.tools ? (["tools"] as const) : []), "support", "account"];
 
 /** Sidebar glyphs from the app's icon set (`@zhaoxi/ui` ZxIcon); analytics has no app glyph, so it keeps the web's. */
 const appIcon: Partial<Record<Key, ZxIconName>> = {
