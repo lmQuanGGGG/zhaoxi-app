@@ -46,7 +46,7 @@ const config: ExpoConfig = {
     "./plugins/with-ios-scene-lifecycle",
   ],
   extra: {
-    apiUrl: process.env.EXPO_PUBLIC_API_URL || "https://zhaoxi-app-puce.vercel.app",
+    apiUrl: process.env.EXPO_PUBLIC_API_URL || "https://api.zhaoxi.trieuhymedia.net",
     eas: { projectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID || "ae9f8d76-c519-4c20-afc3-4c7e6b1c0ea2" },
   },
 };

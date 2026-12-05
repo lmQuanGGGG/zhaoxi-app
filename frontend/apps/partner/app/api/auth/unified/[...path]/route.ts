@@ -2,11 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 export const runtime = "edge";
 
-const CANONICAL_BACKEND = "https://zhaoxi-app-puce.vercel.app";
+const CANONICAL_BACKEND = "https://api.zhaoxi.trieuhymedia.net";
 
 function backend() {
   const configured = (process.env.ZHAOXI_BACKEND_URL || process.env.NEXT_PUBLIC_ZHAOXI_API_URL || "").trim();
-  if (!configured || configured.includes("zhaoxi-backend.vercel.app")) return CANONICAL_BACKEND;
+  if (!configured || configured.match(/zhaoxi-backend\.vercel\.app|zhaoxi-app-puce\.vercel\.app/)) return CANONICAL_BACKEND;
   return configured.replace(/\/+$/, "");
 }
 
