@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { statusLabels, useZhaoXiLocale } from "@zhaoxi/i18n";
 import { Art3D } from "@zhaoxi/ui";
-import { Badge, Button, Drawer, DrawerSection, Field, FormGrid, InlineStatus, Mark, PageHeader, Segmented } from "./_components/panel-kit";
+import { Badge, Button, Drawer, DrawerSection, Field, FilterSelect, FormGrid, InlineStatus, Mark, PageHeader } from "./_components/panel-kit";
 
 // Staff side of the "Hỗ trợ ZhaoXi" chat: inbox, conversation, reply with photos, assign, close/reopen,
 // the Zalo fallback settings, and alerts (sound + tab title + browser notifications).
@@ -31,7 +31,7 @@ const copy = {
   "vi-VN": {
     emergency: "Khẩn cấp", chatOnShort: "Chat đang bật", chatOffShort: "Chat đang tắt", off: "tắt", title: "Chat hỗ trợ khách hàng", hint: "Tin nhắn từ mini app Hỗ trợ ZhaoXi. Khách chờ quá thời gian cấu hình sẽ tự nhận số Zalo để liên hệ trực tiếp.",
     filters: { active: "Đang mở", waiting: "Chờ trả lời", mine: "Của tôi", unassigned: "Chưa nhận", resolved: "Đã đóng", all: "Tất cả" },
-    search: "Tìm khách, SĐT, chủ đề…", empty: "Chưa có cuộc trò chuyện", pick: "Chọn một cuộc trò chuyện để trả lời",
+    back: "Danh sách", search: "Tìm khách, SĐT, chủ đề…", empty: "Chưa có cuộc trò chuyện", pick: "Chọn một cuộc trò chuyện để trả lời",
     reply: "Nhập câu trả lời…", send: "Gửi", photo: "Ảnh", assign: "Người phụ trách", nobody: "— Chưa ai nhận —", me: "Nhận về tôi",
     close: "Đóng", reopen: "Mở lại", closed: "Đã đóng", waitingFor: (m: string) => `Khách chờ ${m}`, zaloAt: (t: string) => `Gửi Zalo lúc ${t}`, zaloSent: "Đã gửi Zalo",
     seen: "Đã xem", sent: "Đã gửi", sending: "Đang gửi…", failed: "Lỗi — bấm để gửi lại", order: "Đơn", orders: "Đơn gần đây", system: "Hệ thống",
@@ -43,7 +43,7 @@ const copy = {
   "en-US": {
     emergency: "Emergency", chatOnShort: "Chat on", chatOffShort: "Chat off", off: "off", title: "Customer support chat", hint: "Messages from the ZhaoXi Support mini app. Customers waiting longer than the set time automatically get the Zalo number.",
     filters: { active: "Open", waiting: "Waiting", mine: "Mine", unassigned: "Unassigned", resolved: "Closed", all: "All" },
-    search: "Search customer, phone, subject…", empty: "No conversations", pick: "Pick a conversation to reply",
+    back: "All chats", search: "Search customer, phone, subject…", empty: "No conversations", pick: "Pick a conversation to reply",
     reply: "Type a reply…", send: "Send", photo: "Photo", assign: "Assignee", nobody: "— Unassigned —", me: "Assign to me",
     close: "Close", reopen: "Reopen", closed: "Closed", waitingFor: (m: string) => `Waiting ${m}`, zaloAt: (t: string) => `Zalo at ${t}`, zaloSent: "Zalo sent",
     seen: "Seen", sent: "Sent", sending: "Sending…", failed: "Failed — click to retry", order: "Order", orders: "Recent orders", system: "System",
@@ -55,7 +55,7 @@ const copy = {
   "zh-CN": {
     emergency: "紧急", chatOnShort: "聊天已开启", chatOffShort: "聊天已关闭", off: "关闭", title: "客户支持聊天", hint: "来自赵喜支持小程序的消息。客户等待超过设定时间会自动收到 Zalo 号码。",
     filters: { active: "进行中", waiting: "待回复", mine: "我的", unassigned: "未分配", resolved: "已关闭", all: "全部" },
-    search: "搜索客户、电话、主题…", empty: "暂无会话", pick: "选择一个会话进行回复",
+    back: "会话列表", search: "搜索客户、电话、主题…", empty: "暂无会话", pick: "选择一个会话进行回复",
     reply: "输入回复…", send: "发送", photo: "图片", assign: "负责人", nobody: "— 未分配 —", me: "分配给我",
     close: "关闭", reopen: "重新打开", closed: "已关闭", waitingFor: (m: string) => `已等待 ${m}`, zaloAt: (t: string) => `${t} 发送 Zalo`, zaloSent: "已发送 Zalo",
     seen: "已读", sent: "已发送", sending: "发送中…", failed: "失败 — 点击重试", order: "订单", orders: "最近订单", system: "系统",
@@ -67,7 +67,7 @@ const copy = {
   "zh-TW": {
     emergency: "緊急", chatOnShort: "聊天已開啟", chatOffShort: "聊天已關閉", off: "關閉", title: "客戶支援聊天", hint: "來自趙喜支援小程式的訊息。客戶等待超過設定時間會自動收到 Zalo 號碼。",
     filters: { active: "進行中", waiting: "待回覆", mine: "我的", unassigned: "未指派", resolved: "已關閉", all: "全部" },
-    search: "搜尋客戶、電話、主題…", empty: "暫無對話", pick: "選擇一個對話進行回覆",
+    back: "對話列表", search: "搜尋客戶、電話、主題…", empty: "暫無對話", pick: "選擇一個對話進行回覆",
     reply: "輸入回覆…", send: "傳送", photo: "圖片", assign: "負責人", nobody: "— 未指派 —", me: "指派給我",
     close: "關閉", reopen: "重新開啟", closed: "已關閉", waitingFor: (m: string) => `已等待 ${m}`, zaloAt: (t: string) => `${t} 傳送 Zalo`, zaloSent: "已傳送 Zalo",
     seen: "已讀", sent: "已傳送", sending: "傳送中…", failed: "失敗 — 點擊重試", order: "訂單", orders: "最近訂單", system: "系統",
@@ -322,23 +322,29 @@ export default function SupportChatDesk() {
 
       {inbox && <SettingsCard open={settingsOpen} onClose={() => setSettingsOpen(false)} initial={inbox.settings} t={t} onSaved={loadInbox} />}
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(300px, 400px) minmax(0, 1fr)", gap: 14, height: "clamp(460px, calc(100dvh - 150px), 960px)" }}>
-        <aside style={{ ...card, display: "grid", gridTemplateRows: "auto auto 1fr", gap: 10, padding: 12, minHeight: 0 }}>
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.search} style={input} />
-          <Segmented
-            variant="underline"
-            label={t.title}
-            value={filter}
-            onChange={setFilter}
-            options={filters.map((key) => ({ value: key, label: t.filters[key], count: key === "all" || key === "resolved" ? undefined : inbox?.summary[key] || undefined }))}
-          />
-          <div style={{ overflowY: "auto", display: "grid", alignContent: "start", gridAutoRows: "max-content", gap: 2, minHeight: 0, margin: "0 -4px", padding: "0 4px" }}>
+      {/* List and conversation side by side; on a phone one at a time (see .zx-support-desk). */}
+      <div className="zx-support-desk" data-open={selected ? "true" : "false"}>
+        <aside style={{ ...card, display: "grid", gridTemplateRows: "auto 1fr", gridTemplateColumns: "minmax(0, 1fr)", gap: 10, padding: 12, minHeight: 0 }}>
+          {/* Six statuses do not fit as tabs in this column, so they sit in one select beside the search, with counts. */}
+          <div className="zx-support-search">
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.search} style={input} />
+            <FilterSelect
+              label={t.title}
+              value={filter}
+              onChange={setFilter}
+              options={filters.map((key) => {
+                const count = key === "all" || key === "resolved" ? 0 : inbox?.summary[key] || 0;
+                return { value: key, label: count ? `${t.filters[key]} (${count})` : t.filters[key] };
+              })}
+            />
+          </div>
+          <div style={{ overflowY: "auto", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start", gridAutoRows: "max-content", gap: 2, minHeight: 0, margin: "0 -4px", padding: "0 4px" }}>
             {inboxError && <small style={{ color: "#b45309" }}>{t.error}</small>}
             {inbox && !inbox.threads.length && <p style={{ color: "#94a3b8", textAlign: "center" }}>{t.empty}</p>}
             {inbox?.threads.map((th) => (
-              <button key={th.id} onClick={() => setSelected(th.id)} title={th.subject} style={{ ...row, ...(selected === th.id ? rowActive : {}) }}>
+              <button key={th.id} onClick={() => setSelected(th.id)} title={th.subject} className="zx-support-row" style={{ ...row, ...(selected === th.id ? rowActive : {}) }}>
                 <span style={avatar(th.topic === "emergency")}>{initialOf(who(th))}</span>
-                <span style={{ display: "grid", gap: 3, minWidth: 0 }}>
+                <span style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 3, minWidth: 0 }}>
                   <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
                     <b style={{ ...ellipsis, flex: 1, fontSize: 15 }}>{who(th)}</b>
                     <small style={{ color: "#94a3b8", flexShrink: 0, fontSize: 12 }}>{ago(th.lastMessageAt, now)}</small>
@@ -369,6 +375,7 @@ export default function SupportChatDesk() {
               <div style={{ padding: "12px 16px", borderBottom: "1px solid #eef2f0", display: "grid", gap: 8 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
                   <div style={{ minWidth: 0 }}>
+                    <button type="button" className="zx-support-back" onClick={() => setSelected(null)}>‹ {t.back}</button>
                     <b style={{ fontSize: 17 }}>{thread.customer?.name}</b>
                     {thread.customer?.phone && <a href={`tel:${thread.customer.phone}`} style={{ marginLeft: 8, color: "#64748b" }}>{thread.customer.phone}</a>}
                     <div style={{ ...ellipsis, color: "#475569", fontSize: 13 }}>{thread.subject}</div>
@@ -509,7 +516,7 @@ const card: CSSProperties = { background: "#fff", borderRadius: 20, boxShadow: "
 const input: CSSProperties = { width: "100%", boxSizing: "border-box", padding: "10px 12px", borderRadius: 12, border: "1px solid #dbe4df", background: "#fff", fontSize: 14 };
 const primary: CSSProperties = { border: 0, borderRadius: 12, padding: "11px 16px", background: "#07c160", color: "#fff", fontWeight: 800, cursor: "pointer" };
 const ghost: CSSProperties = { border: "1px solid #dbe4df", borderRadius: 12, padding: "8px 12px", background: "#fff", color: "#0f172a", fontWeight: 700, cursor: "pointer" };
-const row: CSSProperties = { display: "grid", gridTemplateColumns: "40px minmax(0, 1fr)", gap: 12, alignItems: "start", minHeight: "auto", textAlign: "left", border: 0, borderRadius: 14, padding: "10px 10px", background: "transparent", boxShadow: "none", cursor: "pointer", color: "inherit", font: "inherit" };
+const row: CSSProperties = { gap: 12, alignItems: "start", minHeight: "auto", textAlign: "left", border: 0, borderRadius: 14, padding: "10px 10px", background: "transparent", boxShadow: "none", cursor: "pointer", color: "inherit", font: "inherit" };
 const rowActive: CSSProperties = { background: "#ecfdf5" };
 const avatar = (urgent: boolean): CSSProperties => ({ width: 40, height: 40, borderRadius: 999, display: "grid", placeItems: "center", background: urgent ? "#fee2e2" : "#e6f4ee", color: urgent ? "#b91c1c" : "#0f6b4b", fontWeight: 800, fontSize: 16 });
 /** Guests all share one display name, so show their phone instead when there is one. */

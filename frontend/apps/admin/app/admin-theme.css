@@ -1464,7 +1464,6 @@ button.zx-admin-card {
   .zx-page-head__tools { width: 100%; justify-content: space-between; }
   .zx-filter-select { flex: 1 1 140px; max-width: none; }
   .zx-filterbar__meta { width: 100%; justify-content: space-between; margin-left: 0; }
-  .zx-details { grid-template-columns: minmax(0, 1fr); }
   /* the table turns into one card per row */
   .zx-table thead { display: none; }
   .zx-table, .zx-table tbody { display: block; }
@@ -1500,8 +1499,11 @@ button.zx-admin-card {
 }
 @media (max-width: 560px) {
   .zx-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .zx-admin-app .zx-kpi { padding: 12px; gap: 10px; }
-  .zx-kpi__icon { width: 36px; height: 36px; border-radius: 12px; }
+  /* Icon above the text so the label and the full figure get the tile's width. */
+  .zx-admin-app .zx-kpi { flex-direction: column; align-items: flex-start; padding: 12px; gap: 8px; }
+  .zx-kpi__icon { width: 34px; height: 34px; border-radius: 11px; }
+  .zx-kpi__body { width: 100%; }
+  .zx-kpi__body small { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
   .zx-kpi__body b { font-size: 18px; }
   .zx-section { padding: 15px; }
   .zx-drawer__body { padding: 14px 14px 22px; }
@@ -1512,3 +1514,37 @@ button.zx-admin-card {
 .zx-table--plain td { padding: 8px; }
 .zx-table--plain th:first-child, .zx-table--plain td:first-child { padding-left: 0; }
 .zx-table--plain th:last-child, .zx-table--plain td:last-child { padding-right: 0; }
+
+/* ---- support desk: list beside the conversation; one at a time on a phone ---- */
+.zx-support-desk {
+  display: grid;
+  grid-template-columns: minmax(300px, 400px) minmax(0, 1fr);
+  gap: 14px;
+  height: clamp(460px, calc(100dvh - 150px), 960px);
+}
+.zx-support-back { display: none; }
+@media (max-width: 760px) {
+  .zx-support-desk {
+    grid-template-columns: minmax(0, 1fr);
+    height: calc(100dvh - 160px);
+    min-height: 460px;
+  }
+  .zx-support-desk[data-open="false"] > article,
+  .zx-support-desk[data-open="true"] > aside { display: none !important; }
+  .zx-admin-app .zx-support-back {
+    display: block;
+    margin: 0 0 4px;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--zx-green, #07c160);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+}
+/* Classes, not inline grid columns: globals.css collapses inline grids to one column on a phone. */
+.zx-support-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.zx-support-row { display: grid; grid-template-columns: 40px minmax(0, 1fr); }
+@media (max-width: 560px) { .zx-support-search { grid-template-columns: minmax(0, 1fr); } }
