@@ -1,4 +1,6 @@
-export type SecurityRole = "customer" | "partner" | "admin" | "driver";
+// `support_agent` (a ZhaoXi account promoted to answer the support chat) is a session role of its own:
+// it only reaches /api/admin-support-chat, and every policy below denies it.
+export type SecurityRole = "customer" | "partner" | "admin" | "driver" | "support_agent";
 
 export type SecurityActor = {
   role: SecurityRole;

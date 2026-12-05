@@ -12,7 +12,7 @@
     "test:partner-revenue": "tsx --test tests/partner-revenue.test.ts",
     "test:service-translations": "tsx --test tests/service-translation-sync.test.ts tests/service-rename.integration.test.ts",
     "test:partner-orders": "tsx --test tests/partner-order-presentation.test.ts tests/partner-order-notify.integration.test.ts",
-    "test:support": "tsx --test tests/support-chat-rules.test.ts tests/support-thread.integration.test.ts tests/support-chat.integration.test.ts",
+    "test:support": "tsx --test --test-concurrency=1 tests/support-chat-rules.test.ts tests/support-thread.integration.test.ts tests/support-chat.integration.test.ts tests/support-agent.integration.test.ts",
     "test:miniapps": "tsx --test tests/miniapp-registry.integration.test.ts",
     "test:onboarding": "tsx --test tests/partner-onboarding.integration.test.ts",
     "test:admin-overview": "tsx --test tests/admin-overview.test.ts tests/admin-overview.integration.test.ts",

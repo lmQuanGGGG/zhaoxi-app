@@ -8,7 +8,7 @@ type Context = { params: Promise<{ threadId: string }> };
 
 // GET → { thread, messages, events, recentOrders } and marks the customer's messages seen (?peek=1 does not).
 export async function GET(request: Request, { params }: Context) {
-  const { session, response } = await sessionWithRole(request, "admin");
+  const { session, response } = await sessionWithRole(request, "staff");
   if (!session) return response;
   try {
     const peek = new URL(request.url).searchParams.get("peek") === "1";
@@ -20,7 +20,7 @@ export async function GET(request: Request, { params }: Context) {
 
 // POST { message, attachmentIds?, clientMessageId? } → staff reply (pushes the customer, ends the waiting turn).
 export async function POST(request: Request, { params }: Context) {
-  const { session, response } = await sessionWithRole(request, "admin");
+  const { session, response } = await sessionWithRole(request, "staff");
   if (!session) return response;
   try {
     return success(await supportChatService.adminReply(session.userId, (await params).threadId, await readJson(request)), { status: 201 });
@@ -31,7 +31,7 @@ export async function POST(request: Request, { params }: Context) {
 
 // PATCH { action: "assign", agentUserId | null } | { action: "close" } | { action: "reopen" }
 export async function PATCH(request: Request, { params }: Context) {
-  const { session, response } = await sessionWithRole(request, "admin");
+  const { session, response } = await sessionWithRole(request, "staff");
   if (!session) return response;
   try {
     const threadId = (await params).threadId;

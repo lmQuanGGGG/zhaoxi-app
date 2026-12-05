@@ -5,7 +5,7 @@ import { getDb } from "@/db";
 import { organizationMembers, organizations, userRoles, users, wechatLoginSessions } from "@/db/schema";
 import { normalizeAuthLocale, safeAuthReturnUrl, weChatConfiguration } from "@/lib/auth-input";
 
-export type WeChatRole = "customer" | "partner" | "admin" | "driver";
+export type WeChatRole = "customer" | "partner" | "admin" | "driver" | "support_agent";
 export type WeChatLoginState = "waiting_scan" | "confirmed" | "expired" | "error";
 
 export type WeChatClientSession = {

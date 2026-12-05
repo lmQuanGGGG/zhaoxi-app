@@ -1,13 +1,24 @@
 import { authenticatedSession } from "@/lib/auth-request";
 import { failure } from "@/lib/core/api-response";
+import { SUPPORT_AGENT_ROLE, supportAgentService } from "@/lib/services/support-agent-service";
 import { MAX_SUPPORT_ATTACHMENT_BYTES, SupportChatError, supportChatErrorResponse, type SupportUpload } from "@/lib/services/support-chat-service";
 
 // Shared HTTP plumbing of the support chat routes (/api/support-chat for customers,
 // /api/admin-support-chat for staff).
 
-export async function sessionWithRole(request: Request, role: "customer" | "admin") {
+/**
+ * `customer`: the app user. `admin`: admin sessions only (desk settings). `staff`: the support desk —
+ * admins, and promoted support agents whose role is still active (re-checked on every request,
+ * so a demoted agent loses access at once even with a live token).
+ */
+export async function sessionWithRole(request: Request, role: "customer" | "admin" | "staff") {
   const session = await authenticatedSession(request);
   if (!session) return { session: null, response: failure("Sign in required.", 401, undefined, "AUTH_REQUIRED") };
+  if (role === "staff") {
+    if (session.role === "admin") return { session, response: null };
+    if (session.role === SUPPORT_AGENT_ROLE && (await supportAgentService.hasActiveRole(session.userId, SUPPORT_AGENT_ROLE))) return { session, response: null };
+    return { session: null, response: failure("Support staff required.", 403, undefined, "SUPPORT_STAFF_REQUIRED") };
+  }
   if (session.role !== role) return { session: null, response: failure(role === "admin" ? "Admin required." : "Customer required.", 403, undefined, role === "admin" ? "ADMIN_REQUIRED" : "CUSTOMER_REQUIRED") };
   return { session, response: null };
 }

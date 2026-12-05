@@ -130,7 +130,8 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
       path.startsWith("session/") ||
       path.startsWith("qr/") ||
       path === "guest/bootstrap" ||
-      path === "admin/card"
+      path === "admin/card" ||
+      path === "support-agent/login"
     )
   ) {
     return NextResponse.json(
@@ -208,6 +209,7 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
     path === "qr/exchange" ||
     path === "guest/bootstrap" ||
     path === "admin/card" ||
+    path === "support-agent/login" ||
     path === "session/refresh"
   ) {
     const response = NextResponse.json(

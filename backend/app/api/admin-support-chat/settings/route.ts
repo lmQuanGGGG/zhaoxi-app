@@ -6,8 +6,9 @@ import { readJson, sessionWithRole } from "@/lib/support-chat-http";
 export const dynamic = "force-dynamic";
 
 // Support chat settings on the admin page: { chatEnabled, zaloFallbackEnabled, zaloFallbackPhone, zaloFallbackMinutes }.
+// Support agents may read them (the desk shows them); only admins change them.
 export async function GET(request: Request) {
-  const { session, response } = await sessionWithRole(request, "admin");
+  const { session, response } = await sessionWithRole(request, "staff");
   if (!session) return response;
   return success(await supportChatService.settings());
 }

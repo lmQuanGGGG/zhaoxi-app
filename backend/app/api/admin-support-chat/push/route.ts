@@ -7,13 +7,13 @@ export const dynamic = "force-dynamic";
 // Browser push for staff: GET → { publicKey } (null when VAPID keys are not configured),
 // POST { subscription } stores it, DELETE { endpoint } removes it.
 export async function GET(request: Request) {
-  const { session, response } = await sessionWithRole(request, "admin");
+  const { session, response } = await sessionWithRole(request, "staff");
   if (!session) return response;
   return success({ publicKey: supportAdminPushService.publicKey() });
 }
 
 export async function POST(request: Request) {
-  const { session, response } = await sessionWithRole(request, "admin");
+  const { session, response } = await sessionWithRole(request, "staff");
   if (!session) return response;
   try {
     const body = await readJson(request);
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const { session, response } = await sessionWithRole(request, "admin");
+  const { session, response } = await sessionWithRole(request, "staff");
   if (!session) return response;
   return success(await supportAdminPushService.unsubscribe(session.userId, (await readJson(request)).endpoint));
 }

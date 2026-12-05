@@ -16,6 +16,8 @@ Nếu khách chờ quá **15 phút** (cấu hình được) mà chưa ai trả l
 | Mini app | `frontend/apps/miniapp_zhaoxi_support` | Giao diện khách: chủ đề, gắn đơn, chữ + ảnh, lịch sử, trạng thái |
 | App khách | `frontend/apps/customer-mobile` | "Liên hệ ZhaoXi hỗ trợ", tab Tin nhắn và push mở mini app; badge icon app |
 | Web admin | `frontend/apps/admin/app/SupportChatDesk.tsx` | Hộp thư (trang Hỗ trợ và `/support-chat`), cấu hình Zalo, thông báo |
+| | `frontend/apps/admin/app/SupportAgentsPanel.tsx` | Nâng / hạ quyền nhân viên hỗ trợ (mục 9) |
+| Backend | `lib/services/support-agent-service.ts` | Vai trò `support_agent`: tìm tài khoản, nâng, hạ, đăng nhập bằng PIN |
 
 Khi mini app **chưa phát hành** (bản release không có bundle), app khách tự dùng màn hỗ trợ native (vẫn gửi tin vào
 cùng hội thoại), nên cập nhật backend trước và phát hành mini app sau là an toàn.
@@ -73,7 +75,7 @@ Badge icon app đồng bộ với tổng chưa đọc mỗi lần app poll.
 **Nhân viên (web admin):**
 - Tab đang mở: âm báo khi có tin mới của khách, số chưa đọc trên tiêu đề tab `(3) …`, badge trên tiêu đề hộp thư.
 - Bấm **🔔 Bật thông báo trình duyệt** → đăng ký service worker `public/support-chat-sw.js` + web push
-  (`/api/admin-support-chat/push`). Tin mới của khách gửi cho người phụ trách, chưa ai nhận thì gửi mọi admin.
+  (`/api/admin-support-chat/push`). Tin mới của khách gửi cho người phụ trách, chưa ai nhận thì gửi mọi admin và mọi nhân viên hỗ trợ.
   Bấm thông báo → `/support-chat?thread=<id>`.
 - Cần biến môi trường backend `ZHAOXI_WEB_PUSH_PUBLIC_KEY` / `ZHAOXI_WEB_PUSH_PRIVATE_KEY` (dùng chung với partner
   web push; tạo bằng `npx web-push generate-vapid-keys`). Thiếu VAPID thì chỉ có thông báo khi tab đang mở.
@@ -91,7 +93,8 @@ Khách (Bearer phiên app; mini app gọi qua `bridge.request`):
 | GET | `/api/support-chat/attachments/:id` | Tải ảnh (chủ hội thoại hoặc admin) |
 | GET | `/api/support-chat/cron` | Quét Zalo (CRON_SECRET) |
 
-Admin (role `admin`; web admin proxy `/api/support-chat/*` → `/api/admin-support-chat/*`):
+Nhân viên (phiên `admin` hoặc `support_agent` còn quyền; web admin proxy `/api/support-chat/*` → `/api/admin-support-chat/*`).
+Riêng `PATCH /settings` chỉ admin. Hộp thư trả thêm `viewerRole` (`admin` | `support_agent`).
 
 | Method | Path | |
 | --- | --- | --- |
@@ -154,3 +157,34 @@ TEST_DATABASE_URL=postgres://… npm run test:support
 Postgres (`support-chat.integration.test.ts`, `support-thread.integration.test.ts`): chưa tới 15 phút không gửi, đúng
 15 phút gửi đúng một tin, quét chồng nhau không gửi trùng, nhân viên trả lời thì kết thúc lượt, lượt mới gửi lại,
 tắt cấu hình thì không gửi, ảnh, quyền xem ảnh, trạng thái đã xem, nhận / đóng / mở lại, cron cần `CRON_SECRET`.
+
+## 9. Nhân viên hỗ trợ (`support_agent`)
+
+Admin nâng một tài khoản ZhaoXi có sẵn lên **nhân viên hỗ trợ** để người đó trả lời chat bằng **tên của mình**
+(khách thấy tên, không còn "ZhaoXi Admin"), thấy **đúng hộp thư admin thấy**, nhận/đóng/mở lại chat và nhận web push.
+
+- **Nâng / hạ quyền:** web admin → Hỗ trợ → nút **Nhân viên hỗ trợ** → tìm theo SĐT (gõ `0907 770 001` vẫn ra
+  `+84907770001`), email, tên đăng nhập hoặc tên → **Nâng cấp**. Danh sách nhân viên hiện bên dưới, **Hạ quyền** để thu hồi.
+  Không nâng được tài khoản khách tạm (guest) hay tài khoản bị khoá. Mỗi lần nâng / hạ ghi vào nhật ký vận hành
+  (`operations_audit_logs`, area `support-agents`, action `support-agent.grant` / `support-agent.revoke`).
+- **Đăng nhập:** mở web admin → **"Nhân viên hỗ trợ? Đăng nhập bằng tài khoản ZhaoXi"** → SĐT (hoặc tên đăng nhập) + **mã PIN 6 số**
+  người đó đặt trong app ZhaoXi (Cá nhân → Bảo mật & mã PIN). Sai 5 lần khoá 15 phút. PIN được kiểm trước, nên nhập sai
+  không lộ ai là nhân viên. Phiên có vai trò `support_agent`, hạn làm mới 7 ngày.
+- **Phạm vi:** phiên `support_agent` chỉ được `/api/admin-support-chat/*` (không sửa cấu hình). Mọi API admin khác trả 401/403
+  (test quét toàn bộ route admin). Trên web admin, nhân viên mở trang nào cũng về `/support-chat`; không thấy nút cấu hình
+  và quản lý nhân viên.
+- **Hạ quyền có hiệu lực ngay:** `user_roles.is_active = false`, mọi phiên `support_agent` của người đó bị thu hồi, xoá đăng ký
+  web push (trừ khi họ cũng là admin); API hộp thư còn kiểm vai trò ở **mỗi** request nên token cũ cũng bị từ chối.
+  Nâng lại thì dùng lại được ngay.
+
+API (chỉ admin; web admin proxy `/api/support-agents` → `/api/admin-support-agents`):
+
+| Method | Path | |
+| --- | --- | --- |
+| GET | `/api/admin-support-agents[?q=]` | `{ agents }`, có `q` thì thêm `results` (kết quả tìm, kèm `isAgent`, `isAdmin`) |
+| POST | `/api/admin-support-agents` | `{ userId }` → nâng (201; đã là nhân viên → 200, không ghi log) |
+| DELETE | `/api/admin-support-agents` | `{ userId }` → hạ, trả `sessionsEnded` |
+| POST | `/api/auth/support-agent/login` | `{ login, pin, deviceId?, deviceName? }` → phiên `support_agent` |
+
+**Không cần migration:** vai trò lưu trong `user_roles.role` / `auth_sessions.role` (varchar, không có CHECK). Test:
+`TEST_DATABASE_URL=… npm run test:support` (gồm `tests/support-agent.integration.test.ts`).
