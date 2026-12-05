@@ -604,12 +604,236 @@ button.zx-admin-card {
   box-shadow: none;
 }
 
+/* ---------- panel kit (_components/panel-kit.tsx) ----------
+ * The pieces every panel inside the shell shares: heading with a clay icon, section titles,
+ * KPI tiles, the glass segmented control / underline tabs, toggle tags, inline marks. */
+.zx-admin-phead {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+}
+.zx-admin-phead__icon {
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 17px;
+  background: var(--zx-surface);
+  box-shadow: var(--zx-shadow-card);
+}
+.zx-admin-phead--h2 .zx-admin-phead__icon {
+  width: 44px;
+  height: 44px;
+  flex-basis: 44px;
+  border-radius: 14px;
+}
+.zx-admin-phead__text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+  align-self: center;
+}
+.zx-admin-phead__text :is(h1, h2) {
+  margin: 0;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.zx-admin-phead__text h1 { font-size: clamp(20px, 2.2vw, 25px); }
+.zx-admin-phead__text h2 { font-size: 18px; }
+.zx-admin-phead__text :is(p, small) {
+  margin: 0;
+  color: var(--zx-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.zx-admin-phead__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-self: center;
+}
+
+.zx-admin-stitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--zx-ink);
+  font-weight: 800;
+}
+
+.zx-admin-stats {
+  display: grid;
+  gap: 10px;
+}
+.zx-admin-stat {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: var(--zx-r-md);
+  background: var(--zx-surface);
+  box-shadow: 0 6px 22px rgba(15, 23, 42, 0.07);
+}
+.zx-admin-stat__icon {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--zx-surface-muted);
+}
+.zx-admin-stat__body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.zx-admin-stat__body small {
+  overflow: hidden;
+  color: var(--zx-muted);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.zx-admin-stat__body b {
+  color: var(--zx-ink);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.zx-admin-stat__body em {
+  color: var(--zx-subtle);
+  font-size: 11.5px;
+  font-style: normal;
+}
+.zx-admin-stat--alert .zx-admin-stat__body b { color: var(--zx-danger); }
+
+/* Segmented control inside panels: same glass as the overview, may scroll sideways on phones. */
+.zx-admin-segment--panel {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  vertical-align: middle;
+}
+.zx-admin-segment--panel::-webkit-scrollbar { display: none; }
+.zx-admin-segment--panel button,
+.zx-admin-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.zx-admin-tabs {
+  display: flex;
+  gap: 4px;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  box-shadow: inset 0 -1px 0 rgba(15, 23, 42, 0.08);
+}
+.zx-admin-tabs::-webkit-scrollbar { display: none; }
+.zx-admin-tabs button {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--zx-muted);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.zx-admin-tabs button.is-active {
+  color: var(--zx-ink);
+  box-shadow: inset 0 -2px 0 var(--zx-green);
+}
+.zx-admin-tabs button:not(.is-active):hover { color: var(--zx-ink); }
+.zx-admin-count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--zx-green);
+  color: #fff;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 800;
+}
+
+/* Toggle tags (segments, labels): soft square chips, the selected ones carry the accent. */
+.zx-admin-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.zx-admin-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--zx-surface-muted);
+  color: var(--zx-muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.zx-admin-tag.is-on {
+  background: var(--zx-green-soft);
+  color: var(--zx-green-strong);
+}
+
+.zx-admin-mark {
+  margin-right: 3px;
+}
+
+/* Small primary action used next to headings (instead of hand-coloured inline buttons). */
+.zx-admin-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--zx-green);
+  color: #fff;
+  font-weight: 750;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(7, 193, 96, 0.22);
+}
+.zx-admin-action--quiet {
+  background: var(--zx-glass-strong);
+  color: var(--zx-ink);
+  box-shadow: inset 0 1px 0 #fff, 0 6px 18px rgba(15, 23, 42, 0.08);
+}
+
 /* The global button style (lift + shadow) does not fit rows, segments and list buttons. */
-.zx-admin-app :is(button.zx-admin-list__row, .zx-admin-segment button, button.zx-admin-link, button.zx-admin-icon-button):is(*, :hover, :active) {
+.zx-admin-app :is(button.zx-admin-list__row, .zx-admin-segment button, .zx-admin-tabs button, button.zx-admin-tag, button.zx-admin-link, button.zx-admin-icon-button):is(*, :hover, :active) {
   transform: none;
 }
-.zx-admin-app :is(button.zx-admin-list__row, .zx-admin-segment button:not(.is-active), button.zx-admin-link):is(*, :hover, :active) {
+.zx-admin-app :is(button.zx-admin-list__row, .zx-admin-segment button:not(.is-active), button.zx-admin-tag, button.zx-admin-link):is(*, :hover, :active) {
   box-shadow: none;
+}
+.zx-admin-app .zx-admin-tabs button.is-active:is(*, :hover, :active) {
+  box-shadow: inset 0 -2px 0 var(--zx-green);
 }
 
 /* ---------- small screens ---------- */
@@ -623,6 +847,9 @@ button.zx-admin-card {
   .zx-admin-kpi { padding: 14px; }
   .zx-admin-hero__tools { width: 100%; justify-content: space-between; }
   .zx-admin-mini-kpis { grid-template-columns: minmax(0, 1fr); }
+  .zx-admin-phead { flex-wrap: wrap; }
+  .zx-admin-phead__actions { width: 100%; }
+  .zx-admin-stats { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .zx-admin-list > li { flex-wrap: wrap; }
   .zx-admin-list > li .zx-admin-list__value { margin-left: auto; }
 }
