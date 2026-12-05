@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { overviewPeriod, overviewWindows, summarizePlatformOverview, type OverviewOrderRow } from "@/lib/services/admin-overview";
+import { overviewPeriod, overviewWindows, summarizePlatformOverview, type OverviewModuleRow, type OverviewOrderRow } from "@/lib/services/admin-overview";
 
 // 2026-12-05 10:00 in Vietnam (UTC+7).
 const NOW = new Date("2026-12-05T03:00:00Z");
 const windows = overviewWindows(7, NOW);
 const FOOD = "m-food";
 const CAR = "m-car";
-const modules = [
+const modules: OverviewModuleRow[] = [
   { id: FOOD, code: "food", sortOrder: 1, names: { "vi-VN": "Đặt món" } },
   { id: CAR, code: "car-rental", sortOrder: 4, names: { "vi-VN": "Thuê xe" } },
   { id: "m-visa", code: "visa", sortOrder: 3, names: {} },
