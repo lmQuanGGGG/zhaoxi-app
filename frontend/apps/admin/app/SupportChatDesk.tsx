@@ -322,7 +322,7 @@ export default function SupportChatDesk() {
             onChange={setFilter}
             options={filters.map((key) => ({ value: key, label: t.filters[key], count: key === "all" || key === "resolved" ? undefined : inbox?.summary[key] || undefined }))}
           />
-          <div style={{ overflowY: "auto", display: "grid", alignContent: "start", gap: 6, minHeight: 0 }}>
+          <div style={{ overflowY: "auto", display: "grid", alignContent: "start", gridAutoRows: "max-content", gap: 6, minHeight: 0 }}>
             {inboxError && <small style={{ color: "#b45309" }}>{t.error}</small>}
             {inbox && !inbox.threads.length && <p style={{ color: "#94a3b8", textAlign: "center" }}>{t.empty}</p>}
             {inbox?.threads.map((th) => (
@@ -380,7 +380,7 @@ export default function SupportChatDesk() {
                 </div>
               </div>
 
-              <div ref={listRef} style={{ overflowY: "auto", padding: 16, display: "grid", alignContent: "start", gap: 8, background: "linear-gradient(180deg,#f8fbf9,#f3f7f5)", minHeight: 0 }}>
+              <div ref={listRef} style={{ overflowY: "auto", padding: 16, display: "grid", alignContent: "start", gridAutoRows: "max-content", gap: 8, background: "linear-gradient(180deg,#f8fbf9,#f3f7f5)", minHeight: 0 }}>
                 {messages.map((m) => <Bubble key={m.id} m={m} t={t} onRetry={() => send(m)} />)}
               </div>
 
@@ -495,7 +495,7 @@ const card: CSSProperties = { background: "#fff", borderRadius: 20, boxShadow: "
 const input: CSSProperties = { width: "100%", boxSizing: "border-box", padding: "10px 12px", borderRadius: 12, border: "1px solid #dbe4df", background: "#fff", fontSize: 14 };
 const primary: CSSProperties = { border: 0, borderRadius: 12, padding: "11px 16px", background: "#07c160", color: "#fff", fontWeight: 800, cursor: "pointer" };
 const ghost: CSSProperties = { border: "1px solid #dbe4df", borderRadius: 12, padding: "8px 12px", background: "#fff", color: "#0f172a", fontWeight: 700, cursor: "pointer" };
-const row: CSSProperties = { display: "grid", gap: 4, textAlign: "left", border: 0, borderRadius: 14, padding: "10px 12px", background: "transparent", cursor: "pointer", color: "inherit", font: "inherit" };
+const row: CSSProperties = { display: "grid", gap: 4, minHeight: "auto", textAlign: "left", border: 0, borderRadius: 14, padding: "10px 12px", background: "transparent", cursor: "pointer", color: "inherit", font: "inherit" };
 const ellipsis: CSSProperties = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 };
 const check: CSSProperties = { display: "flex", alignItems: "center", gap: 9, fontWeight: 700 };
 const pill = (bg: string): CSSProperties => ({ minWidth: 20, height: 20, padding: "0 6px", borderRadius: 99, background: bg, color: "#fff", fontSize: 12, fontWeight: 800, display: "inline-grid", placeItems: "center", boxSizing: "border-box" });
