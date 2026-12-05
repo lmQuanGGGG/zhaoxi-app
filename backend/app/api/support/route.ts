@@ -51,7 +51,7 @@ export async function POST(request: Request) {
       const row = await supportService.create({
         userId: gate.session.userId,
         organizationId: gate.session.organizationId,
-        role: gate.session.role,
+        role: gate.session.role === "support_agent" ? undefined : gate.session.role,
         locale: String(body.locale || "vi-VN"),
         subject: String(body.subject || "ZhaoXi Support"),
       });

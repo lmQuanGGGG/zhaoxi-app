@@ -5,7 +5,7 @@ import { authSessions, organizationMembers, organizations, users } from "@/db/sc
 import type { WeChatRole } from "@/lib/services/wechat-auth-service";
 
 const ACCESS_TTL_MS = 15 * 60 * 1000;
-const refreshDays: Record<WeChatRole, number> = { customer: 30, partner: 14, admin: 1, driver: 7 };
+const refreshDays: Record<WeChatRole, number> = { customer: 30, partner: 14, admin: 1, driver: 7, support_agent: 7 };
 const DAY = 24 * 60 * 60 * 1000;
 
 function token() { return crypto.randomBytes(48).toString("base64url"); }
@@ -46,7 +46,7 @@ async function toPublicSession(row: typeof authSessions.$inferSelect, user: Sess
   return {
     sessionId:row.id, role:row.role as WeChatRole, userId:user.id, displayName:user.nickname||"WeChat User",
     phone:user.phone||undefined, avatarUrl:user.avatarUrl||undefined, organizationId:org?.id, organizationName:org?.name,
-    organizationCode:org?.code, organizationType:org?.type, authMethod:user.isGuest?"guest":(row.role==="admin"||row.role==="driver"?"internal":((row.role==="customer"||row.role==="partner")&&user.wechatOpenId?"wechat":(row.role==="customer"||row.role==="partner")&&user.phone?"otp":"qr")),
+    organizationCode:org?.code, organizationType:org?.type, authMethod:user.isGuest?"guest":(row.role==="admin"||row.role==="driver"||row.role==="support_agent"?"internal":((row.role==="customer"||row.role==="partner")&&user.wechatOpenId?"wechat":(row.role==="customer"||row.role==="partner")&&user.phone?"otp":"qr")),
     accessExpiresAt:row.accessExpiresAt.toISOString(), refreshExpiresAt:row.refreshExpiresAt.toISOString(),
   };
 }

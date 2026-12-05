@@ -70,7 +70,11 @@ export class CustomerPinService {
     return { configured: true };
   }
 
-  async login(input: Record<string, unknown>) {
+  /**
+   * Checks a phone/username + 6-digit PIN with the usual lockout (5 wrong tries → 15 minutes) and
+   * returns the account. Shared by the app sign-in and the support agent sign-in on the admin web.
+   */
+  async verify(input: Record<string, unknown>) {
     const phone = normalizePhone(input.phone);
     const username = normalizeUsername(input.username);
     const legacyEmail = normalizeLegacyEmail(input.username);
@@ -101,6 +105,11 @@ export class CustomerPinService {
       throw new CustomerPinError(attempts >= MAX_ATTEMPTS ? "PIN_LOCKED" : "LOGIN_FAILED", attempts >= MAX_ATTEMPTS ? 429 : 401, "Mã PIN không chính xác.");
     }
     await db.update(users).set({ pinFailedAttempts: 0, pinLockedUntil: null, updatedAt: new Date() }).where(eq(users.id, user.id));
+    return user;
+  }
+
+  async login(input: Record<string, unknown>) {
+    const user = await this.verify(input);
     return sessionService.issue({
       userId: user.id,
       role: input.role === "partner" ? "partner" : "customer",

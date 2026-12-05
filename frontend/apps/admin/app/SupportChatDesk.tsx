@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { useZhaoXiLocale } from "@zhaoxi/i18n";
 import { Art3D } from "@zhaoxi/ui";
 import { Mark, Segmented } from "./_components/panel-kit";
+import SupportAgentsPanel, { agentsButtonLabel } from "./SupportAgentsPanel";
 
 // Staff side of the "Hỗ trợ ZhaoXi" chat: inbox, conversation, reply with photos, assign, close/reopen,
 // the Zalo fallback settings, and alerts (sound + tab title + browser notifications).
@@ -24,7 +25,7 @@ type Thread = {
   awaitingReplySince: string | null; zaloFallbackSentAt: string | null; zaloFallbackDueAt: string | null;
 };
 type Settings = { chatEnabled: boolean; zaloFallbackEnabled: boolean; zaloFallbackPhone: string; zaloFallbackMinutes: number };
-type Inbox = { me: string; threads: Thread[]; agents: { id: string; name: string }[]; summary: Record<string, number>; settings: Settings };
+type Inbox = { me: string; threads: Thread[]; agents: { id: string; name: string }[]; summary: Record<string, number>; settings: Settings; viewerRole?: "admin" | "support_agent" };
 type Detail = { thread: Thread; messages: Message[]; recentOrders: { id: string; requestCode: string; title: string | null; status: string }[] };
 
 const copy = {
@@ -138,6 +139,7 @@ export default function SupportChatDesk() {
   const [now, setNow] = useState(() => Date.now());
   const [push, setPush] = useState<"off" | "on" | "denied" | "local">("off");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [agentsOpen, setAgentsOpen] = useState(false);
   const seenRef = useRef<Map<string, string> | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -294,6 +296,7 @@ export default function SupportChatDesk() {
   }
 
   const me = inbox?.me || null;
+  const isAdmin = inbox?.viewerRole !== "support_agent";
   const thread = detail?.thread || inbox?.threads.find((th) => th.id === selected) || null;
   const filters = Object.keys(t.filters) as Filter[];
 
@@ -303,11 +306,17 @@ export default function SupportChatDesk() {
         <h2 style={{ margin: 0, display: "inline-flex", alignItems: "center", gap: 10, fontSize: 22 }}>
           <Art3D kind="help" size={30} />{t.title}{unread > 0 && <span style={pill("#ef4444")}>{unread}</span>}
         </h2>
-        {inbox && (
+        {/* Support agents answer chats; settings and agent management stay with admins. */}
+        {inbox && isAdmin && (
           <button type="button" onClick={() => setSettingsOpen((v) => !v)} aria-expanded={settingsOpen} title={t.settings} style={{ ...ghost, display: "inline-flex", alignItems: "center", gap: 8, padding: "6px 12px", fontWeight: 600 }}>
             <Art3D kind="gear" size={16} />
             <span style={tag(inbox.settings.chatEnabled ? "#dcfce7" : "#fee2e2", inbox.settings.chatEnabled ? "#166534" : "#991b1b")}>{inbox.settings.chatEnabled ? t.chatOnShort : t.chatOffShort}</span>
             <span style={{ color: "#475569" }}>Zalo {inbox.settings.zaloFallbackEnabled ? `${inbox.settings.zaloFallbackPhone} · ${inbox.settings.zaloFallbackMinutes}′` : t.off}</span>
+          </button>
+        )}
+        {inbox && isAdmin && (
+          <button type="button" onClick={() => setAgentsOpen((v) => !v)} aria-expanded={agentsOpen} style={{ ...ghost, display: "inline-flex", alignItems: "center", gap: 8, padding: "6px 12px", fontWeight: 600 }}>
+            <Art3D kind="people" size={16} />{agentsButtonLabel(locale)}
           </button>
         )}
         <button type="button" className="zx-admin-action zx-admin-action--quiet" onClick={enablePush} disabled={push === "on" || push === "denied"} style={{ marginLeft: "auto" }}>
@@ -316,7 +325,8 @@ export default function SupportChatDesk() {
         </button>
       </header>
 
-      {inbox && settingsOpen && <SettingsCard initial={inbox.settings} t={t} onSaved={loadInbox} />}
+      {inbox && isAdmin && agentsOpen && <SupportAgentsPanel onChanged={loadInbox} />}
+      {inbox && isAdmin && settingsOpen && <SettingsCard initial={inbox.settings} t={t} onSaved={loadInbox} />}
 
       <div style={{ display: "grid", gridTemplateColumns: "minmax(300px, 400px) minmax(0, 1fr)", gap: 14, height: "clamp(460px, calc(100dvh - 150px), 960px)" }}>
         <aside style={{ ...card, display: "grid", gridTemplateRows: "auto auto 1fr", gap: 10, padding: 12, minHeight: 0 }}>

@@ -22,12 +22,16 @@ type SessionGate =
   | { ok: true; session: PublicAuthSession }
   | { ok: false; response: Response };
 
-export async function requireSession(request: Request, roles?: readonly SecurityRole[]): Promise<SessionGate> {
+// Routes that ask for "any signed-in user" mean the four platform roles. A support agent session
+// only exists for the support chat desk and must opt in explicitly.
+const PLATFORM_ROLES: readonly SecurityRole[] = ["customer", "partner", "admin", "driver"];
+
+export async function requireSession(request: Request, roles: readonly SecurityRole[] = PLATFORM_ROLES): Promise<SessionGate> {
   const session = await authenticatedSession(request);
   if (!session) {
     return { ok: false, response: failure("Authentication required.", 401, undefined, "AUTH_REQUIRED") };
   }
-  if (roles && !roles.includes(session.role)) {
+  if (!roles.includes(session.role)) {
     return { ok: false, response: failure("Access denied.", 403, undefined, "ACCESS_DENIED") };
   }
   return { ok: true, session };

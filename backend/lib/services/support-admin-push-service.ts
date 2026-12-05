@@ -6,7 +6,7 @@ import { adminSupportPushSubscriptions, userRoles } from "@/db/schema";
 
 // Browser push for ZhaoXi staff on the admin web (service worker `support-chat-sw.js`).
 // Uses the same VAPID keys as partner web push; without them it does nothing.
-// New customer messages go to the thread's assignee, or to every active admin while unassigned.
+// New customer messages go to the thread's assignee, or to all staff (admins and support agents) while unassigned.
 
 const publicKey = process.env.ZHAOXI_WEB_PUSH_PUBLIC_KEY || "";
 const privateKey = process.env.ZHAOXI_WEB_PUSH_PRIVATE_KEY || "";
@@ -36,12 +36,18 @@ export class SupportAdminPushService {
     return { subscribed: false };
   }
 
+  /** Who gets a new-message push: the assignee if still staff, otherwise every admin and support agent. */
+  async recipients(assignedAdminUserId: string | null) {
+    // Staff = admins and active support agents (a demoted agent stops getting pushes).
+    const staff = await getDb().select({ userId: userRoles.userId }).from(userRoles).where(and(inArray(userRoles.role, ["admin", "support_agent"]), eq(userRoles.isActive, true)));
+    const staffIds = new Set(staff.map((row) => row.userId));
+    return assignedAdminUserId && staffIds.has(assignedAdminUserId) ? [assignedAdminUserId] : [...staffIds];
+  }
+
   async notify(message: AdminSupportPush) {
     if (!vapidDetails) return { sent: 0, enabled: false };
     const db = getDb();
-    const admins = await db.select({ userId: userRoles.userId }).from(userRoles).where(and(eq(userRoles.role, "admin"), eq(userRoles.isActive, true)));
-    const adminIds = new Set(admins.map((row) => row.userId));
-    const targets = message.assignedAdminUserId && adminIds.has(message.assignedAdminUserId) ? [message.assignedAdminUserId] : [...adminIds];
+    const targets = await this.recipients(message.assignedAdminUserId);
     if (!targets.length) return { sent: 0, enabled: true };
     const subscriptions = await db.select().from(adminSupportPushSubscriptions).where(inArray(adminSupportPushSubscriptions.userId, targets));
     const payload = JSON.stringify({ title: message.title, body: message.body, url: `/support-chat?thread=${message.threadId}`, tag: `zhaoxi-support-${message.threadId}` });

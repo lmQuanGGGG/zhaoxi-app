@@ -477,8 +477,9 @@ export class SupportChatService {
 
   async agents() {
     const db = getDb();
-    const roles = await db.select({ userId: userRoles.userId }).from(userRoles).where(and(eq(userRoles.role, "admin"), eq(userRoles.isActive, true)));
-    const ids = roles.map((r) => r.userId);
+    // Admins and promoted support agents can be assigned a chat.
+    const roles = await db.select({ userId: userRoles.userId }).from(userRoles).where(and(inArray(userRoles.role, ["admin", "support_agent"]), eq(userRoles.isActive, true)));
+    const ids = [...new Set(roles.map((r) => r.userId))];
     const rows = ids.length ? await db.select({ id: users.id, nickname: users.nickname, email: users.email, phone: users.phone }).from(users).where(inArray(users.id, ids)) : [];
     return rows.map((u) => ({ id: u.id, name: displayName(u) || u.id }));
   }

@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 // POST multipart { file } or JSON { base64 } → a photo id for the next staff reply.
 export async function POST(request: Request) {
-  const { session, response } = await sessionWithRole(request, "admin");
+  const { session, response } = await sessionWithRole(request, "staff");
   if (!session) return response;
   try {
     return success(await supportChatService.upload({ userId: session.userId, role: "admin" }, await readSupportUpload(request)), { status: 201 });
