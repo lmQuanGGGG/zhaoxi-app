@@ -1,6 +1,7 @@
 import {eq} from "drizzle-orm";
 import {getDb} from "@/db";
 import {customerSupportSettings} from "@/db/schema";
+import {clampZaloMinutes,DEFAULT_ZALO_MINUTES,DEFAULT_ZALO_PHONE,normalizeZaloPhone} from "@/lib/services/support-chat-rules";
 
 export const DEFAULT_CUSTOMER_SUPPORT_SETTINGS={
   scope:"default",
@@ -13,12 +14,25 @@ export const DEFAULT_CUSTOMER_SUPPORT_SETTINGS={
   wechatQrUrl:"/support-qr/wechat.png",
   zaloChatUrl:"zalo://",
   wechatChatUrl:"weixin://",
+  chatEnabled:true,
+  zaloFallbackEnabled:true,
+  zaloFallbackPhone:DEFAULT_ZALO_PHONE,
+  zaloFallbackMinutes:DEFAULT_ZALO_MINUTES,
 } as const;
+
+export class SupportSettingsError extends Error{}
 
 const publicUrl=(value:unknown,fallback:string)=>{
  const url=String(value??"").trim();
  return /^(https?:\/\/|\/|zalo:\/\/|weixin:\/\/)/i.test(url)?url.slice(0,2000):fallback;
 };
+
+function zaloPhone(value:unknown,current:string){
+ if(value===undefined)return current;
+ const phone=normalizeZaloPhone(value);
+ if(!phone)throw new SupportSettingsError("ZALO_PHONE_INVALID");
+ return phone;
+}
 
 export class CustomerSupportSettingsService{
  async get(){
@@ -39,6 +53,11 @@ export class CustomerSupportSettingsService{
      wechatQrUrl:publicUrl(input?.wechatQrUrl,current.wechatQrUrl||DEFAULT_CUSTOMER_SUPPORT_SETTINGS.wechatQrUrl),
      zaloChatUrl:publicUrl(input?.zaloChatUrl,current.zaloChatUrl||DEFAULT_CUSTOMER_SUPPORT_SETTINGS.zaloChatUrl),
      wechatChatUrl:publicUrl(input?.wechatChatUrl,current.wechatChatUrl||DEFAULT_CUSTOMER_SUPPORT_SETTINGS.wechatChatUrl),
+     // Support chat fields keep their stored value when a client that does not know them saves the form.
+     chatEnabled:input?.chatEnabled===undefined?current.chatEnabled:input.chatEnabled!==false,
+     zaloFallbackEnabled:input?.zaloFallbackEnabled===undefined?current.zaloFallbackEnabled:input.zaloFallbackEnabled!==false,
+     zaloFallbackPhone:zaloPhone(input?.zaloFallbackPhone,current.zaloFallbackPhone),
+     zaloFallbackMinutes:input?.zaloFallbackMinutes===undefined?current.zaloFallbackMinutes:clampZaloMinutes(input.zaloFallbackMinutes,current.zaloFallbackMinutes),
      updatedByUserId:userId||null,
      updatedAt:new Date(),
    };

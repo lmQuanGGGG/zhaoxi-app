@@ -333,6 +333,12 @@ export const customerSupportSettings = pgTable("customer_support_settings", {
   wechatQrUrl: text("wechat_qr_url"),
   zaloChatUrl: text("zalo_chat_url"),
   wechatChatUrl: text("wechat_chat_url"),
+  // Support chat (migration 0017): staff answer in the app; when nobody answers a waiting customer within
+  // `zaloFallbackMinutes`, the chat posts this Zalo number once per waiting turn.
+  chatEnabled: boolean("chat_enabled").notNull().default(true),
+  zaloFallbackEnabled: boolean("zalo_fallback_enabled").notNull().default(true),
+  zaloFallbackPhone: varchar("zalo_fallback_phone", { length: 20 }).notNull().default("0961499943"),
+  zaloFallbackMinutes: integer("zalo_fallback_minutes").notNull().default(15),
   updatedByUserId: uuid("updated_by_user_id").references(() => users.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -496,9 +502,17 @@ export const customerSupportThreads = pgTable("customer_support_threads", {
   firstRespondedAt: timestamp("first_responded_at", { withTimezone: true }),
   resolvedAt: timestamp("resolved_at", { withTimezone: true }),
   lastMessageAt: timestamp("last_message_at", { withTimezone: true }).notNull().defaultNow(),
+  // Migration 0017: topic picked in the support mini app and the order the customer attached.
+  topic: varchar("topic", { length: 32 }).notNull().default("other"),
+  requestId: uuid("request_id").references(() => serviceRequests.id, { onDelete: "set null" }),
+  // First unanswered customer message of the current waiting turn; null once staff answer.
+  awaitingReplySince: timestamp("awaiting_reply_since", { withTimezone: true }),
+  // The Zalo fallback for the current waiting turn went out (cleared with awaitingReplySince).
+  zaloFallbackSentAt: timestamp("zalo_fallback_sent_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
+  index("customer_support_threads_awaiting_idx").on(table.awaitingReplySince).where(sql`${table.awaitingReplySince} IS NOT NULL AND ${table.zaloFallbackSentAt} IS NULL`),
   index("customer_support_threads_customer_idx").on(table.customerId, table.lastMessageAt),
   index("customer_support_threads_assignment_idx").on(table.assignedAdminUserId, table.status, table.lastMessageAt),
   index("customer_support_threads_escalation_idx").on(table.escalationLevel, table.status, table.lastMessageAt),
@@ -513,9 +527,14 @@ export const customerSupportMessages = pgTable("customer_support_messages", {
   body: text("body").notNull(),
   customerReadAt: timestamp("customer_read_at", { withTimezone: true }),
   adminReadAt: timestamp("admin_read_at", { withTimezone: true }),
+  // Migration 0017: "text" | "zalo_fallback" | "system"; metadata carries e.g. { zaloPhone, zaloUrl, minutes }.
+  kind: varchar("kind", { length: 24 }).notNull().default("text"),
+  metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+  clientMessageId: varchar("client_message_id", { length: 64 }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
   index("customer_support_messages_thread_idx").on(table.threadId, table.createdAt),
+  uniqueIndex("customer_support_messages_client_uidx").on(table.threadId, table.clientMessageId).where(sql`${table.clientMessageId} IS NOT NULL`),
 ]);
 
 export const supportSlaPolicies = pgTable("support_sla_policies", {
@@ -1689,3 +1708,33 @@ export const miniappReleases = pgTable("miniapp_releases", {
   check("miniapp_releases_status_check", sql`"status" IN ('draft', 'published', 'rolled_back')`),
   check("miniapp_releases_rollout_check", sql`"rollout_percent" BETWEEN 0 AND 100`),
 ]);
+
+// Support chat photos (migration 0017). Uploaded before the message is sent (thread/message null),
+// then bound to the message; unsent uploads are visible to their uploader only.
+export const customerSupportAttachments = pgTable("customer_support_attachments", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  threadId: uuid("thread_id").references(() => customerSupportThreads.id, { onDelete: "cascade" }),
+  messageId: uuid("message_id").references(() => customerSupportMessages.id, { onDelete: "cascade" }),
+  uploaderRole: varchar("uploader_role", { length: 16 }).notNull(),
+  uploaderUserId: uuid("uploader_user_id").references(() => users.id, { onDelete: "set null" }),
+  mimeType: varchar("mime_type", { length: 32 }).notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  width: integer("width"),
+  height: integer("height"),
+  data: bytea("data").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("customer_support_attachments_message_idx").on(table.messageId),
+  index("customer_support_attachments_pending_idx").on(table.uploaderUserId, table.createdAt),
+]);
+
+// Browser push subscriptions of admin staff for new support messages (migration 0017).
+export const adminSupportPushSubscriptions = pgTable("admin_support_push_subscriptions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  endpoint: text("endpoint").notNull().unique(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index("admin_support_push_subscriptions_user_idx").on(table.userId)]);

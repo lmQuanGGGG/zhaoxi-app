@@ -9,7 +9,7 @@ import { customerMobilePushDevices, customerNotificationPreferences, modules, se
 type Locale = "vi-VN" | "zh-CN" | "zh-TW" | "en-US";
 type Category = "order" | "housing" | "travel" | "payment" | "message" | "promotion";
 type Copy = Record<Locale, { title: string; body: string }>;
-type ExpoMessage = { to: string; title: string; body: string; sound: "default"; priority: "high" | "normal"; channelId: string; data: Record<string, unknown>; ttl?: number };
+type ExpoMessage = { to: string; title: string; body: string; sound: "default"; priority: "high" | "normal"; channelId: string; data: Record<string, unknown>; ttl?: number; badge?: number };
 type ExpoTicket = { status?: string; details?: { error?: string } };
 
 const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
@@ -101,7 +101,11 @@ function runInBackground(task: () => Promise<unknown>) {
 }
 
 export class CustomerMobilePushService {
-  async sendToUser(userId: string, category: Category, build: (locale: Locale) => { title: string; body: string }, data: Record<string, unknown>) {
+  /**
+   * `build` gets the device's locale mapped to the four backend locales, plus the raw one the app sent
+   * (e.g. "ko-KR") for senders that have more copy. `options.badge` sets the iOS app icon count.
+   */
+  async sendToUser(userId: string, category: Category, build: (locale: Locale, deviceLocale: string) => { title: string; body: string }, data: Record<string, unknown>, options: { badge?: number } = {}) {
     const db = getDb();
     const [devices, userRows] = await Promise.all([
       db.select().from(customerMobilePushDevices).where(and(eq(customerMobilePushDevices.userId, userId), eq(customerMobilePushDevices.enabled, true))),
@@ -110,10 +114,11 @@ export class CustomerMobilePushService {
     if (!devices.length) return { sent: 0 };
     const fallbackLocale = userRows[0]?.preferredLocale;
     const messages = devices.map((device) => {
-      const copy = build(normalizeLocale(device.locale || fallbackLocale));
+      const deviceLocale = String(device.locale || fallbackLocale || "");
+      const copy = build(normalizeLocale(deviceLocale), deviceLocale);
       return {
         deviceId: device.id,
-        message: { to: device.expoPushToken, title: copy.title, body: copy.body, sound: "default" as const, priority: "high" as const, channelId: channelFor(category), data: { ...data, category } },
+        message: { to: device.expoPushToken, title: copy.title, body: copy.body, sound: "default" as const, priority: "high" as const, channelId: channelFor(category), data: { ...data, category }, ...(options.badge === undefined ? {} : { badge: options.badge }) },
       };
     });
     return { sent: await deliver(messages) };
