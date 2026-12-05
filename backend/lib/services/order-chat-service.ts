@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { visibleToStore } from "@/lib/payments/payos/store-visibility";
 import { and, desc, eq, gt, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { modules, orderConversations, orderMessageAttachments, orderMessages, organizationMembers, organizations, serviceRequests } from "@/db/schema";
@@ -454,7 +455,7 @@ export class OrderChatService {
   // Partner side
   async partnerThreads(userId: string, organizationId: string) {
     await this.assertMember(userId, organizationId);
-    const threads = await this.list("partner", eq(serviceRequests.assignedOrganizationId, organizationId));
+    const threads = await this.list("partner", and(eq(serviceRequests.assignedOrganizationId, organizationId), visibleToStore())!);
     return { threads, summary: { total: threads.length, unread: threads.reduce((sum, x) => sum + x.unreadCount, 0) } };
   }
   async partnerUnread(userId: string, organizationId: string) {
