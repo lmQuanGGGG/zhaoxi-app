@@ -3,7 +3,13 @@ import { authHeaders, backendUrl, relay } from "../_backend";
 
 export const dynamic = "force-dynamic";
 
-/** Starts paying the platform fee (PayOS link once the shared PayOS client is wired in on the backend). */
+/** Fee + its PayOS VietQR (polled while the QR is open). */
+export async function GET(request: NextRequest) {
+  const response = await fetch(backendUrl(`/api/partner-platform-fee/checkout?${request.nextUrl.searchParams.toString()}`), { headers: authHeaders(request), cache: "no-store" });
+  return relay(response);
+}
+
+/** Fee + its PayOS VietQR, creating the QR when none is open. */
 export async function POST(request: NextRequest) {
   const body = await request.text();
   const response = await fetch(backendUrl("/api/partner-platform-fee/checkout"), {

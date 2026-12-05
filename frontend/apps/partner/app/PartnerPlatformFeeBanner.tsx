@@ -3,9 +3,12 @@
 /*
  * Platform fee notice of the current store: a slim line during the free trial, a reminder with the pay
  * button in the last 7 days, and the "not taking orders" reason with the pay button once it is overdue.
- * Stores from before the trial (exempt) and paid stores see nothing.
+ * Stores from before the trial (exempt) and paid stores see nothing. Paying happens on /phi-san (PayOS VietQR
+ * shown in the page); the banner hides there.
  */
 
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useZhaoXiSession } from "@zhaoxi/auth";
 import { useZhaoXiAppLocale } from "@zhaoxi/i18n";
@@ -20,10 +23,8 @@ export default function PartnerPlatformFeeBanner() {
   const { locale } = useZhaoXiAppLocale();
   const t = platformFeeCopy[locale] ?? platformFeeCopy["vi-VN"];
   const organizationId = session?.role === "partner" ? session.organizationId || "" : "";
+  const path = usePathname() || "/";
   const [state, setState] = useState<PlatformFeeState | null>(null);
-  const [paying, setPaying] = useState(false);
-  const [message, setMessage] = useState("");
-
   const load = useCallback(async () => {
     if (!organizationId) { setState(null); return; }
     try {
@@ -36,44 +37,24 @@ export default function PartnerPlatformFeeBanner() {
   }, [organizationId]);
 
   useEffect(() => {
-    setMessage("");
-    void load();
+    const first = window.setTimeout(() => void load(), 0);
     const timer = window.setInterval(() => void load(), REFRESH_MS);
     const onFocus = () => void load();
     window.addEventListener("focus", onFocus);
-    return () => { window.clearInterval(timer); window.removeEventListener("focus", onFocus); };
+    return () => { window.clearTimeout(first); window.clearInterval(timer); window.removeEventListener("focus", onFocus); };
   }, [load]);
 
-  async function pay() {
-    setPaying(true);
-    setMessage("");
-    try {
-      const response = await fetch("/api/partner-platform-fee/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ organizationId }) });
-      const body = (await response.json().catch(() => null)) as Envelope<{ checkoutUrl?: string | null; state?: PlatformFeeState }> | null;
-      if (response.ok && body?.ok) {
-        if (body.data?.checkoutUrl) { window.location.href = body.data.checkoutUrl; return; }
-        if (body.data?.state) setState(body.data.state);
-        return;
-      }
-      setMessage(body?.error?.code === "PLATFORM_FEE_PAYMENT_NOT_READY" ? t.notReady : t.failed);
-    } catch {
-      setMessage(t.failed);
-    } finally {
-      setPaying(false);
-    }
-  }
-
-  if (!platformFeeNeedsBanner(state)) return null;
+  if (!platformFeeNeedsBanner(state) || path.startsWith("/phi-san")) return null;
   const amount = formatFee(state.amountDue ?? state.feeAmount, locale);
   const endsOn = formatFeeDate(state.trialEndsAt, locale);
 
   if (state.status === "trial") {
     return (
-      <div role="status" style={{ display: "flex", alignItems: "center", gap: 8, margin: "8px 0", padding: "8px 14px", borderRadius: 999, background: "rgba(225,245,246,.85)", backdropFilter: "blur(14px)", boxShadow: "0 6px 18px rgba(0,50,58,.07)", color: "#00323A", fontSize: 13, fontWeight: 600 }}>
+      <Link href="/phi-san" role="status" style={{ display: "flex", alignItems: "center", gap: 8, margin: "8px 0", padding: "8px 14px", borderRadius: 999, background: "rgba(225,245,246,.85)", backdropFilter: "blur(14px)", boxShadow: "0 6px 18px rgba(0,50,58,.07)", color: "#00323A", fontSize: 13, fontWeight: 600, textDecoration: "none" }}>
         <span aria-hidden>🎁</span>
         <span>{t.trial(state.daysLeft ?? 0)}</span>
         {endsOn && <span style={{ color: "#5b6b70", fontWeight: 400 }}>· {t.endsOn(endsOn)}</span>}
-      </div>
+      </Link>
     );
   }
 
@@ -88,10 +69,9 @@ export default function PartnerPlatformFeeBanner() {
           {endsOn && <small style={{ color: "#5b6b70" }}>{t.endsOn(endsOn)}</small>}
         </div>
       </div>
-      <button type="button" onClick={() => void pay()} disabled={paying} style={{ justifySelf: "start", border: "none", borderRadius: 16, padding: "11px 18px", background: "#00323A", color: "#fff", fontWeight: 700, fontSize: 15, cursor: paying ? "default" : "pointer", opacity: paying ? 0.7 : 1, boxShadow: "0 8px 20px rgba(0,50,58,.25)" }}>
-        {paying ? t.paying : t.pay(amount)}
-      </button>
-      {message && <small style={{ color: "#5b6b70", lineHeight: 1.5 }}>{message}</small>}
+      <Link href="/phi-san?pay=1" style={{ justifySelf: "start", display: "inline-flex", alignItems: "center", border: "none", borderRadius: 16, padding: "11px 18px", background: "#00323A", color: "#fff", fontWeight: 700, fontSize: 15, textDecoration: "none", boxShadow: "0 8px 20px rgba(0,50,58,.25)" }}>
+        {t.pay(amount)}
+      </Link>
     </section>
   );
 }
