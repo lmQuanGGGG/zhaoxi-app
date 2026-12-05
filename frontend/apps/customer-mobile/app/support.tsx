@@ -1,18 +1,41 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
+import { router, useLocalSearchParams, type Href } from "expo-router";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 import { createSupportThread } from "../src/api/endpoints";
 import { useI18n } from "../src/i18n";
+import { useSupportMiniApp } from "../src/miniapps/support";
 import { colors, font, space } from "../src/theme";
 import { Button, Field, GlassCard, Header, Ionicons, Screen, haptic } from "../src/ui";
 
+/**
+ * "Liên hệ ZhaoXi hỗ trợ". Opens the "Hỗ trợ ZhaoXi" mini app (topics, order, photos, history, Zalo fallback)
+ * in place of this screen. Until the mini app is published for this platform, the native form below opens the
+ * same support conversation (backend /api/customer-messages → support chat), answered in the chat screen.
+ */
 export default function SupportScreen() {
   // `subject` arrives from the screen that sent the customer here (order code, payment, emergency).
-  const params = useLocalSearchParams<{ subject?: string }>();
+  const params = useLocalSearchParams<{ subject?: string; order?: string; topic?: string }>();
+  const subject = (params.subject || "").trim();
+  const miniapp = useSupportMiniApp();
+
+  useEffect(() => {
+    if (miniapp.available) router.replace(miniapp.href({ subject, order: params.order, topic: params.topic }) as Href);
+  }, [miniapp.available, miniapp, subject, params.order, params.topic]);
+
+  if (!miniapp.ready || miniapp.available) {
+    return (
+      <Screen>
+        <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><ActivityIndicator color={colors.brand} /></View>
+      </Screen>
+    );
+  }
+  return <NativeSupportForm subject={subject} />;
+}
+
+function NativeSupportForm({ subject }: { subject: string }) {
   const { t } = useI18n();
   const client = useQueryClient();
-  const subject = (params.subject || "").trim();
   const [message, setMessage] = useState("");
   const create = useMutation({
     mutationFn: () => createSupportThread(message.trim(), subject),
