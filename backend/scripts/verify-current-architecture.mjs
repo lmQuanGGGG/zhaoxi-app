@@ -37,12 +37,17 @@ for (const route of [
 ]) await requirePath(route);
 
 await requireText("db/schema.ts", [/phoneOtpRegistrations/, /pinHash/]);
-await requireText("lib/services/otp-identity-service.ts", [
+await requireText("lib/services/sms-otp-providers.ts", [
   /UNIMTX_API_BASE_URL/,
-  /startUnimatrixOtp/,
-  /verifyUnimatrixOtp/,
-  /reserveOneTimeUnimatrixOtp/,
-  /finalizeUnimatrixOtpRegistration/,
+  /unimatrixProvider/,
+  /"otp\.verify"/,
+  /AUTH_SMS_OTP_FALLBACK_PROVIDER/,
+]);
+// OTP challenges and send limits live in Postgres (auth_otp_challenges), not in memory.
+await requireText("lib/services/otp-identity-service.ts", [
+  /authOtpChallenges/,
+  /pg_advisory_xact_lock/,
+  /accountLinkingService\.signIn/,
 ]);
 await requireText("lib/services/customer-pin-service.ts", [/hashPin/, /matchesPin/]);
 
@@ -51,4 +56,4 @@ if (failures.length) {
   process.exit(1);
 }
 
-console.log("Current backend architecture verified: health, OTP/PIN identity, one-time Unimatrix registration, delivery pricing.");
+console.log("Current backend architecture verified: health, OTP/PIN identity, DB-backed OTP challenges with provider fallback, delivery pricing.");

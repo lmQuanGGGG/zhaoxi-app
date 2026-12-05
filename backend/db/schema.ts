@@ -79,14 +79,77 @@ export const users = pgTable(
     pinLockedUntil: timestamp("pin_locked_until", { withTimezone: true }),
     profileCompletedAt: timestamp("profile_completed_at", { withTimezone: true }),
     guestExpiresAt: timestamp("guest_expires_at", { withTimezone: true }),
+    // Set only when the phone was proven with an OTP. users.phone alone can be a
+    // delivery number typed into the profile, so it must never sign anyone in.
+    phoneVerifiedAt: timestamp("phone_verified_at", { withTimezone: true }),
+    // Set only when a provider (Google) vouched for the email.
+    emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
+    // A guest that signed in to an existing account: its data moved there.
+    mergedIntoUserId: uuid("merged_into_user_id").references((): any => users.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     uniqueIndex("users_wechat_open_id_unique").on(table.wechatOpenId),
+    uniqueIndex("users_verified_phone_unique")
+      .on(table.phone)
+      .where(sql`${table.phoneVerifiedAt} is not null and ${table.isGuest} = false and ${table.mergedIntoUserId} is null`),
     index("users_phone_idx").on(table.phone),
     index("users_email_idx").on(table.email),
     index("users_username_idx").on(table.username),
+  ],
+);
+
+/**
+ * Sign-in identities vouched for by an outside provider (Google today). The
+ * provider's stable subject id, not the email, is what signs the user in.
+ */
+export const authIdentities = pgTable(
+  "auth_identities",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    provider: varchar("provider", { length: 32 }).notNull(),
+    subject: varchar("subject", { length: 255 }).notNull(),
+    email: varchar("email", { length: 255 }),
+    emailVerified: boolean("email_verified").notNull().default(false),
+    displayName: varchar("display_name", { length: 160 }),
+    avatarUrl: text("avatar_url"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastLoginAt: timestamp("last_login_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("auth_identities_provider_subject_unique").on(table.provider, table.subject),
+    index("auth_identities_user_idx").on(table.userId),
+  ],
+);
+
+/**
+ * One row per OTP sent. Lives in Postgres so a code sent by one serverless
+ * instance can be checked by another, and so send limits hold across them.
+ * codeHash is null when the provider itself checks the code (Unimatrix).
+ */
+export const authOtpChallenges = pgTable(
+  "auth_otp_challenges",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    phone: varchar("phone", { length: 30 }).notNull(),
+    channel: varchar("channel", { length: 16 }).notNull().default("sms"),
+    provider: varchar("provider", { length: 32 }).notNull(),
+    codeHash: varchar("code_hash", { length: 64 }),
+    providerRef: text("provider_ref"),
+    requestedByUserId: uuid("requested_by_user_id").references(() => users.id, { onDelete: "set null" }),
+    ipHash: varchar("ip_hash", { length: 64 }),
+    attempts: integer("attempts").notNull().default(0),
+    maxAttempts: integer("max_attempts").notNull().default(5),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    consumedAt: timestamp("consumed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("auth_otp_challenges_phone_created_idx").on(table.phone, table.createdAt),
+    index("auth_otp_challenges_ip_created_idx").on(table.ipHash, table.createdAt),
+    index("auth_otp_challenges_created_idx").on(table.createdAt),
   ],
 );
 
