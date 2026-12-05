@@ -426,3 +426,5 @@ html[data-theme="dark"] .locationBarBanner .locationPin{background:rgba(255,255,
 html[data-theme="dark"] .appHome{background:var(--zx-bg)}
 html[data-theme="dark"] .appQuickActions,html[data-theme="dark"] .appExplore,html[data-theme="dark"] .appExplore .recommendCarousel .recommendCard{background:var(--zx-surface)}
 html[data-theme="dark"] .appServiceItem,html[data-theme="dark"] .appQuickItem,html[data-theme="dark"] .appExploreHead h2,html[data-theme="dark"] .appExplore .recommendCard b{color:var(--zx-text)}
+/* ≥1024px the avatar + search live in the shared top bar (app-parity.css); do not show them twice. */
+@media(min-width:1024px){.appHomeHeader{display:none}}
