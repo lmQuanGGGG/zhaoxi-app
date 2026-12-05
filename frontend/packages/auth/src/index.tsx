@@ -424,6 +424,34 @@ export async function refreshServerSession(){
  })().finally(()=>{sessionRefreshInFlight=null;});
  return sessionRefreshInFlight;
 }
+
+let refreshingFetchInstalled=false;
+
+/**
+ * The access cookie lives 15 minutes. A page left open longer sends its next /api call
+ * without it and gets 401 although the refresh cookie is still valid, so a panel shows
+ * "could not load" or a chat message fails to send. Same-origin /api calls (the auth
+ * routes aside) that answer 401 refresh the session once, shared by every caller
+ * (refreshServerSession is single-flight), and are sent again once.
+ */
+export function installSessionRefreshingFetch(){
+ // Browsers only: React Native has a window without a location.
+ if(refreshingFetchInstalled||typeof window==="undefined"||typeof window.location?.origin!=="string"||typeof window.fetch!=="function")return;
+ refreshingFetchInstalled=true;
+ const send=window.fetch.bind(window);
+ window.fetch=async(input:RequestInfo|URL,init?:RequestInit)=>{
+  const response=await send(input,init);
+  // A Request object or a stream body can be read only once, so it is not sent again.
+  if(response.status!==401||input instanceof Request||init?.body instanceof ReadableStream)return response;
+  let url:URL;
+  try{url=new URL(String(input),window.location.href);}catch{return response;}
+  if(url.origin!==window.location.origin||!url.pathname.startsWith("/api/")||url.pathname.startsWith("/api/auth/"))return response;
+  const session=await refreshServerSession().catch(()=>null);
+  return session?send(input,init):response;
+ };
+}
+// Installed on import, before any component effect can start a request.
+installSessionRefreshingFetch();
 export async function logoutZhaoXiSession(){try{await fetch("/api/auth/unified/session/logout",{method:"POST",headers:{"content-type":"application/json"},body:"{}"});}catch{}finally{clearSession();}}
 export async function logoutAllZhaoXiSessions(){try{await fetch("/api/auth/unified/session/logout-all",{method:"POST",headers:{"content-type":"application/json"},body:"{}"});}finally{clearSession();}}
 export type ZhaoXiDeviceSession={sessionId:string;role:string;deviceId?:string;deviceName?:string;lastSeenAt:string;createdAt:string;refreshExpiresAt:string;isCurrent?:boolean};export async function listZhaoXiDevices(){const response=await fetch("/api/auth/unified/session/devices",{cache:"no-store"});const payload=await response.json().catch(()=>null);if(!response.ok||!payload?.ok)throw new Error(payload?.error?.code||"DEVICE_SESSION_READ_FAILED");return payload.data as ZhaoXiDeviceSession[];}export async function revokeZhaoXiDevice(sessionId:string){const current=readSession();const response=await fetch("/api/auth/unified/session/devices/revoke",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sessionId})});const payload=await response.json().catch(()=>null);if(!response.ok||!payload?.ok)throw new Error(payload?.error?.code||"DEVICE_SESSION_REVOKE_FAILED");if(current?.sessionId===sessionId)clearSession();return payload.data as {revoked:boolean;sessionId:string;currentSessionRevoked?:boolean};}

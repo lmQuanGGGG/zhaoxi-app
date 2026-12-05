@@ -178,7 +178,6 @@ export default function AdminHome() {
   return (
     <main className={styles.shell}>
       <aside className={styles.sidebar}>
-        <div className={styles.brand}><i>喜</i><b>ZHAOXI</b></div>
         {nav}
         {identity}
       </aside>
@@ -239,7 +238,7 @@ export default function AdminHome() {
         <div className={styles.drawerBackdrop} onClick={() => setMenuOpen(false)}>
           <aside className={styles.drawer} role="dialog" aria-modal="true" aria-label={t.title} onClick={(e) => e.stopPropagation()}>
             <header>
-              <div className={styles.brand}><i>喜</i><b>ZHAOXI</b></div>
+              <b>{t.title}</b>
               <button type="button" onClick={() => setMenuOpen(false)} aria-label={t.close}>×</button>
             </header>
             {identity}
