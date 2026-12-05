@@ -541,10 +541,11 @@ function getDefaultSchedule() {
         <section className={styles.paymentMethodSection}>
           <h3 className={styles.sectionHeading}>{t.paymentMethodTitle}</h3>
           <div style={{ display: "grid", gap: 8 }}>
-            {(["cash_on_delivery", "bank_transfer", "wechat_pay"] as PaymentMethod[]).map((method) => {
+            {/* PayOS QR appears once the backend has PayOS keys; the QR itself is shown after the order is placed. */}
+            {(["cash_on_delivery", "payos_qr", "bank_transfer", "wechat_pay"] as PaymentMethod[]).filter((method) => method !== "payos_qr" || paymentCapabilities.payosQr === true).map((method) => {
               const enabled =
                 method === "cash_on_delivery" ||
-                (method === "bank_transfer"
+                (method === "payos_qr" ? paymentCapabilities.payosQr === true && currency === "VND" : method === "bank_transfer"
                   ? Boolean(service.organization?.metadata?.paymentQrUrl)
                   : paymentCapabilities.wechatPay && currency === (paymentCapabilities.wechatPayCurrency || "CNY"));
               const isSelected = paymentMethod === method;
@@ -552,26 +553,31 @@ function getDefaultSchedule() {
               const methodDescriptions: Record<string, Record<PaymentMethod, string>> = {
                 "vi-VN": {
                   cash_on_delivery: "Thanh toán bằng tiền mặt hoặc chuyển khoản khi nhận hàng",
+                  payos_qr: "Quét mã VietQR bằng app ngân hàng bất kỳ, xác nhận tự động",
                   bank_transfer: "Chuyển khoản trực tiếp qua ngân hàng",
                   wechat_pay: "Thanh toán trực tuyến bằng WeChat Pay",
                 },
                 "zh-CN": {
                   cash_on_delivery: "送达时支付现金或转账",
+                  payos_qr: "用任意越南银行 App 扫 VietQR 付款，自动确认",
                   bank_transfer: "银行转账付款",
                   wechat_pay: "微信跨境在线支付",
                 },
                 "zh-TW": {
                   cash_on_delivery: "送達時支付現金或轉帳",
+                  payos_qr: "用任一越南銀行 App 掃 VietQR 付款，自動確認",
                   bank_transfer: "銀行轉帳付款",
                   wechat_pay: "微信跨境線上支付",
                 },
                 "en-US": {
                   cash_on_delivery: "Pay with cash or transfer on delivery",
+                  payos_qr: "Scan a VietQR code with any Vietnamese banking app, confirmed automatically",
                   bank_transfer: "Bank transfer payment",
                   wechat_pay: "Online payment via WeChat Pay",
                 },
                 "ko-KR": {
                   cash_on_delivery: "받을 때 현금 또는 이체로 결제",
+                  payos_qr: "베트남 은행 앱으로 VietQR을 스캔하면 자동으로 확인돼요",
                   bank_transfer: "계좌이체 결제",
                   wechat_pay: "WeChat Pay 온라인 결제",
                 },

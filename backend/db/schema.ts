@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   check,
   customType,
@@ -915,6 +916,43 @@ export const paymentProviderEvents = pgTable(
     index("payment_provider_events_payment_idx").on(table.paymentId),
     index("payment_provider_events_transaction_idx").on(table.providerTransactionId),
     index("payment_provider_events_received_idx").on(table.receivedAt),
+  ],
+);
+
+// One PayOS payment link (VietQR) per row, for any purpose: an order payment, a store's platform fee, ...
+// `purpose` + `reference_id` say what it pays for; the purpose's handler (lib/payments/payos/registry.ts)
+// applies the result. At most one link per purpose/reference is open (creating or pending) at a time.
+export const payosPaymentLinks = pgTable(
+  "payos_payment_links",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orderCode: bigint("order_code", { mode: "number" }).notNull(),
+    purpose: varchar("purpose", { length: 40 }).notNull(),
+    referenceId: varchar("reference_id", { length: 80 }).notNull(),
+    amount: bigint("amount", { mode: "number" }).notNull(),
+    description: varchar("description", { length: 25 }).notNull(),
+    status: varchar("status", { length: 20 }).notNull().default("creating"),
+    paymentLinkId: varchar("payment_link_id", { length: 64 }),
+    checkoutUrl: text("checkout_url"),
+    qrCode: text("qr_code"),
+    checkout: jsonb("checkout").$type<Record<string, unknown>>().notNull().default({}),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    amountPaid: bigint("amount_paid", { mode: "number" }),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    handledAt: timestamp("handled_at", { withTimezone: true }),
+    lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("payos_payment_links_order_code_unique").on(table.orderCode),
+    uniqueIndex("payos_payment_links_open_unique").on(table.purpose, table.referenceId).where(sql`${table.status} IN ('creating', 'pending')`),
+    index("payos_payment_links_reference_idx").on(table.purpose, table.referenceId),
+    index("payos_payment_links_status_expires_idx").on(table.status, table.expiresAt),
+    check("payos_payment_links_status_check", sql`${table.status} IN ('creating', 'pending', 'paid', 'cancelled', 'expired', 'failed')`),
+    check("payos_payment_links_amount_check", sql`${table.amount} > 0`),
   ],
 );
 

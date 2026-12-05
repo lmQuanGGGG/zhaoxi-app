@@ -153,8 +153,25 @@ export type AvailableCoupon = {
   remainingForCustomer: number;
 };
 
-export type PaymentMethod = "cash_on_delivery" | "bank_transfer" | "wechat_pay";
-export type PaymentCapabilities = { cashOnDelivery: boolean; bankTransfer: boolean; wechatPay: boolean; wechatPayMode?: string; wechatPayCurrency?: string };
+export type PaymentMethod = "cash_on_delivery" | "payos_qr" | "bank_transfer" | "wechat_pay";
+export type PaymentCapabilities = { cashOnDelivery: boolean; bankTransfer: boolean; wechatPay: boolean; wechatPayMode?: string; wechatPayCurrency?: string; payosQr?: boolean };
+/** PayOS VietQR of an order (backend lib/payments/payos). QR fields are present only while the link is open. */
+export type PayosCheckout = {
+  provider: "payos";
+  orderCode: number;
+  status: "creating" | "pending" | "paid" | "cancelled" | "expired" | "failed";
+  amount: number;
+  description: string;
+  expiresAt: string;
+  paidAt: string | null;
+  checkoutUrl: string | null;
+  qrCode: string | null;
+  qrDataUrl: string | null;
+  bankBin: string | null;
+  accountNumber: string | null;
+  accountName: string | null;
+};
+export type OrderPayosState = { paymentId: string; requestId: string; paymentStatus: string; orderStatus: string | null; expiresAt: string | null; checkout: PayosCheckout | null };
 
 export type SavedAddress = { id: string; label: string; recipientName?: string | null; recipientPhone?: string | null; addressText: string; latitude?: number | null; longitude?: number | null; isDefault: boolean };
 export type CustomerProfile = {
@@ -246,7 +263,7 @@ export type DiscoveryResult = { services?: DiscoveryService[]; partners?: Discov
 
 export type FavoriteItem = { id: string; code?: string; name?: string | null; summary?: string | null; priceFrom?: string | null; currency?: string; metadata?: Record<string, unknown>; moduleCode?: string };
 export type HelpArticle = { id: string; slug?: string; title: string; summary?: string | null; body?: string | null; category?: string | null };
-export type Payment = { id: string; requestId?: string | null; requestCode?: string | null; method?: string; status: string; amount: string | number; currency: string; createdAt: string };
+export type Payment = { id: string; requestId?: string | null; requestCode?: string | null; method?: string; provider?: string; status: string; amount: string | number; currency: string; expiresAt?: string | null; createdAt: string };
 export type DeviceSession = { sessionId: string; role: string; deviceId?: string; deviceName?: string; lastSeenAt: string; createdAt: string; isCurrent?: boolean };
 
 // Housing inquiries & travel bookings (PWA /housing/requests, /travel/requests) ---------------
