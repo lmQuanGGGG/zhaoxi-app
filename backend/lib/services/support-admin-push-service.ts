@@ -44,7 +44,7 @@ export class SupportAdminPushService {
     const targets = message.assignedAdminUserId && adminIds.has(message.assignedAdminUserId) ? [message.assignedAdminUserId] : [...adminIds];
     if (!targets.length) return { sent: 0, enabled: true };
     const subscriptions = await db.select().from(adminSupportPushSubscriptions).where(inArray(adminSupportPushSubscriptions.userId, targets));
-    const payload = JSON.stringify({ title: message.title, body: message.body, url: `/?tab=support&thread=${message.threadId}`, tag: `zhaoxi-support-${message.threadId}` });
+    const payload = JSON.stringify({ title: message.title, body: message.body, url: `/support-chat?thread=${message.threadId}`, tag: `zhaoxi-support-${message.threadId}` });
     let sent = 0;
     await Promise.all(subscriptions.map(async (subscription) => {
       try {

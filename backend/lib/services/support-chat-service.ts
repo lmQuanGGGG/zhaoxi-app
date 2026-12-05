@@ -469,7 +469,7 @@ export class SupportChatService {
     const rows = await this.summaries(threads, "admin", config);
     const [unread] = await db.select({ count: sql<number>`count(*)::int` }).from(customerSupportMessages)
       .where(and(eq(customerSupportMessages.senderRole, "customer"), isNull(customerSupportMessages.adminReadAt)));
-    return { threads: rows, agents, summary: { ...counts[0], unread: Number(unread?.count || 0) }, settings: config };
+    return { me: adminUserId, threads: rows, agents, summary: { ...counts[0], unread: Number(unread?.count || 0) }, settings: config };
   }
 
   async agents() {
