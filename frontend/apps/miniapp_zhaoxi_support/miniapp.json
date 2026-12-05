@@ -1,7 +1,7 @@
 {
   "id": "zhaoxi.support",
   "name": "Hỗ trợ ZhaoXi",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "entry": "./src/App.tsx",
   "permissions": ["user.profile", "api.zhaoxi", "auth.token", "navigation.host"],
   "devPort": 8096

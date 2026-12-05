@@ -1,6 +1,6 @@
 {
   "name": "miniapp_zhaoxi_support",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Mini app \"Hỗ trợ ZhaoXi\": khách chat với nhân viên ZhaoXi ngay trong app, quá thời gian chờ thì nhận số Zalo.",
   "scripts": {
