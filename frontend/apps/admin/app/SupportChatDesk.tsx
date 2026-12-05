@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useZhaoXiLocale } from "@zhaoxi/i18n";
 import { Art3D } from "@zhaoxi/ui";
-import { Mark, PanelHead, Segmented, SectionTitle } from "./_components/panel-kit";
+import { Mark, Segmented } from "./_components/panel-kit";
 
 // Staff side of the "Hỗ trợ ZhaoXi" chat: inbox, conversation, reply with photos, assign, close/reopen,
 // the Zalo fallback settings, and alerts (sound + tab title + browser notifications).
@@ -29,7 +29,7 @@ type Detail = { thread: Thread; messages: Message[]; recentOrders: { id: string;
 
 const copy = {
   "vi-VN": {
-    emergency: "Khẩn cấp", title: "Chat hỗ trợ khách hàng", hint: "Tin nhắn từ mini app Hỗ trợ ZhaoXi. Khách chờ quá thời gian cấu hình sẽ tự nhận số Zalo để liên hệ trực tiếp.",
+    emergency: "Khẩn cấp", chatOnShort: "Chat đang bật", chatOffShort: "Chat đang tắt", off: "tắt", title: "Chat hỗ trợ khách hàng", hint: "Tin nhắn từ mini app Hỗ trợ ZhaoXi. Khách chờ quá thời gian cấu hình sẽ tự nhận số Zalo để liên hệ trực tiếp.",
     filters: { active: "Đang mở", waiting: "Chờ trả lời", mine: "Của tôi", unassigned: "Chưa nhận", resolved: "Đã đóng", all: "Tất cả" },
     search: "Tìm khách, SĐT, chủ đề…", empty: "Chưa có cuộc trò chuyện", pick: "Chọn một cuộc trò chuyện để trả lời",
     reply: "Nhập câu trả lời…", send: "Gửi", photo: "Ảnh", assign: "Người phụ trách", nobody: "— Chưa ai nhận —", me: "Nhận về tôi",
@@ -41,7 +41,7 @@ const copy = {
     newMessage: "Tin nhắn hỗ trợ mới", photoOnly: "[Ảnh]", tooBig: "Ảnh tối đa 2 MB", error: "Không tải được, đang thử lại…",
   },
   "en-US": {
-    emergency: "Emergency", title: "Customer support chat", hint: "Messages from the ZhaoXi Support mini app. Customers waiting longer than the set time automatically get the Zalo number.",
+    emergency: "Emergency", chatOnShort: "Chat on", chatOffShort: "Chat off", off: "off", title: "Customer support chat", hint: "Messages from the ZhaoXi Support mini app. Customers waiting longer than the set time automatically get the Zalo number.",
     filters: { active: "Open", waiting: "Waiting", mine: "Mine", unassigned: "Unassigned", resolved: "Closed", all: "All" },
     search: "Search customer, phone, subject…", empty: "No conversations", pick: "Pick a conversation to reply",
     reply: "Type a reply…", send: "Send", photo: "Photo", assign: "Assignee", nobody: "— Unassigned —", me: "Assign to me",
@@ -53,7 +53,7 @@ const copy = {
     newMessage: "New support message", photoOnly: "[Photo]", tooBig: "Photos up to 2 MB", error: "Could not load, retrying…",
   },
   "zh-CN": {
-    emergency: "紧急", title: "客户支持聊天", hint: "来自赵喜支持小程序的消息。客户等待超过设定时间会自动收到 Zalo 号码。",
+    emergency: "紧急", chatOnShort: "聊天已开启", chatOffShort: "聊天已关闭", off: "关闭", title: "客户支持聊天", hint: "来自赵喜支持小程序的消息。客户等待超过设定时间会自动收到 Zalo 号码。",
     filters: { active: "进行中", waiting: "待回复", mine: "我的", unassigned: "未分配", resolved: "已关闭", all: "全部" },
     search: "搜索客户、电话、主题…", empty: "暂无会话", pick: "选择一个会话进行回复",
     reply: "输入回复…", send: "发送", photo: "图片", assign: "负责人", nobody: "— 未分配 —", me: "分配给我",
@@ -65,7 +65,7 @@ const copy = {
     newMessage: "新的支持消息", photoOnly: "[图片]", tooBig: "图片最大 2 MB", error: "加载失败，正在重试…",
   },
   "zh-TW": {
-    emergency: "緊急", title: "客戶支援聊天", hint: "來自趙喜支援小程式的訊息。客戶等待超過設定時間會自動收到 Zalo 號碼。",
+    emergency: "緊急", chatOnShort: "聊天已開啟", chatOffShort: "聊天已關閉", off: "關閉", title: "客戶支援聊天", hint: "來自趙喜支援小程式的訊息。客戶等待超過設定時間會自動收到 Zalo 號碼。",
     filters: { active: "進行中", waiting: "待回覆", mine: "我的", unassigned: "未指派", resolved: "已關閉", all: "全部" },
     search: "搜尋客戶、電話、主題…", empty: "暫無對話", pick: "選擇一個對話進行回覆",
     reply: "輸入回覆…", send: "傳送", photo: "圖片", assign: "負責人", nobody: "— 未指派 —", me: "指派給我",
@@ -137,6 +137,7 @@ export default function SupportChatDesk() {
   const [notice, setNotice] = useState("");
   const [now, setNow] = useState(() => Date.now());
   const [push, setPush] = useState<"off" | "on" | "denied" | "local">("off");
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const seenRef = useRef<Map<string, string> | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -298,19 +299,24 @@ export default function SupportChatDesk() {
 
   return (
     <section style={{ display: "grid", gap: 14 }}>
-      <PanelHead
-        icon="feedback"
-        title={<span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>{t.title}{unread > 0 && <span style={pill("#ef4444")}>{unread}</span>}</span>}
-        sub={t.hint}
-        actions={
-          <button type="button" className="zx-admin-action zx-admin-action--quiet" onClick={enablePush} disabled={push === "on" || push === "denied"}>
-            <Art3D kind={push === "denied" ? "cancel" : "notifications"} size={18} />
-            {push === "on" ? t.pushReady : push === "denied" ? t.pushDenied : push === "local" ? t.pushLocal : t.pushOn}
+      <header style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+        <h2 style={{ margin: 0, display: "inline-flex", alignItems: "center", gap: 10, fontSize: 22 }}>
+          <Art3D kind="help" size={30} />{t.title}{unread > 0 && <span style={pill("#ef4444")}>{unread}</span>}
+        </h2>
+        {inbox && (
+          <button type="button" onClick={() => setSettingsOpen((v) => !v)} aria-expanded={settingsOpen} title={t.settings} style={{ ...ghost, display: "inline-flex", alignItems: "center", gap: 8, padding: "6px 12px", fontWeight: 600 }}>
+            <Art3D kind="gear" size={16} />
+            <span style={tag(inbox.settings.chatEnabled ? "#dcfce7" : "#fee2e2", inbox.settings.chatEnabled ? "#166534" : "#991b1b")}>{inbox.settings.chatEnabled ? t.chatOnShort : t.chatOffShort}</span>
+            <span style={{ color: "#475569" }}>Zalo {inbox.settings.zaloFallbackEnabled ? `${inbox.settings.zaloFallbackPhone} · ${inbox.settings.zaloFallbackMinutes}′` : t.off}</span>
           </button>
-        }
-      />
+        )}
+        <button type="button" className="zx-admin-action zx-admin-action--quiet" onClick={enablePush} disabled={push === "on" || push === "denied"} style={{ marginLeft: "auto" }}>
+          <Art3D kind={push === "denied" ? "cancel" : "notifications"} size={18} />
+          {push === "on" ? t.pushReady : push === "denied" ? t.pushDenied : push === "local" ? t.pushLocal : t.pushOn}
+        </button>
+      </header>
 
-      {inbox && <SettingsCard initial={inbox.settings} t={t} onSaved={loadInbox} />}
+      {inbox && settingsOpen && <SettingsCard initial={inbox.settings} t={t} onSaved={loadInbox} />}
 
       <div style={{ display: "grid", gridTemplateColumns: "minmax(300px, 400px) minmax(0, 1fr)", gap: 14, height: "clamp(460px, calc(100dvh - 150px), 960px)" }}>
         <aside style={{ ...card, display: "grid", gridTemplateRows: "auto auto 1fr", gap: 10, padding: 12, minHeight: 0 }}>
@@ -322,26 +328,29 @@ export default function SupportChatDesk() {
             onChange={setFilter}
             options={filters.map((key) => ({ value: key, label: t.filters[key], count: key === "all" || key === "resolved" ? undefined : inbox?.summary[key] || undefined }))}
           />
-          <div style={{ overflowY: "auto", display: "grid", alignContent: "start", gridAutoRows: "max-content", gap: 6, minHeight: 0 }}>
+          <div style={{ overflowY: "auto", display: "grid", alignContent: "start", gridAutoRows: "max-content", gap: 2, minHeight: 0, margin: "0 -4px", padding: "0 4px" }}>
             {inboxError && <small style={{ color: "#b45309" }}>{t.error}</small>}
             {inbox && !inbox.threads.length && <p style={{ color: "#94a3b8", textAlign: "center" }}>{t.empty}</p>}
             {inbox?.threads.map((th) => (
-              <button key={th.id} onClick={() => setSelected(th.id)} style={{ ...row, ...(selected === th.id ? { background: "#ecfdf5", boxShadow: "inset 3px 0 0 #07c160" } : {}) }}>
-                <span style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                  <b style={ellipsis}>{th.customer?.name || "—"}</b>
-                  <small style={{ color: "#94a3b8", flexShrink: 0 }}>{ago(th.lastMessageAt, now)}</small>
-                </span>
-                <span style={{ ...ellipsis, fontSize: 13, color: "#334155" }}>{th.topic === "emergency" && <span style={{ ...pill("#dc2626"), marginRight: 6 }}>{t.emergency}</span>}{th.subject}</span>
-                <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
-                  <small style={{ ...ellipsis, flex: 1, color: th.unreadCount ? "#0f172a" : "#64748b", fontWeight: th.unreadCount ? 700 : 400 }}>{th.lastMessage || t.photoOnly}</small>
-                  {th.unreadCount > 0 && <span style={pill("#ef4444")}>{th.unreadCount}</span>}
-                </span>
-                <span style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-                  {th.status === "resolved" && <span style={tag("#e2e8f0", "#475569")}>{t.closed}</span>}
-                  {th.awaitingReplySince && th.status !== "resolved" && <span style={tag("#fef3c7", "#92400e")}><Mark kind="hourglass" size={12} />{t.waitingFor(ago(th.awaitingReplySince, now))}</span>}
-                  {th.zaloFallbackSentAt && <span style={tag("#dbeafe", "#1d4ed8")}>Zalo <Mark kind="check" size={12} /></span>}
-                  {th.request && <span style={tag("#f1f5f9", "#334155")}>#{th.request.requestCode}</span>}
-                  {th.assignedAgent && <span style={tag("#f1f5f9", "#334155")}><Mark kind="people" size={12} />{th.assignedAgent.name}</span>}
+              <button key={th.id} onClick={() => setSelected(th.id)} title={th.subject} style={{ ...row, ...(selected === th.id ? rowActive : {}) }}>
+                <span style={avatar(th.topic === "emergency")}>{initialOf(who(th))}</span>
+                <span style={{ display: "grid", gap: 3, minWidth: 0 }}>
+                  <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+                    <b style={{ ...ellipsis, flex: 1, fontSize: 15 }}>{who(th)}</b>
+                    <small style={{ color: "#94a3b8", flexShrink: 0, fontSize: 12 }}>{ago(th.lastMessageAt, now)}</small>
+                  </span>
+                  <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <span style={{ ...ellipsis, flex: 1, fontSize: 13.5, color: th.unreadCount ? "#0f172a" : "#64748b", fontWeight: th.unreadCount ? 700 : 400 }}>{th.lastMessage || t.photoOnly}</span>
+                    {th.unreadCount > 0 && <span style={pill("#ef4444")}>{th.unreadCount}</span>}
+                  </span>
+                  {(th.topic === "emergency" || th.status === "resolved" || (th.awaitingReplySince && th.status !== "resolved") || th.assignedAgent) && (
+                    <span style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 2 }}>
+                      {th.topic === "emergency" && <span style={tag("#fee2e2", "#b91c1c")}>{t.emergency}</span>}
+                      {th.status === "resolved" && <span style={tag("#f1f5f9", "#475569")}>{t.closed}</span>}
+                      {th.awaitingReplySince && th.status !== "resolved" && <span style={tag("#fef3c7", "#92400e")}>{t.waitingFor(ago(th.awaitingReplySince, now))}</span>}
+                      {th.assignedAgent && <span style={tag("#f1f5f9", "#475569")}>{th.assignedAgent.name}</span>}
+                    </span>
+                  )}
                 </span>
               </button>
             ))}
@@ -453,10 +462,8 @@ function Bubble({ m, t, onRetry }: { m: Message; t: Copy; onRetry: () => void })
 }
 
 function SettingsCard({ initial, t, onSaved }: { initial: Settings; t: Copy; onSaved: () => void }) {
-  const [open, setOpen] = useState(false);
   const [form, setForm] = useState<Settings>(initial);
   const [msg, setMsg] = useState("");
-  useEffect(() => { if (!open) setForm(initial); }, [initial, open]);
   async function save() {
     setMsg("");
     try {
@@ -469,14 +476,7 @@ function SettingsCard({ initial, t, onSaved }: { initial: Settings; t: Copy; onS
     }
   }
   return (
-    <details open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)} style={{ ...card, padding: "10px 14px" }}>
-      <summary style={{ cursor: "pointer", fontWeight: 800, display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-        <SectionTitle icon="gear">{t.settings}</SectionTitle>
-        <span style={tag(initial.chatEnabled ? "#dcfce7" : "#fee2e2", initial.chatEnabled ? "#166534" : "#991b1b")}>{initial.chatEnabled ? "Chat ON" : "Chat OFF"}</span>
-        <span style={tag(initial.zaloFallbackEnabled ? "#dbeafe" : "#f1f5f9", initial.zaloFallbackEnabled ? "#1d4ed8" : "#64748b")}>
-          Zalo {initial.zaloFallbackPhone} · {initial.zaloFallbackMinutes}′{initial.zaloFallbackEnabled ? "" : " (OFF)"}
-        </span>
-      </summary>
+    <section style={{ ...card, padding: "14px 16px" }}>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 12, marginTop: 12, alignItems: "end" }}>
         <label style={check}><input type="checkbox" checked={form.chatEnabled} onChange={(e) => setForm((v) => ({ ...v, chatEnabled: e.target.checked }))} />{t.chatOn}</label>
         <label style={check}><input type="checkbox" checked={form.zaloFallbackEnabled} onChange={(e) => setForm((v) => ({ ...v, zaloFallbackEnabled: e.target.checked }))} />{t.zaloOn}</label>
@@ -487,7 +487,7 @@ function SettingsCard({ initial, t, onSaved }: { initial: Settings; t: Copy; onS
         <button onClick={save} style={primary}>{t.save}</button>
         {msg && <b style={{ color: msg === t.saved ? "#078343" : "#b91c1c" }}>{msg}</b>}
       </div>
-    </details>
+    </section>
   );
 }
 
@@ -495,7 +495,12 @@ const card: CSSProperties = { background: "#fff", borderRadius: 20, boxShadow: "
 const input: CSSProperties = { width: "100%", boxSizing: "border-box", padding: "10px 12px", borderRadius: 12, border: "1px solid #dbe4df", background: "#fff", fontSize: 14 };
 const primary: CSSProperties = { border: 0, borderRadius: 12, padding: "11px 16px", background: "#07c160", color: "#fff", fontWeight: 800, cursor: "pointer" };
 const ghost: CSSProperties = { border: "1px solid #dbe4df", borderRadius: 12, padding: "8px 12px", background: "#fff", color: "#0f172a", fontWeight: 700, cursor: "pointer" };
-const row: CSSProperties = { display: "grid", gap: 4, minHeight: "auto", textAlign: "left", border: 0, borderRadius: 14, padding: "10px 12px", background: "transparent", cursor: "pointer", color: "inherit", font: "inherit" };
+const row: CSSProperties = { display: "grid", gridTemplateColumns: "40px minmax(0, 1fr)", gap: 12, alignItems: "start", minHeight: "auto", textAlign: "left", border: 0, borderRadius: 14, padding: "10px 10px", background: "transparent", boxShadow: "none", cursor: "pointer", color: "inherit", font: "inherit" };
+const rowActive: CSSProperties = { background: "#ecfdf5" };
+const avatar = (urgent: boolean): CSSProperties => ({ width: 40, height: 40, borderRadius: 999, display: "grid", placeItems: "center", background: urgent ? "#fee2e2" : "#e6f4ee", color: urgent ? "#b91c1c" : "#0f6b4b", fontWeight: 800, fontSize: 16 });
+/** Guests all share one display name, so show their phone instead when there is one. */
+const who = (th: Thread) => (th.customer?.phone && /guest/i.test(th.customer.name || "") ? th.customer.phone : th.customer?.name || "—");
+const initialOf = (name: string) => (/^[\d+]/.test(name) ? "#" : name.trim().charAt(0).toUpperCase() || "?");
 const ellipsis: CSSProperties = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 };
 const check: CSSProperties = { display: "flex", alignItems: "center", gap: 9, fontWeight: 700 };
 const pill = (bg: string): CSSProperties => ({ minWidth: 20, height: 20, padding: "0 6px", borderRadius: 99, background: bg, color: "#fff", fontSize: 12, fontWeight: 800, display: "inline-grid", placeItems: "center", boxSizing: "border-box" });
