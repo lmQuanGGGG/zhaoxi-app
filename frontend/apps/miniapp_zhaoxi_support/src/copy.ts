@@ -50,6 +50,8 @@ const vi = {
   assigned: (name: string) => `${name} đang hỗ trợ bạn`,
   justNow: "vừa xong",
   minutesAgo: (n: number) => `${n} phút trước`,
+  today: "Hôm nay",
+  yesterday: "Hôm qua",
   back: "Quay lại",
 };
 
@@ -103,6 +105,8 @@ const en: Copy = {
   assigned: (name) => `${name} is helping you`,
   justNow: "just now",
   minutesAgo: (n) => `${n} min ago`,
+  today: "Today",
+  yesterday: "Yesterday",
   back: "Back",
 };
 
@@ -154,6 +158,8 @@ const zhCN: Copy = {
   assigned: (name) => `${name} 正在为您服务`,
   justNow: "刚刚",
   minutesAgo: (n) => `${n} 分钟前`,
+  today: "今天",
+  yesterday: "昨天",
   back: "返回",
 };
 
@@ -205,6 +211,8 @@ const zhTW: Copy = {
   assigned: (name) => `${name} 正在為您服務`,
   justNow: "剛剛",
   minutesAgo: (n) => `${n} 分鐘前`,
+  today: "今天",
+  yesterday: "昨天",
   back: "返回",
 };
 
@@ -256,6 +264,8 @@ const ko: Copy = {
   assigned: (name) => `${name} 상담원이 도와드리고 있어요`,
   justNow: "방금",
   minutesAgo: (n) => `${n}분 전`,
+  today: "오늘",
+  yesterday: "어제",
   back: "뒤로",
 };
 
@@ -281,3 +291,37 @@ export function timeLabel(iso: string, locale: string, t: Copy, now = Date.now()
     return date.toISOString().slice(0, 16).replace("T", " ");
   }
 }
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** Giờ của một tin trong khung chat, luôn `HH:mm` (ngày nằm ở dải phân cách ngày). */
+export function clockLabel(iso: string) {
+  const date = new Date(iso);
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** Khoá ngày theo giờ máy, để gom tin theo ngày. */
+export function dayKey(iso: string) {
+  const date = new Date(iso);
+  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+}
+
+/** Dải phân cách ngày: "Hôm nay", "Hôm qua", hoặc ngày tháng (thêm năm nếu khác năm nay). */
+export function dayLabel(iso: string, locale: string, t: Copy, now = Date.now()) {
+  const date = new Date(iso);
+  const today = new Date(now);
+  const yesterday = new Date(now);
+  yesterday.setDate(today.getDate() - 1);
+  if (dayKey(iso) === dayKey(today.toISOString())) return t.today;
+  if (dayKey(iso) === dayKey(yesterday.toISOString())) return t.yesterday;
+  // Formatted by hand: Intl output differs between Hermes builds (vi-VN gave "01-12").
+  const year = date.getFullYear() === today.getFullYear() ? null : date.getFullYear();
+  const day = date.getDate();
+  const month = date.getMonth() + 1;
+  if (locale.startsWith("zh")) return `${year ? `${year}年` : ""}${month}月${day}日`;
+  if (locale === "ko-KR") return `${year ? `${year}년 ` : ""}${month}월 ${day}일`;
+  if (locale === "en-US") return `${EN_MONTHS[month - 1]} ${day}${year ? `, ${year}` : ""}`;
+  return `${pad(day)}/${pad(month)}${year ? `/${year}` : ""}`;
+}
+
+const EN_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
