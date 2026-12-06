@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { apiLocale, useZhaoXiAppLocale } from "@zhaoxi/i18n";
 import CustomerSupportRating from "./CustomerSupportRating";
 import {
@@ -20,8 +20,8 @@ const C = {
     travel: "旅游",
     payment: "支付支持",
     support: "赵喜支持",
-    assistant: "赵喜助手",
-    assistantHint: "即时服务咨询与帮助",
+    assistant: "赵喜客服",
+    assistantHint: "直接与赵喜客服聊天",
     newSupport: "新建支持会话",
     subject: "主题",
     message: "消息",
@@ -41,8 +41,8 @@ const C = {
     travel: "旅遊",
     payment: "支付支援",
     support: "趙喜支援",
-    assistant: "趙喜助手",
-    assistantHint: "即時服務諮詢與協助",
+    assistant: "趙喜客服",
+    assistantHint: "直接與趙喜客服聊天",
     newSupport: "建立支援會話",
     subject: "主題",
     message: "訊息",
@@ -62,8 +62,8 @@ const C = {
     travel: "Du lịch",
     payment: "Hỗ trợ thanh toán",
     support: "Hỗ trợ ZhaoXi",
-    assistant: "Trợ lý ZhaoXi",
-    assistantHint: "Tư vấn dịch vụ và hỗ trợ tức thời",
+    assistant: "Hỗ trợ ZhaoXi",
+    assistantHint: "Nhắn trực tiếp với nhân viên ZhaoXi",
     newSupport: "Tạo hội thoại hỗ trợ",
     subject: "Chủ đề",
     message: "Tin nhắn",
@@ -83,8 +83,8 @@ const C = {
     travel: "Travel",
     payment: "Payment support",
     support: "ZhaoXi Support",
-    assistant: "ZhaoXi Assistant",
-    assistantHint: "Instant service guidance and help",
+    assistant: "ZhaoXi Support",
+    assistantHint: "Chat directly with the ZhaoXi team",
     newSupport: "New support conversation",
     subject: "Subject",
     message: "Message",
@@ -104,8 +104,8 @@ const C = {
     travel: "여행",
     payment: "결제 지원",
     support: "ZhaoXi 고객센터",
-    assistant: "ZhaoXi 도우미",
-    assistantHint: "서비스 안내와 도움을 바로 받아보세요",
+    assistant: "ZhaoXi 고객지원",
+    assistantHint: "ZhaoXi 상담원과 바로 채팅하세요",
     newSupport: "ZhaoXi 고객센터 문의",
     subject: "제목",
     message: "내용",
@@ -122,7 +122,8 @@ const kinds = ["all", "order", "housing", "travel", "payment", "support"] as con
 export default function Messages() {
   const { locale } = useZhaoXiAppLocale(),
     t = C[locale],
-    q = useSearchParams();
+    q = useSearchParams(),
+    router = useRouter();
   const [box, setBox] = useState<any>({ threads: [], summary: {} }),
     [filter, setFilter] = useState("all"),
     [active, setActive] = useState<string | null>(q.get("thread")),
@@ -156,8 +157,14 @@ export default function Messages() {
     void load();
   }, [locale]);
   useEffect(() => {
-    if (active) void loadThread(active);
-  }, [active]);
+    if (!active) return;
+    // Chat hỗ trợ ZhaoXi có màn riêng giống app (/support), kể cả link cũ /messages?thread=support:<id>.
+    if (active.startsWith("support:")) {
+      router.replace(`/support?thread=${encodeURIComponent(active)}`);
+      return;
+    }
+    void loadThread(active);
+  }, [active, router]);
   async function send() {
     if (!active || !draft.trim()) return;
     const r = await fetch(

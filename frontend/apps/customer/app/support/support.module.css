@@ -1,3 +1,106 @@
-.guidance{margin-bottom:12px;padding:13px 14px;border:1px solid var(--zx-border);border-radius:18px;background:linear-gradient(135deg,var(--zx-surface-glass),var(--zx-brand-soft));box-shadow:var(--zx-shadow-soft)}.guidance b{display:block;margin-bottom:5px;color:var(--zx-brand);font-size:14px}.guidance p{margin:0;color:var(--zx-text-secondary);font-size:12px;line-height:1.55}.assistant{min-width:0;overflow-x:clip;border-radius:20px}.assistant :global(.zx-support-center){max-width:none;color:var(--zx-text)}
+/* "Hỗ trợ ZhaoXi" trên web khách — cùng bố cục với chat native (customer-mobile app/chat/[threadId].tsx)
+   và mini app zhaoxi.support: card trắng không viền trên bóng mềm, bong bóng xanh của khách, ô nhập dạng viên thuốc. */
 
-.guidance{margin-bottom:16px;padding:16px;border-radius:var(--radius-lg);background:linear-gradient(135deg,var(--customer-surface),var(--zx-brand-soft));box-shadow:var(--customer-shadow)}.guidance b{font:var(--font-body-strong)}.guidance p{font:var(--font-body)}.assistant{border-radius:var(--radius-lg)}
+.guidance{margin-bottom:14px;padding:16px;border-radius:20px;background:linear-gradient(135deg,#fff,var(--zx-brand-soft,#ecfdf5));box-shadow:var(--app-shadow-card,0 10px 34px rgba(15,23,42,.075))}
+.guidance b{display:block;margin-bottom:5px;color:var(--app-brand-strong,#078343);font-size:15px;font-weight:800}
+.guidance p{margin:0;color:var(--app-text-secondary,#68716c);font-size:13px;line-height:1.55}
+
+.muted{margin:0;color:var(--app-text-muted,#898f8b);font-size:13px;line-height:1.5}
+.primaryButton{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border:0;border-radius:999px;background:var(--app-brand,#0faf7a);color:#fff;font-weight:800;font-size:15px;text-decoration:none;cursor:pointer}
+.stateCard{display:grid;justify-items:start;gap:10px;padding:18px;border-radius:20px;background:#fff;box-shadow:var(--app-shadow-card,0 10px 34px rgba(15,23,42,.075))}
+.stateCard b{font-size:16px;font-weight:800;color:var(--app-text,#18211e)}
+.stateCard p{margin:0}
+
+/* Màn bắt đầu */
+.startCard{display:grid;gap:14px;padding:16px;border-radius:24px;background:#fff;box-shadow:var(--app-shadow-card,0 10px 34px rgba(15,23,42,.075))}
+.startHead{display:flex;gap:12px;align-items:center}
+.startHead b{display:block;font-size:16px;font-weight:800;color:var(--app-text,#18211e)}
+.startHead p{margin:3px 0 0;color:var(--app-text-secondary,#68716c);font-size:13px;line-height:1.45}
+.startMark,.threadMark{flex:0 0 auto;display:grid;place-items:center;width:44px;height:44px;border-radius:15px;color:#fff;background:linear-gradient(150deg,#3fd29c,#0faf7a 55%,#078343);box-shadow:0 8px 18px rgba(15,175,122,.28),inset 0 1px 0 rgba(255,255,255,.45)}
+.startCard .composerPill{box-shadow:0 0 0 1px rgba(24,33,30,.06),0 8px 22px rgba(24,33,30,.06)}
+
+.history{display:grid;gap:10px;margin-top:22px}
+.history h2{margin:0 4px 2px;font-size:13px;font-weight:800;letter-spacing:.2px;color:var(--app-text-secondary,#68716c);text-transform:uppercase}
+.threadRow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-radius:20px;background:#fff;box-shadow:var(--app-shadow-card,0 10px 34px rgba(15,23,42,.075));color:inherit;text-decoration:none;transition:transform .18s ease}
+.threadRow:hover{transform:translateY(-1px)}
+.threadMark{width:40px;height:40px;border-radius:14px}
+.threadText{display:grid;gap:3px;min-width:0}
+.threadText b{font-size:15px;font-weight:800;color:var(--app-text,#18211e);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.threadText small{font-size:13px;color:var(--app-text-secondary,#68716c);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.threadMeta{display:grid;justify-items:end;gap:5px}
+.threadMeta small{font-size:12px;color:var(--app-text-muted,#898f8b)}
+.threadMeta em{min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:999px;display:grid;place-items:center;background:var(--app-coral,#d9472b);color:#fff;font-size:11px;font-weight:800;font-style:normal}
+.threadMeta i{font-style:normal;font-size:11px;font-weight:700;color:var(--app-text-muted,#898f8b);background:rgba(15,23,42,.05);border-radius:999px;padding:2px 8px}
+
+/* Khung chat */
+/* Khung chat cao ít nhất tới đáy màn hình (đầu trang + tiêu đề ≈ 156–172 px) để thread ngắn vẫn có ô nhập ở đáy. */
+.chat{display:flex;flex-direction:column;min-height:calc(100dvh - 172px)}
+.thread{flex:1;display:flex;flex-direction:column;justify-content:flex-end;padding:4px 2px 12px}
+.dayRow{display:flex;justify-content:center;margin:16px 0 2px}
+.dayRow span{font-size:12px;font-weight:700;color:var(--app-text-muted,#898f8b);background:rgba(15,23,42,.05);border-radius:999px;padding:3px 10px}
+.groupStart{margin-top:12px}
+.groupNext{margin-top:3px}
+.mineWrap,.theirsWrap{display:flex;flex-direction:column;gap:4px}
+.mineWrap{align-items:flex-end}
+.theirsWrap{align-items:flex-start}
+.bubble{max-width:min(82%,560px);padding:10px 14px;border-radius:20px;font-size:15px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.mine{background:var(--app-brand,#0faf7a);color:#fff}
+.mineTail{border-bottom-right-radius:6px}
+.theirs{background:#fff;color:var(--app-text,#18211e);box-shadow:0 4px 14px rgba(15,23,42,.07)}
+.theirsTail{border-bottom-left-radius:6px}
+.caption{margin:0 4px;font-size:11px;color:var(--app-text-muted,#898f8b)}
+.failed{color:#b91c1c}
+.failed button{border:0;padding:0;background:none;color:var(--app-brand-strong,#078343);font:inherit;font-weight:800;cursor:pointer}
+.sending .bubble,.sending .photo{opacity:.6}
+.photos{display:flex;flex-wrap:wrap;gap:4px;max-width:min(82%,420px)}
+.mineWrap .photos{justify-content:flex-end}
+.photo{display:block;padding:0;border:0;border-radius:14px;overflow:hidden;background:rgba(15,23,42,.06);cursor:zoom-in}
+.photo img{display:block;width:200px;max-width:100%;max-height:260px;object-fit:cover}
+.photos .photo:only-child img{width:240px}
+.notice{align-self:center;margin:14px 0 0;padding:10px 14px;border-radius:18px;background:rgba(15,23,42,.05);color:var(--app-text-secondary,#68716c);font-size:13px;text-align:center}
+
+/* Thẻ Zalo khi nhân viên chưa kịp trả lời (kind = "zalo_fallback") */
+.zaloCard{display:grid;gap:10px;max-width:460px;padding:14px;border-radius:24px;background:#fff;box-shadow:var(--app-shadow-card,0 10px 34px rgba(15,23,42,.075))}
+.zaloCard header{display:flex;align-items:center;gap:10px}
+.zaloCard header b{display:block;font-size:15px;font-weight:800;color:var(--app-text,#18211e)}
+.zaloCard header small{font-size:12px;color:var(--app-text-muted,#898f8b)}
+.zaloCard p{margin:0;font-size:15px;line-height:1.45;color:var(--app-text,#18211e)}
+.zaloMark{flex:0 0 auto;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:linear-gradient(150deg,#4aa3ff,#0068ff 60%,#0052cc);color:#fff;font-size:12px;font-weight:900;letter-spacing:-.2px;box-shadow:0 8px 18px rgba(0,104,255,.28),inset 0 1px 0 rgba(255,255,255,.45)}
+.zaloCta{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border-radius:999px;background:#0068ff;color:#fff;font-size:15px;font-weight:800;text-decoration:none}
+.zaloCta:hover{background:#005ae0}
+
+/* Ô nhập: viên thuốc trắng hết chiều ngang, dính đáy màn hình (trên dock ở điện thoại). Khung chat ăn vào
+   khoảng đệm đáy 110 px của CustomerShell để ô nhập nằm sát đáy kể cả khi đã cuộn hết; tin cuộn phía sau. */
+.chat{margin-bottom:calc(-110px - env(safe-area-inset-bottom))}
+/* Chỉ trên màn chat: body bỏ đệm 110 px dành cho dock (khoảng đó nằm trong composerDock), và khung app dùng
+   overflow-x:clip thay hidden — hidden biến .zx-mobile-app thành khung cuộn nên sticky không bám màn hình. */
+:global(body):has(.chat){padding-bottom:0}
+:global(.zx-mobile-app):has(.chat){overflow-x:clip}
+.composerDock{position:sticky;bottom:0;z-index:5;display:grid;gap:8px;padding:8px 0 calc(86px + env(safe-area-inset-bottom));pointer-events:none}
+.composerDock>*{pointer-events:auto}
+.composerPill{display:grid;gap:8px;min-height:72px;box-sizing:border-box;padding:10px;border-radius:36px;background:#fff;box-shadow:0 12px 32px rgba(24,33,30,.12)}
+.composerRow{display:flex;align-items:flex-end;gap:4px}
+.tool{flex:0 0 40px;height:52px;display:grid;place-items:center;border:0;border-radius:20px;background:none;color:var(--app-brand-strong,#078343);cursor:pointer}
+.tool:hover:not(:disabled){background:rgba(15,175,122,.08)}
+.tool:disabled{opacity:.35;cursor:default}
+.input{flex:1;min-width:0;min-height:52px;max-height:140px;box-sizing:border-box;padding:15px 10px;border:0!important;outline:0;resize:none;background:transparent!important;box-shadow:none!important;color:var(--app-text,#18211e);font:inherit;font-size:16px;line-height:22px}
+.input::placeholder{color:var(--app-text-muted,#898f8b)}
+.send{flex:0 0 52px;width:52px;height:52px;display:grid;place-items:center;border:0;border-radius:50%;background:var(--app-brand,#0faf7a);color:#fff;cursor:pointer;transition:transform .15s ease,opacity .15s ease}
+.send:active:not(:disabled){transform:scale(.94)}
+.send:disabled{opacity:.4;cursor:default}
+.draftStrip{display:flex;gap:8px;overflow-x:auto;padding:2px 6px 0}
+.draft{position:relative;flex:0 0 auto}
+.draft img{display:block;width:64px;height:64px;border-radius:14px;object-fit:cover}
+.draft button{position:absolute;top:-5px;right:-5px;width:22px;height:22px;display:grid;place-items:center;padding:0;border:2px solid #fff;border-radius:50%;background:#18211e;color:#fff;cursor:pointer}
+.toast{justify-self:center;max-width:100%;padding:8px 14px;border:0;border-radius:999px;background:#18211e;color:#fff;font:inherit;font-size:13px;cursor:pointer}
+
+.viewer{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:24px;background:rgba(8,12,10,.86)}
+.viewer img{max-width:100%;max-height:100%;border-radius:12px;object-fit:contain}
+.viewer button{position:absolute;top:max(16px,env(safe-area-inset-top));right:16px;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;cursor:pointer}
+
+@media(min-width:1024px){.composerDock{padding-bottom:16px}}
+
+:global(html[data-theme="dark"]) .startCard,:global(html[data-theme="dark"]) .threadRow,:global(html[data-theme="dark"]) .stateCard,:global(html[data-theme="dark"]) .zaloCard,:global(html[data-theme="dark"]) .composerPill,:global(html[data-theme="dark"]) .theirs{background:#18231f;color:#f3f4ee}
+:global(html[data-theme="dark"]) .guidance{background:linear-gradient(135deg,#18231f,rgba(64,180,130,.18))}
+:global(html[data-theme="dark"]) .threadText b,:global(html[data-theme="dark"]) .startHead b,:global(html[data-theme="dark"]) .stateCard b,:global(html[data-theme="dark"]) .zaloCard header b,:global(html[data-theme="dark"]) .zaloCard p,:global(html[data-theme="dark"]) .input{color:#f3f4ee}
+:global(html[data-theme="dark"]) .dayRow span,:global(html[data-theme="dark"]) .notice{background:rgba(255,255,255,.08)}
