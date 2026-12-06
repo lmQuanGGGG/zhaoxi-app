@@ -10,7 +10,7 @@ const googleIosUrlScheme = `com.googleusercontent.apps.${googleIosClientId.repla
 const config: ExpoConfig = {
   name: "ZhaoXi",
   slug: "zhaoxi",
-  version: "1.0.1",
+  version: "1.0.2",
   orientation: "portrait",
   icon: "./assets/icon.png",
   userInterfaceStyle: "light",
@@ -20,7 +20,7 @@ const config: ExpoConfig = {
     supportsTablet: true,
     bundleIdentifier: "vn.zhaoxi.app",
     // Written into the Xcode project on prebuild; the Android versionCode is counted remotely by EAS.
-    buildNumber: "8",
+    buildNumber: "9",
     infoPlist: {
       UIBackgroundModes: ["remote-notification"],
       ITSAppUsesNonExemptEncryption: false,
