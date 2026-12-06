@@ -237,6 +237,15 @@
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 14px;
 }
+/* Four or fewer cards: a 2 × 2 grid instead of a 3 + 1 row. */
+.hubGrid.hubGridPairs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 640px) {
+  .hubGrid.hubGridPairs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .hubGrid button {
   display: flex;
   align-items: center;

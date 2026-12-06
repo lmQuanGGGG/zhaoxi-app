@@ -278,7 +278,7 @@ function Hub({ title, sub, items, choose }: { t: AdminCopy; title: string; sub: 
   return (
     <Page>
       <PageHeader title={title} purpose={sub} />
-      <div className={styles.hubGrid}>
+      <div className={items.length <= 4 ? `${styles.hubGrid} ${styles.hubGridPairs}` : styles.hubGrid}>
         {items.map(([id, icon, name, note]) => (
           <button key={id} type="button" className="zx-admin-card" onClick={() => choose(id)}>
             <NavIcon icon={icon} size={44} />
