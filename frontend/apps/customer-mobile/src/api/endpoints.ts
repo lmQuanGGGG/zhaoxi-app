@@ -1,7 +1,7 @@
 import { apiLocale } from "../i18n";
 import { json, request, requestRaw } from "./client";
 import type {
-  AccountAccess, ApiModule, MiniAppCatalogItem, AvailableCoupon, ChatAttachment, ChatMessage, CouponEvaluation, CustomerProfile, DeliveryQuote, DeliveryTracking, DeviceSession, DiscoveryResult,
+  AccountAccess, AuthCapabilities, ApiModule, MiniAppCatalogItem, AvailableCoupon, ChatAttachment, ChatMessage, CouponEvaluation, CustomerProfile, DeliveryQuote, DeliveryTracking, DeviceSession, DiscoveryResult,
   FavoriteItem, FoodPrice, HelpArticle, HomeFeed, HousingInquiry, MessageThread, MessageThreadSummary, NotificationInbox, NotificationPreferences,
   Order, OrderDetail, PartnerPaymentState, Payment, PaymentCapabilities, Point, Recommendation, RestaurantStatus, SavedAddress, Service, ServiceDetail,
   SupportConfig, TravelBooking, TravelSlot, UiConfig, UnreadSummary, OrderPayosState } from "./types";
@@ -63,6 +63,8 @@ export const evaluateCoupon = (organizationId: string, code: string, itemSubtota
 export const getDeliveryQuote = (serviceId: string, point: Point) =>
   request<DeliveryQuote>("/api/delivery/quote", { method: "POST", body: json({ serviceId, ...point }) });
 export const getPaymentCapabilities = () => request<PaymentCapabilities>("/api/payments/capabilities");
+/** Sign-in methods the backend offers right now (for example Zalo codes once ZNS is set up). */
+export const getAuthCapabilities = () => request<AuthCapabilities>("/api/auth/identity/capabilities");
 export type CreatedRequest = { id: string; requestCode: string };
 export type CreatedPayment = { id: string; method: string; status: string; expiresAt?: string | null };
 /** Request payloads carry the UI locale; the backend stores it against its `languages` table. */

@@ -23,7 +23,7 @@ const DEVICE_KEY = "zhaoxi.customer.device-id.v1";
 const secureOptions = { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK };
 
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number, readonly code: string) {
+  constructor(message: string, readonly status: number, readonly code: string, readonly details?: Record<string, unknown>) {
     super(message);
   }
 }
@@ -147,7 +147,8 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
   const body = await parse(response);
   if (!response.ok || (body && body.ok === false)) {
     const code = String(body?.error?.code || `HTTP_${response.status}`);
-    throw new ApiError(String(body?.error?.message || code), response.status, code);
+    const details = body?.error?.details && typeof body.error.details === "object" ? (body.error.details as Record<string, unknown>) : undefined;
+    throw new ApiError(String(body?.error?.message || code), response.status, code, details);
   }
   return (body && "data" in body ? body.data : body) as T;
 }
@@ -209,8 +210,13 @@ async function finishLogin(data: unknown) {
   return value;
 }
 
+/** How the code reaches the phone: SMS anywhere, Zalo (ZNS) for +84 numbers when the backend offers it. */
+export type OtpChannel = "sms" | "zalo";
 export type OtpChallenge = {
   challengeId: string;
+  channel?: OtpChannel;
+  /** Zalo only: seconds until the same number may ask for the code by SMS instead. */
+  smsSwitchAfterSeconds?: number;
   maskedPhone?: string;
   codeLength?: number;
   resendAfterSeconds?: number;
@@ -220,16 +226,16 @@ export type OtpChallenge = {
 };
 export type SignInResult = AuthState & { isNewUser?: boolean; needsProfileCompletion?: boolean; mergedGuest?: boolean; linked?: boolean };
 
-export async function startOtp(phone: string, locale: string) {
+export async function startOtp(phone: string, locale: string, channel: OtpChannel = "sms") {
   if (!auth) await bootstrapGuest(locale);
-  return request<OtpChallenge>("/api/auth/identity/otp/start", { method: "POST", body: json({ channel: "sms", phone, locale: apiLocale(locale) }) });
+  return request<OtpChallenge>("/api/auth/identity/otp/start", { method: "POST", body: json({ channel, phone, locale: apiLocale(locale) }) });
 }
 
-/** Verifies the SMS code: signs in (or signs up) by phone and keeps the guest's orders. */
-export async function verifyOtp(phone: string, challengeId: string, code: string, locale?: string) {
+/** Verifies the SMS / Zalo code: signs in (or signs up) by phone and keeps the guest's orders. */
+export async function verifyOtp(phone: string, challengeId: string, code: string, locale?: string, channel: OtpChannel = "sms") {
   const data = await request<SignInResult>("/api/auth/identity/otp/verify", {
     method: "POST",
-    body: json({ channel: "sms", phone, challengeId, code, role: "customer", locale: locale ? apiLocale(locale) : undefined, deviceId, deviceName: deviceName() }),
+    body: json({ channel, phone, challengeId, code, role: "customer", locale: locale ? apiLocale(locale) : undefined, deviceId, deviceName: deviceName() }),
   });
   await finishLogin(data);
   return data;

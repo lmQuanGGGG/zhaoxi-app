@@ -154,6 +154,14 @@ export type AvailableCoupon = {
 };
 
 export type PaymentMethod = "cash_on_delivery" | "payos_qr" | "bank_transfer" | "wechat_pay";
+/** GET /api/auth/identity/capabilities (only the parts the app reads). */
+export type AuthCapabilities = {
+  methods?: {
+    smsOtp?: { available?: boolean; testMode?: boolean };
+    /** Zalo (ZNS) codes, +84 numbers only. */
+    zaloOtp?: { available?: boolean; testMode?: boolean };
+  };
+};
 export type PaymentCapabilities = { cashOnDelivery: boolean; bankTransfer: boolean; wechatPay: boolean; wechatPayMode?: string; wechatPayCurrency?: string; payosQr?: boolean };
 /** PayOS VietQR of an order (backend lib/payments/payos). QR fields are present only while the link is open. */
 export type PayosCheckout = {

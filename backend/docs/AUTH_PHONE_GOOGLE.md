@@ -1,4 +1,4 @@
-# Đăng nhập bằng Google và số điện thoại (OTP SMS)
+# Đăng nhập bằng Google và số điện thoại (OTP qua SMS hoặc Zalo)
 
 Tài liệu cho bản cập nhật đăng nhập của ZhaoXi: web khách hàng, web đối tác và app khách hàng
 (`customer-mobile`) đều có **Tiếp tục với Google** và **Số điện thoại + mã OTP**. Đăng nhập bằng tên
@@ -34,6 +34,40 @@ phạm. Đăng ký brandname: 3–5 ngày làm việc, ≈ 200.000đ/tên, phí 
 
 Cấu hình: `AUTH_SMS_OTP_PROVIDER=esms`, `AUTH_SMS_OTP_FALLBACK_PROVIDER=unimatrix`.
 
+### Định tuyến theo quốc gia (từ 12/2026)
+
+Backend tự chọn đường rẻ nhất, không phụ thuộc thứ tự trong hai biến trên:
+
+| Số | Cách nhận | Đi qua | Giá ước tính |
+|---|---|---|---|
+| +84 | **Zalo** (người dùng chọn) | eSMS → Zalo ZNS | ≈ 400đ |
+| +84 | **SMS** (mặc định) | eSMS brandname; Unimatrix chỉ khi eSMS lỗi | ≈ 450–520đ |
+| +86, +852, +1… | SMS | thẳng Unimatrix, **không** thử eSMS (eSMS không gửi được quốc tế) | ≈ 2.700đ |
+
+`AUTH_SMS_OTP_PROVIDER` / `AUTH_SMS_OTP_FALLBACK_PROVIDER` chỉ thêm các nhà cung cấp thử sau đường
+chính ở trên. Ví dụ cấu hình production hiện tại (`unimatrix` / `esms`) cho kết quả: số VN đi eSMS rồi
+mới tới Unimatrix; số nước ngoài chỉ đi Unimatrix.
+
+### Nhận mã qua Zalo (ZNS)
+
+- Chỉ hiện với số +84 và khi backend đã đặt `ESMS_ZNS_OA_ID` + `ESMS_ZNS_TEMPLATE_ID`
+  (`capabilities` trả `methods.zaloOtp.available`). Trên máy dev, chế độ thử đóng vai Zalo.
+- Gửi bằng API `SendZaloMessage_V5_post` của eSMS; mã do ZhaoXi tạo, đặt vào tham số
+  `ESMS_ZNS_OTP_PARAM` (mặc định `otp`) của mẫu ZNS. Bảng lưu `channel = 'zalo'`,
+  `provider = 'esms_zns'`; mã Zalo chỉ dùng được với `channel: "zalo"` khi xác nhận.
+- **eSMS từ chối ngay** (mẫu chưa duyệt, OA chưa liên kết, hết tiền…): API trả `ZALO_OTP_FAILED`
+  (`details.suggestChannel = "sms"`, `details.providerCode`), không tính vào giới hạn gửi. Giao diện
+  báo rõ và hiện nút **Nhận mã qua SMS**, bấm là gửi được ngay.
+- **Số không có Zalo**: Zalo chỉ báo lỗi này *sau* khi gửi (qua callback), nên lúc gửi vẫn là thành công.
+  Vì vậy, sau `AUTH_OTP_ZALO_TO_SMS_SECONDS` giây (mặc định 20, ngắn hơn 60 giây gửi lại thường),
+  màn nhập mã hiện **Không nhận được tin Zalo? Nhận mã qua SMS**.
+- **Tự động chuyển sang SMS (tuỳ chọn, mặc định tắt)**: đặt `ESMS_ZNS_SMS_FALLBACK=1` thì backend gọi
+  `MultiChannelMessage` (kênh `zalo` rồi `sms`): khi tin Zalo không tới được, chính eSMS gửi SMS
+  brandname **cùng mã**. Chỉ trả tiền SMS khi SMS thật sự được gửi. Cần `ESMS_BRANDNAME`. Nên thử bằng
+  một số không có Zalo trước khi bật trên production.
+- Số nước ngoài gửi `channel: "zalo"` → `OTP_CHANNEL_NOT_SUPPORTED`; production chưa cấu hình ZNS →
+  `ZALO_OTP_NOT_CONFIGURED`. Cả hai đều kèm `suggestChannel: "sms"`.
+
 ### Nguồn
 
 - eSMS: https://esms.vn/chinh-sach-gia · https://developers.esms.vn/esms-api/moi-truong-test-sandbox ·
@@ -58,9 +92,9 @@ Cấu hình: `AUTH_SMS_OTP_PROVIDER=esms`, `AUTH_SMS_OTP_FALLBACK_PROVIDER=unima
 
 | Route | Việc |
 |---|---|
-| `GET /api/auth/identity/capabilities` | Cho client biết SMS có dùng được không (`methods.smsOtp.available`, `testMode`) và Google web client ID (`methods.google.webClientId`). |
-| `POST /api/auth/identity/otp/start` | `{ channel: "sms", phone }` → `{ challengeId, maskedPhone, codeLength, expiresInSeconds, resendAfterSeconds, testMode }`. |
-| `POST /api/auth/identity/otp/verify` | `{ phone, challengeId, code, role, locale, deviceId, deviceName }` → phiên đăng nhập + `isNewUser`, `mergedGuest`, `linked`, `needsProfileCompletion`. |
+| `GET /api/auth/identity/capabilities` | Cho client biết SMS có dùng được không (`methods.smsOtp.available`, `testMode`), Zalo có dùng được không (`methods.zaloOtp.available`, `testMode`, `countryCodes: ["84"]`) và Google web client ID (`methods.google.webClientId`). |
+| `POST /api/auth/identity/otp/start` | `{ channel: "sms" \| "zalo", phone }` → `{ channel, challengeId, maskedPhone, codeLength, expiresInSeconds, resendAfterSeconds, testMode }`; với Zalo thêm `smsSwitchAfterSeconds`. |
+| `POST /api/auth/identity/otp/verify` | `{ channel, phone, challengeId, code, role, locale, deviceId, deviceName }` → phiên đăng nhập + `isNewUser`, `mergedGuest`, `linked`, `needsProfileCompletion`. |
 | `POST /api/auth/identity/google` | `{ idToken \| credential, role, locale, deviceId, deviceName }` → như trên. |
 
 Mã nguồn chính: `lib/services/otp-identity-service.ts`, `lib/services/sms-otp-providers.ts`,
@@ -76,7 +110,7 @@ Mã nguồn chính: `lib/services/otp-identity-service.ts`, `lib/services/sms-ot
   1.000 mã/giờ toàn hệ thống. Chỉ gửi tới mã quốc gia trong `AUTH_OTP_ALLOWED_COUNTRY_CODES`
   (mặc định 84, 86, 852, 1) để chống "SMS pumping".
 - Chống dò số: `otp/start` trả lời giống hệt nhau dù số đã có tài khoản hay chưa.
-- Nhà cung cấp: thử lần lượt chính → dự phòng; số +86 đi Unimatrix trước.
+- Nhà cung cấp: xem "Định tuyến theo quốc gia" ở mục 1 (số VN đi eSMS trước, số nước ngoài đi Unimatrix).
 - Web proxy (customer/partner) chuyển IP thật của khách kèm `AUTH_PROXY_SHARED_SECRET`; backend chỉ tin
   IP đó khi khoá khớp.
 
@@ -128,7 +162,7 @@ npm run db:apply:phone-google-sign-in              # áp dụng (một transacti
 ### Kiểm thử
 
 ```bash
-TEST_DATABASE_URL=postgres://… npm run test:auth   # 22 test tích hợp (Postgres thật)
+TEST_DATABASE_URL=postgres://… npm run test:auth   # 4 test định tuyến + 34 test tích hợp (Postgres thật)
 ```
 
 ## 3. Biến môi trường
@@ -147,6 +181,10 @@ Chỉ tên biến; giá trị bí mật đặt trên Vercel, không commit. Xem 
 | `GOOGLE_OAUTH_EXTRA_CLIENT_IDS` | tuỳ | thêm client Android cho khoá Google Play App Signing |
 | `AUTH_SMS_OTP_PROVIDER` / `AUTH_SMS_OTP_FALLBACK_PROVIDER` | có | `esms` / `unimatrix` |
 | `ESMS_API_KEY`, `ESMS_SECRET_KEY`, `ESMS_BRANDNAME` | có (eSMS) | `ESMS_SMS_TYPE` (mặc định 2), `ESMS_SANDBOX` |
+| `ESMS_ZNS_OA_ID`, `ESMS_ZNS_TEMPLATE_ID` | có (Zalo) | thiếu một trong hai thì nút "Nhận mã qua Zalo" không hiện |
+| `ESMS_ZNS_OTP_PARAM` | tuỳ | tên tham số mã trong mẫu ZNS, mặc định `otp` |
+| `ESMS_ZNS_SMS_FALLBACK` | tuỳ | `1` = eSMS tự gửi SMS cùng mã khi tin Zalo không tới; mặc định tắt |
+| `AUTH_OTP_ZALO_TO_SMS_SECONDS` | tuỳ | sau bao nhiêu giây được đổi từ Zalo sang SMS, mặc định 20 |
 | `AUTH_OTP_SMS_TEMPLATE` | nên có | nội dung tin, `{code}` là mã; phải khớp mẫu đã đăng ký brandname |
 | `UNIMTX_ACCESS_KEY_ID`, `UNIMTX_ACCESS_KEY_SECRET`, `UNIMTX_SMS_SIGNATURE` | có (dự phòng) | đã có |
 | `AUTH_OTP_ALLOWED_COUNTRY_CODES`, `AUTH_OTP_RESEND_SECONDS`, `AUTH_OTP_MAX_*` | tuỳ | mặc định trong `.env.example` |
@@ -173,3 +211,29 @@ Chỉ tên biến; giá trị bí mật đặt trên Vercel, không commit. Xem 
 5. **App**: build mới bằng EAS (thư viện Google Sign-In là native, cần bản build mới, không cập nhật qua
    OTA được).
 6. **Nội dung pháp lý** của `/terms` và `/privacy` (làm ở nhánh khác) cần được người phụ trách duyệt.
+7. **Bật nhận mã qua Zalo**: xem mục 5.
+
+## 5. Bật nhận mã qua Zalo (ZNS): việc anh/chị tự làm
+
+Khi chưa làm xong các bước này, app và web vẫn chạy như cũ: chỉ có SMS, nút Zalo không hiện.
+
+1. **Tạo Zalo Official Account (OA)** tại https://oa.zalo.me bằng tài khoản Zalo của doanh nghiệp, đặt
+   tên và ảnh đại diện ZhaoXi.
+2. **Xác thực OA** (bắt buộc để gửi ZNS): trong trang quản lý OA chọn *Xác thực*, nộp giấy phép kinh
+   doanh và giấy tờ người đại diện; Zalo duyệt trong vài ngày làm việc.
+3. **Liên kết OA với eSMS**: đăng nhập https://account.esms.vn → mục Zalo OA / ZNS → *Thêm OA*, cấp quyền
+   cho eSMS. Sau đó lấy **OA ID** (dãy số) để đặt vào `ESMS_ZNS_OA_ID`.
+4. **Đăng ký mẫu ZNS loại OTP** qua eSMS (hoặc nhờ nhân viên kinh doanh eSMS): nội dung ví dụ
+   "Mã xác thực ZhaoXi của bạn là <otp>. Mã có hiệu lực 5 phút, không chia sẻ cho người khác."
+   Tham số chứa mã đặt tên **`otp`** (nếu đặt tên khác thì đặt tên đó vào `ESMS_ZNS_OTP_PARAM`). Zalo
+   duyệt mẫu khoảng **1–2 ngày làm việc**; khi duyệt xong sẽ có **Template ID** để đặt vào
+   `ESMS_ZNS_TEMPLATE_ID`.
+5. **Nạp tiền** vào tài khoản eSMS (ZNS ≈ 400đ/tin, trừ chung số dư với SMS).
+6. **Thử trước**: trên Vercel *Preview* đặt `ESMS_ZNS_OA_ID`, `ESMS_ZNS_TEMPLATE_ID`, có thể thêm
+   `ESMS_SANDBOX=true` để eSMS nhận yêu cầu mà không gửi, không tính tiền. Bỏ sandbox rồi thử với số
+   của mình: chọn **Nhận mã qua Zalo**, kiểm tra tin tới Zalo.
+7. **Production**: đặt hai biến trên cho project backend `zhaoxi-app` (Production), redeploy. Muốn eSMS
+   tự gửi SMS khi người dùng không có Zalo thì đặt thêm `ESMS_ZNS_SMS_FALLBACK=1` (nên thử với một số
+   không dùng Zalo trước).
+8. Kiểm tra: `GET https://api.zhaoxi.trieuhymedia.net/api/auth/identity/capabilities` phải có
+   `"zaloOtp": { "available": true, "testMode": false, … }`.

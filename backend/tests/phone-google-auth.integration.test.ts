@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- route answers are read as loose JSON */
-// Phone (SMS OTP) and Google sign-in against a throwaway local Postgres:
+// Phone (SMS and Zalo OTP) and Google sign-in against a throwaway local Postgres:
 //   TEST_DATABASE_URL=postgres://postgres@localhost:55432/zhaoxi_test npm run test:auth
 // The database needs the current schema (drizzle-kit push, or migration 0019 on top).
 // No SMS is sent and Google is never called: OTP runs in test mode or against mocked
@@ -25,7 +25,8 @@ const ENV_KEYS = [
   "AUTH_SMS_OTP_PROVIDER", "AUTH_SMS_OTP_FALLBACK_PROVIDER", "AUTH_OTP_TEST_CODE", "AUTH_OTP_TEST_PHONES",
   "AUTH_OTP_MAX_PER_IP_HOUR", "AUTH_OTP_RESEND_SECONDS", "VERCEL_ENV", "ESMS_API_KEY", "ESMS_SECRET_KEY",
   "ESMS_BRANDNAME", "UNIMTX_ACCESS_KEY_ID", "UNIMTX_ACCESS_KEY_SECRET", "GOOGLE_OAUTH_CLIENT_IDS",
-  "GOOGLE_OAUTH_WEB_CLIENT_ID", "AUTH_OTP_ALLOWED_COUNTRY_CODES",
+  "GOOGLE_OAUTH_WEB_CLIENT_ID", "AUTH_OTP_ALLOWED_COUNTRY_CODES", "ESMS_ZNS_OA_ID", "ESMS_ZNS_TEMPLATE_ID",
+  "ESMS_ZNS_OTP_PARAM", "ESMS_ZNS_SMS_FALLBACK", "AUTH_OTP_ZALO_TO_SMS_SECONDS",
 ];
 
 describe("ZhaoXi phone and Google sign-in", { skip: isLocal ? false : "set TEST_DATABASE_URL to a local Postgres" }, () => {
@@ -33,6 +34,7 @@ describe("ZhaoXi phone and Google sign-in", { skip: isLocal ? false : "set TEST_
   const savedEnv = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
   const sent: Array<{ url: string; body: any }> = [];
   let esmsFails = false;
+  let znsFails = false;
   let unimatrixValidCode = "";
   let sql: import("postgres").Sql;
   let routes: { start: Route; verify: Route; google: Route };
@@ -88,7 +90,9 @@ describe("ZhaoXi phone and Google sign-in", { skip: isLocal ? false : "set TEST_
       if (url.startsWith("https://rest.esms.vn/")) {
         const body = JSON.parse(String(init?.body));
         sent.push({ url, body });
-        return new Response(JSON.stringify(esmsFails ? { CodeResult: "99" } : { CodeResult: "100", SMSID: "esms-1" }), { status: 200 });
+        const zalo = /SendZaloMessage|MultiChannelMessage/.test(url);
+        const fails = zalo ? znsFails : esmsFails;
+        return new Response(JSON.stringify(fails ? { CodeResult: zalo ? "789" : "99" } : { CodeResult: "100", SMSID: "esms-1" }), { status: 200 });
       }
       if (url.startsWith("https://api.unimtx.com/")) {
         const body = JSON.parse(String(init?.body));
@@ -117,6 +121,7 @@ describe("ZhaoXi phone and Google sign-in", { skip: isLocal ? false : "set TEST_
     process.env.GOOGLE_OAUTH_CLIENT_IDS = `${WEB_CLIENT},${IOS_CLIENT}`;
     sent.length = 0;
     esmsFails = false;
+    znsFails = false;
   });
 
   afterAll(async () => {
@@ -397,6 +402,148 @@ describe("ZhaoXi phone and Google sign-in", { skip: isLocal ? false : "set TEST_
     assert.equal(row!.code_hash, null);
     assert.equal((await post(routes.verify, { phone: number, challengeId: started.body.data.challengeId, code: "111111" })).status, 401);
     assert.equal((await post(routes.verify, { phone: number, challengeId: started.body.data.challengeId, code: "654321" })).status, 200);
+  });
+
+  // ---------------------------------------------------------------------------
+  // Routing by country, and Zalo (ZNS) codes
+  // ---------------------------------------------------------------------------
+  const foreignPhone = () => `+1415555${String(crypto.randomInt(0, 1e4)).padStart(4, "0")}`;
+  const realProviders = () => {
+    process.env.AUTH_SMS_OTP_PROVIDER = "unimatrix";
+    process.env.AUTH_SMS_OTP_FALLBACK_PROVIDER = "esms";
+    process.env.ESMS_API_KEY = "test-key";
+    process.env.ESMS_SECRET_KEY = "test-secret";
+    process.env.ESMS_BRANDNAME = "ZhaoXi";
+    process.env.UNIMTX_ACCESS_KEY_ID = "test-id";
+    process.env.UNIMTX_ACCESS_KEY_SECRET = "test-secret";
+  };
+  const zaloConfigured = () => {
+    realProviders();
+    process.env.ESMS_ZNS_OA_ID = "oa-test";
+    process.env.ESMS_ZNS_TEMPLATE_ID = "tpl-test";
+  };
+
+  it("sends Vietnamese SMS through eSMS first even when Unimatrix is the configured main provider", async () => {
+    realProviders();
+    const number = phone();
+    const started = await post(routes.start, { phone: number });
+    assert.equal(started.status, 200, JSON.stringify(started.body));
+    assert.deepEqual(sent.map((call) => new URL(call.url).hostname), ["rest.esms.vn"]);
+    const [row] = await sql`select provider from auth_otp_challenges where id = ${started.body.data.challengeId}`;
+    assert.equal(row!.provider, "esms");
+  });
+
+  it("sends foreign numbers straight to Unimatrix and never to eSMS", async () => {
+    realProviders();
+    process.env.AUTH_SMS_OTP_PROVIDER = "esms";
+    process.env.AUTH_SMS_OTP_FALLBACK_PROVIDER = "unimatrix";
+    const started = await post(routes.start, { phone: foreignPhone() });
+    assert.equal(started.status, 200, JSON.stringify(started.body));
+    assert.deepEqual(sent.map((call) => new URL(call.url).hostname), ["api.unimtx.com"]);
+    const [row] = await sql`select provider from auth_otp_challenges where id = ${started.body.data.challengeId}`;
+    assert.equal(row!.provider, "unimatrix");
+  });
+
+  it("signs in with a Zalo code in test mode, and the code only counts for the Zalo channel", async () => {
+    const number = phone();
+    const started = await post(routes.start, { phone: number, channel: "zalo" });
+    assert.equal(started.status, 200, JSON.stringify(started.body));
+    assert.equal(started.body.data.channel, "zalo");
+    assert.equal(started.body.data.testMode, true);
+    assert.equal(started.body.data.smsSwitchAfterSeconds, 20);
+    assert.equal(sent.length, 0);
+    const challengeId = started.body.data.challengeId;
+    assert.equal((await post(routes.verify, { phone: number, challengeId, code: "123456", channel: "sms" })).status, 401);
+    const verified = await post(routes.verify, { phone: number, challengeId, code: "123456", channel: "zalo" });
+    assert.equal(verified.status, 200, JSON.stringify(verified.body));
+    assert.equal(verified.body.data.channel, "zalo");
+  });
+
+  it("refuses Zalo for foreign numbers and points to SMS", async () => {
+    const refused = await post(routes.start, { phone: foreignPhone(), channel: "zalo" });
+    assert.equal(refused.status, 422);
+    assert.equal(refused.body.error?.code, "OTP_CHANNEL_NOT_SUPPORTED");
+    assert.equal(refused.body.error?.details?.suggestChannel, "sms");
+  });
+
+  it("sends a Zalo code through eSMS ZNS with the code in the template data", async () => {
+    zaloConfigured();
+    process.env.ESMS_ZNS_OTP_PARAM = "ma_otp";
+    const number = phone();
+    const started = await post(routes.start, { phone: number, channel: "zalo" });
+    assert.equal(started.status, 200, JSON.stringify(started.body));
+    assert.equal(started.body.data.testMode, false);
+    assert.equal(sent.length, 1);
+    assert.match(sent[0]!.url, /SendZaloMessage_V5_post\/$/);
+    assert.equal(sent[0]!.body.Phone, `0${number.slice(3)}`);
+    assert.equal(sent[0]!.body.OAID, "oa-test");
+    assert.equal(sent[0]!.body.TempID, "tpl-test");
+    assert.equal(sent[0]!.body.TempData[0].key, "ma_otp");
+    const code = String(sent[0]!.body.TempData[0].value);
+    assert.match(code, /^\d{6}$/);
+    const [row] = await sql`select provider, channel, code_hash from auth_otp_challenges where id = ${started.body.data.challengeId}`;
+    assert.equal(row!.provider, "esms_zns");
+    assert.equal(row!.channel, "zalo");
+    assert.equal(row!.code_hash.length, 64);
+    const verified = await post(routes.verify, { phone: number, challengeId: started.body.data.challengeId, code, channel: "zalo" });
+    assert.equal(verified.status, 200, JSON.stringify(verified.body));
+  });
+
+  it("lets eSMS fall back from Zalo to SMS with the same code when ESMS_ZNS_SMS_FALLBACK is on", async () => {
+    zaloConfigured();
+    process.env.ESMS_ZNS_SMS_FALLBACK = "1";
+    const number = phone();
+    const started = await post(routes.start, { phone: number, channel: "zalo" });
+    assert.equal(started.status, 200, JSON.stringify(started.body));
+    assert.equal(sent.length, 1);
+    assert.match(sent[0]!.url, /MultiChannelMessage\/$/);
+    assert.deepEqual(sent[0]!.body.Channels, ["zalo", "sms"]);
+    const [zalo, sms] = sent[0]!.body.Data;
+    const code = String(zalo.Params[0]);
+    assert.ok(sms.Content.includes(code), "the SMS carries the same code");
+    assert.equal(sms.Brandname, "ZhaoXi");
+    assert.equal((await post(routes.verify, { phone: number, challengeId: started.body.data.challengeId, code, channel: "zalo" })).status, 200);
+  });
+
+  it("explains a Zalo failure, suggests SMS, and lets SMS be sent right away", async () => {
+    zaloConfigured();
+    znsFails = true;
+    const number = phone();
+    const failed = await post(routes.start, { phone: number, channel: "zalo" });
+    assert.equal(failed.status, 502);
+    assert.equal(failed.body.error?.code, "ZALO_OTP_FAILED");
+    assert.equal(failed.body.error?.details?.suggestChannel, "sms");
+    assert.equal(failed.body.error?.details?.providerCode, "ESMS_ZNS_789");
+    const [left] = await sql`select count(*)::int as n from auth_otp_challenges where phone = ${number}`;
+    assert.equal(left!.n, 0, "a failed send does not count against the number");
+    const bySms = await post(routes.start, { phone: number });
+    assert.equal(bySms.status, 200, JSON.stringify(bySms.body));
+    assert.match(sent.at(-1)!.url, /SendMultipleMessage_V4_post_json/);
+  });
+
+  it("allows switching from Zalo to SMS after a short wait, but keeps the full wait for a plain resend", async () => {
+    const viaZalo = phone();
+    assert.equal((await post(routes.start, { phone: viaZalo, channel: "zalo" })).status, 200);
+    assert.equal((await post(routes.start, { phone: viaZalo })).body.error?.code, "OTP_RESEND_TOO_SOON");
+    await sql`update auth_otp_challenges set created_at = created_at - interval '21 seconds' where phone = ${viaZalo}`;
+    assert.equal((await post(routes.start, { phone: viaZalo, channel: "zalo" })).body.error?.code, "OTP_RESEND_TOO_SOON", "another Zalo send keeps the full wait");
+    const switched = await post(routes.start, { phone: viaZalo });
+    assert.equal(switched.status, 200, JSON.stringify(switched.body));
+
+    const viaSms = phone();
+    assert.equal((await post(routes.start, { phone: viaSms })).status, 200);
+    await sql`update auth_otp_challenges set created_at = created_at - interval '21 seconds' where phone = ${viaSms}`;
+    assert.equal((await post(routes.start, { phone: viaSms })).body.error?.code, "OTP_RESEND_TOO_SOON");
+  });
+
+  it("does not offer Zalo in production until ZNS is configured", async () => {
+    process.env.VERCEL_ENV = "production";
+    realProviders();
+    const refused = await post(routes.start, { phone: phone(), channel: "zalo" });
+    assert.equal(refused.status, 503);
+    assert.equal(refused.body.error?.code, "ZALO_OTP_NOT_CONFIGURED");
+    assert.equal(refused.body.error?.details?.suggestChannel, "sms");
+    assert.equal(sent.length, 0);
   });
 
   it("refuses test mode in production except for the reviewers' numbers", async () => {

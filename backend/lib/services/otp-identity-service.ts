@@ -15,9 +15,10 @@ import {
 } from "@/lib/services/sms-otp-providers";
 
 /**
- * Phone sign-in and sign-up with a one-time SMS code.
+ * Phone sign-in and sign-up with a one-time code sent by SMS or, for Vietnamese numbers,
+ * by Zalo (ZNS).
  *
- *   start:  checks the send limits, stores the challenge in Postgres, sends the SMS.
+ *   start:  checks the send limits, stores the challenge in Postgres, sends the code.
  *   verify: counts the attempt atomically, checks the code, then hands the verified phone
  *           to the account linking service (new account, existing account, guest kept).
  *
@@ -53,6 +54,9 @@ function limit(name: string, fallback: number) {
 function limits() {
   return {
     resendSeconds: limit("AUTH_OTP_RESEND_SECONDS", 60),
+    // Zalo reports "this number has no Zalo" only after the send, so someone whose Zalo
+    // message never arrives may ask for the code by SMS sooner than a plain resend.
+    zaloToSmsSeconds: limit("AUTH_OTP_ZALO_TO_SMS_SECONDS", 20),
     perPhoneHour: limit("AUTH_OTP_MAX_PER_PHONE_HOUR", 5),
     perPhoneDay: limit("AUTH_OTP_MAX_PER_PHONE_DAY", 10),
     perIpHour: limit("AUTH_OTP_MAX_PER_IP_HOUR", 30),
@@ -87,8 +91,15 @@ export function normalizePhone(value: unknown) {
 
 function normalizeChannel(value: unknown): OtpChannel {
   if (value === undefined || value === null || value === "" || value === "sms") return "sms";
-  if (value === "whatsapp") return "whatsapp";
+  if (value === "zalo" || value === "whatsapp") return value;
   throw new OtpIdentityError("OTP_CHANNEL_INVALID", 422, "Unsupported OTP channel.");
+}
+
+/** Zalo only exists for Vietnamese numbers; anything else has to use SMS. */
+function assertChannelFitsPhone(channel: OtpChannel, phone: string) {
+  if (channel === "zalo" && !phone.startsWith("+84")) {
+    throw new OtpIdentityError("OTP_CHANNEL_NOT_SUPPORTED", 422, "Zalo codes are only sent to Vietnamese numbers.", { suggestChannel: "sms" });
+  }
 }
 
 function codeHash(challengeId: string, code: string) {
@@ -114,15 +125,26 @@ const invalid = () => new OtpIdentityError("OTP_INVALID_OR_EXPIRED", 401, "OTP i
 export class OtpIdentityService {
   capabilities() {
     const caps = smsCapabilities();
-    return { sms: caps.sms, whatsapp: caps.whatsapp, testMode: caps.testMode, contract: OTP_ADAPTER_CONTRACT };
+    return {
+      sms: caps.sms,
+      zalo: caps.zalo,
+      zaloTestMode: caps.zaloTestMode,
+      whatsapp: caps.whatsapp,
+      testMode: caps.testMode,
+      contract: OTP_ADAPTER_CONTRACT,
+    };
   }
 
   async start(session: PublicAuthSession | null, input: Record<string, unknown> | null | undefined, context: OtpRequestContext = {}) {
     const channel = normalizeChannel(input?.channel);
     const phone = normalizePhone(input?.phone);
+    assertChannelFitsPhone(channel, phone);
     const locale = String(input?.locale || "vi-VN").slice(0, 10);
     const candidates = providersFor(phone, channel);
     if (!candidates.length) {
+      if (channel === "zalo") {
+        throw new OtpIdentityError("ZALO_OTP_NOT_CONFIGURED", 503, "Zalo codes are not available. Use SMS instead.", { suggestChannel: "sms" });
+      }
       throw new OtpIdentityError("OTP_PROVIDER_NOT_CONFIGURED", 503, "SMS sign-in is not configured.");
     }
     const testMode = candidates[0]!.name === "test";
@@ -138,13 +160,16 @@ export class OtpIdentityService {
       const [stats] = (await tx.execute(sql`
         select
           (select max(created_at) from auth_otp_challenges where phone = ${phone}) as last_sent,
+          (select channel from auth_otp_challenges where phone = ${phone} order by created_at desc limit 1) as last_channel,
           (select count(*)::int from auth_otp_challenges where phone = ${phone} and created_at > now() - interval '1 hour') as phone_hour,
           (select count(*)::int from auth_otp_challenges where phone = ${phone} and created_at > now() - interval '1 day') as phone_day,
           (select count(*)::int from auth_otp_challenges where ${ipHash}::text is not null and ip_hash = ${ipHash} and created_at > now() - interval '1 hour') as ip_hour,
           (select count(*)::int from auth_otp_challenges where created_at > now() - interval '1 hour') as global_hour
-      `)) as unknown as Array<{ last_sent: string | Date | null; phone_hour: number; phone_day: number; ip_hour: number; global_hour: number }>;
+      `)) as unknown as Array<{ last_sent: string | Date | null; last_channel: string | null; phone_hour: number; phone_day: number; ip_hour: number; global_hour: number }>;
       const lastSent = stats?.last_sent ? new Date(stats.last_sent).getTime() : 0;
-      const waitSeconds = Math.ceil((lastSent + rules.resendSeconds * 1000 - Date.now()) / 1000);
+      const switchingToSms = stats?.last_channel === "zalo" && channel === "sms";
+      const resendSeconds = switchingToSms ? Math.min(rules.zaloToSmsSeconds, rules.resendSeconds) : rules.resendSeconds;
+      const waitSeconds = Math.ceil((lastSent + resendSeconds * 1000 - Date.now()) / 1000);
       if (waitSeconds > 0) {
         throw new OtpIdentityError("OTP_RESEND_TOO_SOON", 429, "Please wait before requesting another code.", { retryAfterSeconds: waitSeconds });
       }
@@ -187,8 +212,15 @@ export class OtpIdentityService {
       }
     }
     if (lastError) {
-      // Nothing was delivered: drop the reservation so it does not count against the user.
+      // Nothing was delivered: drop the reservation so it does not count against the user
+      // (and so the SMS the Zalo error points to can be asked for at once).
       await db.delete(authOtpChallenges).where(eq(authOtpChallenges.id, challenge.id));
+      if (channel === "zalo") {
+        throw new OtpIdentityError("ZALO_OTP_FAILED", 502, "The code could not be sent by Zalo. Use SMS instead.", {
+          suggestChannel: "sms",
+          providerCode: lastError instanceof OtpProviderError ? lastError.code : "UNKNOWN",
+        });
+      }
       if (lastError instanceof OtpProviderError) throw new OtpIdentityError(lastError.code, lastError.status, lastError.message);
       throw lastError;
     }
@@ -203,6 +235,8 @@ export class OtpIdentityService {
       expiresAt: new Date(Date.now() + CODE_TTL_SECONDS * 1000).toISOString(),
       resendAfterSeconds: rules.resendSeconds,
       resendAllowed: true,
+      // Zalo: after this many seconds the same number may ask for the code by SMS instead.
+      ...(channel === "zalo" ? { smsSwitchAfterSeconds: Math.min(rules.zaloToSmsSeconds, rules.resendSeconds) } : {}),
       testMode,
     };
   }
@@ -210,6 +244,7 @@ export class OtpIdentityService {
   async verify(session: PublicAuthSession | null, input: Record<string, unknown> | null | undefined) {
     const channel = normalizeChannel(input?.channel);
     const phone = normalizePhone(input?.phone);
+    assertChannelFitsPhone(channel, phone);
     const challengeId = String(input?.challengeId || "").trim();
     const code = String(input?.code || "").trim();
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(challengeId)) {

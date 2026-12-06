@@ -16,7 +16,7 @@
     "test:miniapps": "tsx --test tests/miniapp-registry.integration.test.ts",
     "test:onboarding": "tsx --test tests/partner-onboarding.integration.test.ts",
     "test:admin-overview": "tsx --test tests/admin-overview.test.ts tests/admin-overview.integration.test.ts",
-    "test:auth": "tsx --test tests/phone-google-auth.integration.test.ts",
+    "test:auth": "tsx --test tests/otp-routing.test.ts tests/phone-google-auth.integration.test.ts",
     "test:partner-push": "tsx --test tests/expo-push.test.ts tests/partner-push-targets.test.ts tests/partner-push-copy.test.ts tests/partner-miniapp-push.integration.test.ts",
     "test:payos": "tsx --test tests/payos-signature.test.ts tests/payos-order.integration.test.ts",
     "test:partner-statements": "tsx --test tests/partner-monthly-statement.test.ts tests/partner-monthly-statement.integration.test.ts",

@@ -4,20 +4,24 @@ import { readFileSync } from "node:fs";
 import dotenv from "dotenv";
 
 /**
- * SMS OTP providers behind one small interface.
+ * OTP providers (SMS, Zalo ZNS, WhatsApp) behind one small interface.
  *
  * Two kinds:
  *   - "message" providers only deliver a text: ZhaoXi makes the code and checks it
- *     (eSMS.vn, test mode);
+ *     (eSMS.vn SMS, eSMS.vn Zalo ZNS, test mode);
  *   - "verify" providers make and check the code themselves (Unimatrix, Supabase,
  *     the generic zhaoxi-otp-adapter-v1 endpoint).
  *
- * AUTH_SMS_OTP_PROVIDER picks the main provider, AUTH_SMS_OTP_FALLBACK_PROVIDER the one
- * tried when the main one fails. "test" sends nothing and accepts AUTH_OTP_TEST_CODE.
+ * Routing, cheapest first:
+ *   - Vietnamese numbers (+84): SMS goes through eSMS brandname first; Zalo goes through
+ *     eSMS ZNS (only +84, only when ESMS_ZNS_OA_ID and ESMS_ZNS_TEMPLATE_ID are set).
+ *   - Every other calling code: Unimatrix first. eSMS is never tried, it cannot send abroad.
+ * AUTH_SMS_OTP_PROVIDER / AUTH_SMS_OTP_FALLBACK_PROVIDER add the providers tried after
+ * those, in that order. "test" sends nothing and accepts AUTH_OTP_TEST_CODE.
  */
 
-export type OtpChannel = "sms" | "whatsapp";
-export type ProviderName = "test" | "esms" | "unimatrix" | "supabase" | "generic";
+export type OtpChannel = "sms" | "zalo" | "whatsapp";
+export type ProviderName = "test" | "esms" | "esms_zns" | "unimatrix" | "supabase" | "generic";
 export const OTP_ADAPTER_CONTRACT = "zhaoxi-otp-adapter-v1";
 
 export class OtpProviderError extends Error {
@@ -136,10 +140,13 @@ export function esmsPhone(phone: string) {
   return phone.startsWith("+84") ? `0${phone.slice(3)}` : phone.replace(/^\+/, "");
 }
 
+/** eSMS only delivers inside Vietnam; a phone of undefined means "any Vietnamese number". */
+const isVietnamese = (phone?: string) => phone === undefined || phone.startsWith("+84");
+
 const esmsProvider: OtpProvider = {
   name: "esms",
   ownsCode: false,
-  configured: (_phone, channel = "sms") => channel === "sms" && Boolean(esmsConfig()),
+  configured: (phone, channel = "sms") => channel === "sms" && isVietnamese(phone) && Boolean(esmsConfig()),
   async send({ phone, code, challengeId }) {
     const config = esmsConfig();
     if (!config) throw new OtpProviderError("OTP_PROVIDER_NOT_CONFIGURED", 503, "eSMS is not configured.");
@@ -162,6 +169,76 @@ const esmsProvider: OtpProvider = {
     );
     if (!response.ok || String(payload?.CodeResult || "") !== "100") {
       throw new OtpProviderError(`ESMS_${String(payload?.CodeResult || "REJECTED")}`, 502, "eSMS rejected the OTP request.");
+    }
+    return { providerRef: typeof payload?.SMSID === "string" ? payload.SMSID : undefined };
+  },
+};
+
+// ---------------------------------------------------------------------------
+// eSMS.vn Zalo ZNS (Vietnamese numbers that use Zalo; about 400đ a message)
+// ---------------------------------------------------------------------------
+function esmsZnsConfig() {
+  const base = esmsConfig();
+  const oaId = env("ESMS_ZNS_OA_ID");
+  const templateId = env("ESMS_ZNS_TEMPLATE_ID");
+  if (!base || !oaId || !templateId) return null;
+  return {
+    ...base,
+    oaId,
+    templateId,
+    // The name of the code parameter in the approved ZNS template.
+    codeParam: env("ESMS_ZNS_OTP_PARAM") || "otp",
+    // eSMS itself sends the same code by SMS when the Zalo message cannot be delivered
+    // (no Zalo account, message refused). Needs a brandname for the SMS part.
+    smsFallback: ["1", "true"].includes(env("ESMS_ZNS_SMS_FALLBACK").toLowerCase()) && Boolean(base.brandname),
+  };
+}
+
+/** True when Zalo codes can really be sent (keys, OA and template are all set). */
+export function zaloOtpConfigured() {
+  return Boolean(esmsZnsConfig());
+}
+
+const esmsZnsProvider: OtpProvider = {
+  name: "esms_zns",
+  ownsCode: false,
+  configured: (phone, channel = "zalo") => channel === "zalo" && isVietnamese(phone) && Boolean(esmsZnsConfig()),
+  async send({ phone, code, challengeId }) {
+    const config = esmsZnsConfig();
+    if (!config) throw new OtpProviderError("OTP_PROVIDER_NOT_CONFIGURED", 503, "Zalo ZNS is not configured.");
+    const credentials = { ApiKey: config.apiKey, SecretKey: config.secretKey, Phone: esmsPhone(phone) };
+    const { response, payload } = config.smsFallback
+      ? await postJson("https://rest.esms.vn/MainService.svc/json/MultiChannelMessage/", {
+        body: {
+          ...credentials,
+          Channels: ["zalo", "sms"],
+          Data: [
+            { TempID: config.templateId, Params: [code], OAID: config.oaId, RequestId: challengeId, Sandbox: config.sandbox, SendingMode: "1" },
+            {
+              Content: otpMessage(code),
+              IsUnicode: "0",
+              SmsType: config.smsType,
+              Brandname: config.brandname,
+              RequestId: `${challengeId}-sms`,
+              Sandbox: config.sandbox,
+            },
+          ],
+        },
+      }, "eSMS ZNS")
+      : await postJson("https://rest.esms.vn/MainService.svc/json/SendZaloMessage_V5_post/", {
+        body: {
+          ...credentials,
+          OAID: config.oaId,
+          TempID: config.templateId,
+          TempData: [{ key: config.codeParam, value: code }],
+          RequestId: challengeId,
+          Sandbox: config.sandbox,
+          SendingMode: "1",
+        },
+      }, "eSMS ZNS");
+    if (!response.ok || String(payload?.CodeResult || "") !== "100") {
+      console.error("[otp.esms_zns] rejected", { status: response.status, code: payload?.CodeResult });
+      throw new OtpProviderError(`ESMS_ZNS_${String(payload?.CodeResult || "REJECTED")}`, 502, "eSMS rejected the Zalo OTP request.");
     }
     return { providerRef: typeof payload?.SMSID === "string" ? payload.SMSID : undefined };
   },
@@ -305,6 +382,7 @@ const genericProvider: OtpProvider = {
 const providers: Record<ProviderName, OtpProvider> = {
   test: testProvider,
   esms: esmsProvider,
+  esms_zns: esmsZnsProvider,
   unimatrix: unimatrixProvider,
   supabase: supabaseProvider,
   generic: genericProvider,
@@ -322,9 +400,11 @@ function configuredName(variable: string): ProviderName | null {
 /** Real providers to try for this phone, main one first. */
 export function realProvidersFor(phone: string, channel: OtpChannel): OtpProvider[] {
   if (channel === "whatsapp") return genericProvider.configured(phone, "whatsapp") ? [genericProvider] : [];
-  const order: ProviderName[] = [];
-  // +86 needs an approved China signature, which only the Unimatrix China route has.
-  if (phone.startsWith("+86")) order.push("unimatrix");
+  if (channel === "zalo") return esmsZnsProvider.configured(phone, "zalo") ? [esmsZnsProvider] : [];
+  // Cheapest route first: eSMS brandname inside Vietnam (about 500đ), Unimatrix abroad
+  // (about 2,700đ, and the only route with the approved China signature +86 needs).
+  // eSMS drops out for foreign numbers on its own (configured() is false for them).
+  const order: ProviderName[] = [phone.startsWith("+84") ? "esms" : "unimatrix"];
   for (const name of [configuredName("AUTH_SMS_OTP_PROVIDER"), configuredName("AUTH_SMS_OTP_FALLBACK_PROVIDER")]) {
     if (name) order.push(name);
   }
@@ -341,10 +421,15 @@ export function providersFor(phone: string, channel: OtpChannel): OtpProvider[] 
 export function smsCapabilities() {
   const sample = "+84900000000";
   const real = realProvidersFor(sample, "sms");
+  const realZalo = realProvidersFor(sample, "zalo");
+  const forceTest = env("AUTH_SMS_OTP_PROVIDER").toLowerCase() === "test";
   return {
     sms: real.length > 0 || testModeApplies(sample, false) || testPhones().size > 0 || realProvidersFor("+8613800000000", "sms").length > 0,
     whatsapp: genericProvider.configured(undefined, "whatsapp"),
-    testMode: !isProductionDeployment() && (env("AUTH_SMS_OTP_PROVIDER").toLowerCase() === "test" || real.length === 0),
+    testMode: !isProductionDeployment() && (forceTest || real.length === 0),
     providers: real.map((provider) => provider.name),
+    // Zalo is offered for +84 numbers only; outside production test mode stands in for it.
+    zalo: realZalo.length > 0 || testModeApplies(sample, realZalo.length > 0),
+    zaloTestMode: !isProductionDeployment() && (forceTest || realZalo.length === 0),
   };
 }

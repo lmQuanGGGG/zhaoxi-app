@@ -678,6 +678,7 @@ const quickCopy = {
     sentTo: "验证码已发送至", change: "更换号码", resend: "重新发送", resendIn: "秒后可重新发送", testMode: "测试模式：不会发送真实短信。",
     useAccount: "使用用户名 / 密码登录", useQuick: "← 使用 Google 或手机号码登录", googleFailed: "Google 登录未完成，请重试。",
     legal: "继续即表示您同意赵喜的", terms: "使用条款", and: "和", privacy: "隐私政策",
+    receiveBy: "接收方式", viaZalo: "Zalo", viaSms: "短信", sentZalo: "验证码已通过 Zalo 发送至", noZalo: "没收到 Zalo 消息？改用短信接收", useSms: "改用短信接收验证码",
   },
   "zh-TW": {
     title: "登入或註冊", hint: "使用 Google 或手機號碼登入；新號碼會自動建立趙喜帳戶，之前的訂單會保留。",
@@ -685,6 +686,7 @@ const quickCopy = {
     sentTo: "驗證碼已傳送至", change: "更換號碼", resend: "重新傳送", resendIn: "秒後可重新傳送", testMode: "測試模式：不會傳送真實簡訊。",
     useAccount: "使用帳號 / 密碼登入", useQuick: "← 使用 Google 或手機號碼登入", googleFailed: "Google 登入未完成，請重試。",
     legal: "繼續即表示您同意趙喜的", terms: "使用條款", and: "和", privacy: "隱私權政策",
+    receiveBy: "接收方式", viaZalo: "Zalo", viaSms: "簡訊", sentZalo: "驗證碼已透過 Zalo 傳送至", noZalo: "沒收到 Zalo 訊息？改用簡訊接收", useSms: "改用簡訊接收驗證碼",
   },
   "vi-VN": {
     title: "Đăng nhập hoặc đăng ký", hint: "Dùng Google hoặc số điện thoại. Số mới sẽ tự tạo tài khoản ZhaoXi, đơn bạn đã đặt vẫn được giữ.",
@@ -692,6 +694,7 @@ const quickCopy = {
     sentTo: "Đã gửi mã tới", change: "Đổi số", resend: "Gửi lại mã", resendIn: "giây nữa có thể gửi lại", testMode: "Chế độ thử nghiệm: không gửi SMS thật.",
     useAccount: "Đăng nhập bằng tên đăng nhập / mật khẩu", useQuick: "← Đăng nhập bằng Google hoặc số điện thoại", googleFailed: "Chưa đăng nhập được bằng Google. Vui lòng thử lại.",
     legal: "Khi tiếp tục, bạn đồng ý với", terms: "Điều khoản sử dụng", and: "và", privacy: "Chính sách bảo mật",
+    receiveBy: "Nhận mã qua", viaZalo: "Zalo", viaSms: "SMS", sentZalo: "Đã gửi mã qua Zalo tới", noZalo: "Không nhận được tin Zalo? Nhận mã qua SMS", useSms: "Nhận mã qua SMS",
   },
   "en-US": {
     title: "Sign in or sign up", hint: "Use Google or your phone number. A new number creates your ZhaoXi account, and orders you already placed are kept.",
@@ -699,6 +702,7 @@ const quickCopy = {
     sentTo: "Code sent to", change: "Change number", resend: "Resend code", resendIn: "s until you can resend", testMode: "Test mode: no real SMS is sent.",
     useAccount: "Sign in with username / password", useQuick: "← Sign in with Google or phone", googleFailed: "Google sign-in did not finish. Please try again.",
     legal: "By continuing you agree to ZhaoXi's", terms: "Terms of Use", and: "and", privacy: "Privacy Policy",
+    receiveBy: "Get the code via", viaZalo: "Zalo", viaSms: "SMS", sentZalo: "Code sent via Zalo to", noZalo: "No Zalo message? Get the code by SMS", useSms: "Get the code by SMS",
   },
   "ko-KR": {
     title: "로그인 또는 가입", hint: "Google 또는 전화번호로 로그인하세요. 새 번호는 ZhaoXi 계정이 자동으로 만들어지고, 이미 한 주문은 그대로 남아요.",
@@ -706,6 +710,7 @@ const quickCopy = {
     sentTo: "인증번호를 보냈어요:", change: "번호 변경", resend: "다시 받기", resendIn: "초 후 다시 받을 수 있어요", testMode: "테스트 모드: 실제 SMS는 보내지 않아요.",
     useAccount: "아이디 / 비밀번호로 로그인", useQuick: "← Google 또는 전화번호로 로그인", googleFailed: "Google 로그인이 완료되지 않았어요. 다시 시도해 주세요.",
     legal: "계속하면 ZhaoXi의", terms: "이용약관", and: "및", privacy: "개인정보처리방침",
+    receiveBy: "인증번호 받는 방법", viaZalo: "Zalo", viaSms: "문자", sentZalo: "Zalo로 인증번호를 보냈어요:", noZalo: "Zalo 메시지가 안 왔나요? 문자로 받기", useSms: "문자로 인증번호 받기",
   },
 } as const;
 
@@ -718,6 +723,9 @@ const quickErrors: Record<string, Record<ZhaoXiAppLocale, string>> = {
   PHONE_COUNTRY_NOT_SUPPORTED: { "zh-CN": "暂不支持向该国家/地区发送短信。", "zh-TW": "暫不支援向該國家/地區傳送簡訊。", "vi-VN": "Chưa hỗ trợ gửi SMS tới quốc gia này.", "en-US": "SMS codes cannot be sent to this country yet.", "ko-KR": "이 국가로는 아직 SMS를 보낼 수 없어요." },
   IDENTITY_IN_USE: { "zh-CN": "此号码或 Google 账号已属于另一个赵喜账户。", "zh-TW": "此號碼或 Google 帳號已屬於另一個趙喜帳戶。", "vi-VN": "Số điện thoại hoặc tài khoản Google này đã thuộc một tài khoản ZhaoXi khác.", "en-US": "This phone or Google account already belongs to another ZhaoXi account.", "ko-KR": "이 번호 또는 Google 계정은 이미 다른 ZhaoXi 계정에 연결돼 있어요." },
   ACCOUNT_DISABLED: { "zh-CN": "此账户已被停用。", "zh-TW": "此帳戶已被停用。", "vi-VN": "Tài khoản này đang bị khoá.", "en-US": "This account is disabled.", "ko-KR": "이 계정은 사용이 중지됐어요." },
+  ZALO_OTP_FAILED: { "zh-CN": "无法通过 Zalo 发送验证码（该号码可能未使用 Zalo），请改用短信接收。", "zh-TW": "無法透過 Zalo 傳送驗證碼（此號碼可能未使用 Zalo），請改用簡訊接收。", "vi-VN": "Không gửi được mã qua Zalo (có thể số này chưa dùng Zalo). Hãy nhận mã qua SMS.", "en-US": "We couldn't send the code via Zalo (this number may not use Zalo). Get it by SMS instead.", "ko-KR": "Zalo로 인증번호를 보내지 못했어요(이 번호가 Zalo를 쓰지 않을 수 있어요). 문자로 받아 주세요." },
+  ZALO_OTP_NOT_CONFIGURED: { "zh-CN": "暂时无法通过 Zalo 接收验证码，请改用短信。", "zh-TW": "暫時無法透過 Zalo 接收驗證碼，請改用簡訊。", "vi-VN": "Hiện chưa nhận mã qua Zalo được. Hãy nhận mã qua SMS.", "en-US": "Zalo codes aren't available right now. Get the code by SMS.", "ko-KR": "지금은 Zalo로 인증번호를 받을 수 없어요. 문자로 받아 주세요." },
+  OTP_CHANNEL_NOT_SUPPORTED: { "zh-CN": "Zalo 仅支持越南号码，请改用短信。", "zh-TW": "Zalo 僅支援越南號碼，請改用簡訊。", "vi-VN": "Zalo chỉ dùng cho số Việt Nam. Hãy nhận mã qua SMS.", "en-US": "Zalo is only for Vietnamese numbers. Get the code by SMS.", "ko-KR": "Zalo는 베트남 번호만 쓸 수 있어요. 문자로 받아 주세요." },
   OTP_PROVIDER_NOT_CONFIGURED: { "zh-CN": "短信登录暂不可用，请使用其他方式。", "zh-TW": "簡訊登入暫不可用，請使用其他方式。", "vi-VN": "Đăng nhập bằng SMS tạm thời chưa dùng được. Vui lòng chọn cách khác.", "en-US": "SMS sign-in is not available right now. Please use another method.", "ko-KR": "지금은 SMS 로그인을 쓸 수 없어요. 다른 방법을 이용해 주세요." },
 };
 
@@ -767,11 +775,15 @@ function GoogleSignInButton({ clientId, locale, onCredential, onUnavailable }: {
   return <div ref={holder} style={{ minHeight: 44, display: "flex", justifyContent: "center" }} />;
 }
 
-function QuickSignIn({ role, locale, googleClientId, smsAvailable, onSignedIn, onUseAccount }: {
+type OtpChannel = "sms" | "zalo";
+
+function QuickSignIn({ role, locale, googleClientId, smsAvailable, zaloAvailable, onSignedIn, onUseAccount }: {
   role: "customer" | "partner";
   locale: ZhaoXiAppLocale;
   googleClientId?: string;
   smsAvailable: boolean;
+  /** The backend can send codes by Zalo (ZNS); offered for +84 numbers only. */
+  zaloAvailable: boolean;
   onSignedIn: (data: any) => void;
   onUseAccount: () => void;
 }) {
@@ -779,8 +791,12 @@ function QuickSignIn({ role, locale, googleClientId, smsAvailable, onSignedIn, o
   const [dialCode, setDialCode] = useState("+84");
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
-  const [challenge, setChallenge] = useState<{ challengeId: string; maskedPhone?: string; resendAfterSeconds?: number; testMode?: boolean } | null>(null);
+  const [challenge, setChallenge] = useState<{ challengeId: string; channel: OtpChannel; maskedPhone?: string; resendAfterSeconds?: number; smsSwitchAfterSeconds?: number; testMode?: boolean } | null>(null);
+  // Zalo is cheaper and most Vietnamese numbers use it, so it is the default when offered.
+  const [preferredChannel, setPreferredChannel] = useState<OtpChannel>("zalo");
+  const [suggestSms, setSuggestSms] = useState(false);
   const [resendAt, setResendAt] = useState(0);
+  const [smsSwitchAt, setSmsSwitchAt] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState<"" | "send" | "verify" | "google">("");
   const [googleDown, setGoogleDown] = useState(false);
@@ -788,6 +804,8 @@ function QuickSignIn({ role, locale, googleClientId, smsAvailable, onSignedIn, o
   const codeInput = useRef<HTMLInputElement | null>(null);
   const fullPhone = `${dialCode}${phone.replace(/\D/g, "").replace(dialCode === "+84" ? /^0/ : /^$/, "")}`;
   const phoneReady = phone.replace(/\D/g, "").length >= 8;
+  const zaloOffered = zaloAvailable && dialCode === "+84";
+  const channel: OtpChannel = zaloOffered ? preferredChannel : "sms";
 
   useEffect(() => {
     if (!challenge) return;
@@ -798,7 +816,7 @@ function QuickSignIn({ role, locale, googleClientId, smsAvailable, onSignedIn, o
   // Android Chrome can read the code from the SMS itself (WebOTP) when the text ends with
   // "@<domain> #<code>"; elsewhere this resolves to nothing and the user types or pastes it.
   useEffect(() => {
-    if (!challenge || typeof window === "undefined" || !("OTPCredential" in window)) return;
+    if (!challenge || challenge.channel !== "sms" || typeof window === "undefined" || !("OTPCredential" in window)) return;
     const controller = new AbortController();
     (navigator.credentials as any).get({ otp: { transport: ["sms"] }, signal: controller.signal })
       .then((credential: { code?: string } | null) => { if (credential?.code) setCode(String(credential.code).replace(/\D/g, "").slice(0, 6)); })
@@ -817,20 +835,25 @@ function QuickSignIn({ role, locale, googleClientId, smsAvailable, onSignedIn, o
     return payload.data;
   }
 
-  async function sendCode() {
+  async function sendCode(via: OtpChannel = channel) {
     if (!phoneReady || busy) return;
     setBusy("send");
     setError("");
+    setSuggestSms(false);
+    if (via === "sms" && zaloOffered) setPreferredChannel("sms");
     try {
-      const data = await call("identity/otp/start", { channel: "sms", phone: fullPhone, locale: apiLocale(locale) });
-      setChallenge(data);
+      const data = await call("identity/otp/start", { channel: via, phone: fullPhone, locale: apiLocale(locale) });
+      setChallenge({ ...data, channel: data?.channel === "zalo" ? "zalo" : "sms" });
       setCode("");
       setResendAt(Date.now() + Number(data?.resendAfterSeconds || 60) * 1000);
+      setSmsSwitchAt(Date.now() + Number(data?.smsSwitchAfterSeconds || 0) * 1000);
       setNow(Date.now());
       window.setTimeout(() => codeInput.current?.focus(), 50);
     } catch (err: any) {
       const retry = Number(err?.details?.retryAfterSeconds);
       if (Number.isFinite(retry) && retry > 0) setResendAt(Date.now() + retry * 1000);
+      // Zalo could not deliver (or is not offered): say so and offer SMS in one tap.
+      setSuggestSms(via === "zalo" && err?.details?.suggestChannel === "sms");
       setError(quickErrorMessage(err?.message || "", locale, err?.details));
     } finally {
       setBusy("");
@@ -843,7 +866,7 @@ function QuickSignIn({ role, locale, googleClientId, smsAvailable, onSignedIn, o
     setError("");
     try {
       const data = await call("identity/otp/verify", {
-        channel: "sms", phone: fullPhone, challengeId: challenge.challengeId, code: value,
+        channel: challenge.channel, phone: fullPhone, challengeId: challenge.challengeId, code: value,
         role, locale: apiLocale(locale), deviceId: getDeviceId(), deviceName: deviceName(),
       });
       onSignedIn(data);
@@ -870,11 +893,17 @@ function QuickSignIn({ role, locale, googleClientId, smsAvailable, onSignedIn, o
   }
 
   const resendSeconds = Math.max(0, Math.ceil((resendAt - now) / 1000));
+  const smsSwitchSeconds = Math.max(0, Math.ceil((smsSwitchAt - now) / 1000));
   const legalBase = role === "partner" ? (process.env.NEXT_PUBLIC_ZHAOXI_CUSTOMER_URL || "https://zhaoxi.trieuhymedia.net").replace(/\/+$/, "") : "";
 
   return (
     <div style={{ display: "grid", gap: 14 }}>
       {error && <div role="alert" style={{ padding: "10px 14px", borderRadius: 12, background: "#FEF2F2", border: "1px solid #FEE2E2", color: "#991B1B", fontSize: 13, lineHeight: 1.45, fontWeight: 500 }}>{error}</div>}
+      {suggestSms && !challenge && (
+        <button type="button" disabled={Boolean(busy)} onClick={() => void sendCode("sms")} style={quickPrimary(Boolean(busy))}>
+          {busy === "send" ? t.sending : t.useSms}
+        </button>
+      )}
 
       {googleClientId && !googleDown && !challenge && (
         <div style={{ display: "grid", gap: 6, opacity: busy === "google" ? 0.6 : 1, pointerEvents: busy ? "none" : "auto" }}>
@@ -892,7 +921,7 @@ function QuickSignIn({ role, locale, googleClientId, smsAvailable, onSignedIn, o
         challenge ? (
           <div style={{ display: "grid", gap: 12 }}>
             <div style={{ fontSize: 13, color: "#475569", lineHeight: 1.45 }}>
-              {t.sentTo} <b style={{ color: "#0F172A" }}>{challenge.maskedPhone || fullPhone}</b>{" · "}
+              {challenge.channel === "zalo" ? t.sentZalo : t.sentTo} <b style={{ color: "#0F172A" }}>{challenge.maskedPhone || fullPhone}</b>{" · "}
               <button type="button" onClick={() => { setChallenge(null); setCode(""); setError(""); }} style={{ ...quickLink, padding: 0, display: "inline" }}>{t.change}</button>
             </div>
             {challenge.testMode && <small style={{ color: "#B45309", fontWeight: 700 }}>{t.testMode}</small>}
@@ -916,6 +945,11 @@ function QuickSignIn({ role, locale, googleClientId, smsAvailable, onSignedIn, o
             <button type="button" disabled={resendSeconds > 0 || Boolean(busy)} onClick={() => void sendCode()} style={{ ...quickLink, color: resendSeconds > 0 ? "#94A3B8" : "#059669", cursor: resendSeconds > 0 ? "default" : "pointer" }}>
               {resendSeconds > 0 ? `${resendSeconds} ${t.resendIn}` : t.resend}
             </button>
+            {challenge.channel === "zalo" && (
+              <button type="button" disabled={smsSwitchSeconds > 0 || Boolean(busy)} onClick={() => void sendCode("sms")} style={{ ...quickLink, color: smsSwitchSeconds > 0 ? "#94A3B8" : "#059669", cursor: smsSwitchSeconds > 0 ? "default" : "pointer" }}>
+                {smsSwitchSeconds > 0 ? `${t.noZalo} (${smsSwitchSeconds}s)` : t.noZalo}
+              </button>
+            )}
           </div>
         ) : (
           <div style={{ display: "grid", gap: 12 }}>
@@ -937,6 +971,28 @@ function QuickSignIn({ role, locale, googleClientId, smsAvailable, onSignedIn, o
                 />
               </div>
             </label>
+            {zaloOffered && (
+              <div role="radiogroup" aria-label={t.receiveBy} style={{ display: "grid", gap: 6 }}>
+                <span style={{ fontSize: 13, fontWeight: 700, color: "#334155" }}>{t.receiveBy}</span>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                  {(["zalo", "sms"] as const).map((option) => {
+                    const active = channel === option;
+                    return (
+                      <button
+                        key={option}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => { setPreferredChannel(option); setSuggestSms(false); setError(""); }}
+                        style={{ height: 44, borderRadius: 12, border: 0, cursor: "pointer", fontSize: 14, fontWeight: 800, background: active ? "#ECFDF5" : "#F8FAFC", color: active ? "#047857" : "#475569", boxShadow: active ? "0 0 0 2px #059669 inset" : "0 2px 8px rgba(15, 23, 42, 0.08)" }}
+                      >
+                        {option === "zalo" ? t.viaZalo : t.viaSms}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             <button type="button" disabled={!phoneReady || Boolean(busy) || resendSeconds > 0} onClick={() => void sendCode()} style={quickPrimary(!phoneReady || Boolean(busy) || resendSeconds > 0)}>
               {busy === "send" ? t.sending : resendSeconds > 0 ? `${t.send} (${resendSeconds}s)` : t.send}
             </button>
@@ -1470,6 +1526,7 @@ export function IdentityUpgradeSheet({
   // Until the capabilities arrive, assume SMS works so the phone field shows at once.
   const googleClientId: string | undefined = caps ? caps?.methods?.google?.webClientId || undefined : undefined;
   const smsAvailable = caps === null ? true : Boolean(caps?.methods?.smsOtp?.available);
+  const zaloAvailable = Boolean(caps?.methods?.zaloOtp?.available);
   const quickView = !showAccountForm && (caps === null || Boolean(googleClientId) || smsAvailable);
   const finishQuickSignIn = (data: any) => {
     saveServerSession(data, role);
@@ -1924,6 +1981,7 @@ export function IdentityUpgradeSheet({
           locale={locale}
           googleClientId={googleClientId}
           smsAvailable={smsAvailable}
+          zaloAvailable={zaloAvailable}
           onSignedIn={finishQuickSignIn}
           onUseAccount={() => { setShowAccountForm(true); setError(""); }}
         />
