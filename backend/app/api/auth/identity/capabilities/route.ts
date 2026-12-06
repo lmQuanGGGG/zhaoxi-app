@@ -15,6 +15,8 @@ export async function GET() {
       guestFirst: true,
       methods: {
         smsOtp: { available: otp.sms, testMode: otp.testMode },
+        // Zalo (ZNS) codes: offered for +84 numbers only, next to SMS.
+        zaloOtp: { available: otp.zalo, testMode: otp.zaloTestMode, countryCodes: ["84"] },
         whatsappOtp: { available: otp.whatsapp },
         wechatOAuth: { available: wechatConfigured },
         google: { available: true, webClientId },

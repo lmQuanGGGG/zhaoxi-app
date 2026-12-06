@@ -1,10 +1,11 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, FadeInDown, LinearTransition } from "react-native-reanimated";
-import { ApiError, loginWithPassword, loginWithPin, setPin, signInWithGoogle, startOtp, verifyOtp, type OtpChallenge } from "../src/api/client";
+import { ApiError, loginWithPassword, loginWithPin, setPin, signInWithGoogle, startOtp, verifyOtp, type OtpChallenge, type OtpChannel } from "../src/api/client";
+import { getAuthCapabilities } from "../src/api/endpoints";
 import { WEB_URL } from "../src/config";
 import { GoogleSignInCancelled, getGoogleIdToken, googleSignInAvailable } from "../src/google-sign-in";
 import { useNow } from "../src/hooks";
@@ -31,12 +32,19 @@ export default function LoginScreen() {
   const [pin, setPinValue] = useState("");
   const [pinConfirm, setPinConfirm] = useState("");
   const [challenge, setChallenge] = useState<OtpChallenge | null>(null);
+  // Zalo is cheaper and most Vietnamese numbers use it, so it is the default when offered.
+  const [preferredChannel, setPreferredChannel] = useState<OtpChannel>("zalo");
+  const [suggestSms, setSuggestSms] = useState(false);
   const [resendAt, setResendAt] = useState(0);
+  const [smsSwitchAt, setSmsSwitchAt] = useState(0);
   const [stage, setStage] = useState<"form" | "setupPin">("form");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [googleBusy, setGoogleBusy] = useState(false);
   const showGoogle = googleSignInAvailable();
+  const capabilities = useQuery({ queryKey: ["auth-capabilities"], queryFn: getAuthCapabilities, staleTime: 5 * 60_000 });
+  const zaloOffered = dial === "+84" && capabilities.data?.methods?.zaloOtp?.available === true;
+  const channel: OtpChannel = zaloOffered ? preferredChannel : "sms";
 
   const fullPhone = `${dial}${phone.replace(/\D/g, "").replace(/^0/, "")}`;
   useEffect(() => setError(""), [mode]);
@@ -53,6 +61,9 @@ export default function LoginScreen() {
     if (codeValue === "PHONE_COUNTRY_NOT_SUPPORTED") return t.login.country;
     if (codeValue === "IDENTITY_IN_USE") return t.login.inUse;
     if (codeValue === "ACCOUNT_DISABLED") return t.login.disabled;
+    if (codeValue === "ZALO_OTP_FAILED") return t.login.zaloFailed;
+    if (codeValue === "ZALO_OTP_NOT_CONFIGURED") return t.login.zaloUnavailable;
+    if (codeValue === "OTP_CHANNEL_NOT_SUPPORTED") return t.login.zaloCountry;
     if (/^(OTP_PROVIDER_|ESMS_|UNIMATRIX_|SUPABASE_OTP)/.test(codeValue)) return t.login.unavailable;
     if (codeValue.startsWith("GOOGLE_") || (e instanceof Error && e.message.startsWith("GOOGLE_"))) return t.login.googleFailed;
     return e instanceof Error && e.message && !/^HTTP_|^[A-Z_]+$/.test(e.message) ? e.message : t.login.invalid;
@@ -79,16 +90,26 @@ export default function LoginScreen() {
     else router.replace("/");
   };
 
-  const sendOtp = () => run(async () => {
-    const result = await startOtp(fullPhone, locale);
-    setChallenge(result);
-    setResendAt(Date.now() + Number(result.resendAfterSeconds || 60) * 1000);
-    setCode("");
-    toast(`${t.login.sent} ${result.maskedPhone || fullPhone}`, "info");
+  const sendOtp = (via: OtpChannel = channel) => run(async () => {
+    setSuggestSms(false);
+    if (via === "sms" && zaloOffered) setPreferredChannel("sms");
+    try {
+      const result = await startOtp(fullPhone, locale, via);
+      const sentBy: OtpChannel = result.channel === "zalo" ? "zalo" : "sms";
+      setChallenge({ ...result, channel: sentBy });
+      setResendAt(Date.now() + Number(result.resendAfterSeconds || 60) * 1000);
+      setSmsSwitchAt(Date.now() + Number(result.smsSwitchAfterSeconds || 0) * 1000);
+      setCode("");
+      toast(`${sentBy === "zalo" ? t.login.sentZalo : t.login.sent} ${result.maskedPhone || fullPhone}`, "info");
+    } catch (e) {
+      // Zalo could not deliver (or is not offered): say so and offer SMS in one tap.
+      if (via === "zalo" && e instanceof ApiError && e.details?.suggestChannel === "sms") setSuggestSms(true);
+      throw e;
+    }
   });
   const verify = (value = code) => run(async () => {
     if (!challenge || busy) return;
-    const result = await verifyOtp(fullPhone, challenge.challengeId, value, locale);
+    const result = await verifyOtp(fullPhone, challenge.challengeId, value, locale, challenge.channel ?? "sms");
     // A first sign-in by phone offers a PIN for quick sign-in later; returning users go straight in.
     if (result.isNewUser) setStage("setupPin");
     else await finish();
@@ -132,6 +153,7 @@ export default function LoginScreen() {
   });
 
   const resendSeconds = Math.max(0, Math.ceil((resendAt - now) / 1000));
+  const smsSwitchSeconds = Math.max(0, Math.ceil((smsSwitchAt - now) / 1000));
 
   return (
     <Screen topbar={false} edges={["top", "bottom"]} style={{ backgroundColor: "rgba(15,23,42,0.55)" }}>
@@ -193,9 +215,27 @@ export default function LoginScreen() {
                         {challenge.testMode ? <Text style={styles.testMode}>{t.login.testMode}</Text> : null}
                         <Field label={t.login.code} value={code} onChangeText={onCode} keyboardType="number-pad" autoComplete={Platform.OS === "android" ? "sms-otp" : "one-time-code"} textContentType="oneTimeCode" autoFocus maxLength={6} style={styles.code} />
                         <Button title={t.login.verify} icon="shield-checkmark" loading={busy} disabled={code.length < 4} onPress={() => void verify()} />
-                        <Button title={resendSeconds ? `${t.login.resendIn} ${resendSeconds}s` : t.login.resend} variant="ghost" disabled={resendSeconds > 0 || busy} onPress={sendOtp} />
+                        <Button title={resendSeconds ? `${t.login.resendIn} ${resendSeconds}s` : t.login.resend} variant="ghost" disabled={resendSeconds > 0 || busy} onPress={() => sendOtp(challenge.channel ?? "sms")} />
+                        {challenge.channel === "zalo" ? (
+                          <Button title={smsSwitchSeconds ? `${t.login.noZalo} (${smsSwitchSeconds}s)` : t.login.noZalo} variant="ghost" disabled={smsSwitchSeconds > 0 || busy} onPress={() => sendOtp("sms")} />
+                        ) : null}
                       </Animated.View>
-                    ) : <Button title={t.login.sendOtp} icon="chatbox-ellipses" loading={busy} disabled={phone.replace(/\D/g, "").length < 8} onPress={sendOtp} />}
+                    ) : (
+                      <>
+                        {zaloOffered ? (
+                          <View style={{ gap: 6 }}>
+                            <Text style={styles.label}>{t.login.receiveBy}</Text>
+                            <View style={styles.segment}>
+                              {(["zalo", "sms"] as const).map((option) => (
+                                <Chip key={option} label={option === "zalo" ? t.login.viaZalo : t.login.viaSms} active={channel === option} onPress={() => { setPreferredChannel(option); setSuggestSms(false); setError(""); }} />
+                              ))}
+                            </View>
+                          </View>
+                        ) : null}
+                        <Button title={t.login.sendOtp} icon={channel === "zalo" ? "chatbubbles" : "chatbox-ellipses"} loading={busy} disabled={phone.replace(/\D/g, "").length < 8} onPress={() => sendOtp()} />
+                        {suggestSms ? <Button title={t.login.useSms} icon="chatbox-ellipses" variant="secondary" disabled={busy} onPress={() => sendOtp("sms")} /> : null}
+                      </>
+                    )}
                   </>
                 ) : null}
 
