@@ -1,19 +1,19 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { FlatList, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated, { FadeInUp } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ApiError } from "../../src/api/client";
 import { getThread, markThreadRead, sendMessage, uploadChatPhoto } from "../../src/api/endpoints";
-import type { ChatMessage } from "../../src/api/types";
+import type { ChatMessage, ZaloFallback } from "../../src/api/types";
 import { MAX_CHAT_PHOTOS, compressPhoto, loadPhotoModules, pickPhotos, takePhoto, type LocalPhoto } from "../../src/chat-photos";
 import { DraftStrip, PhotoGrid, PhotoViewer, remotePhotos, type BubblePhoto } from "../../src/components/chat-photos";
 import { shortDate } from "../../src/format";
 import { useI18n } from "../../src/i18n";
 import { keys } from "../../src/query";
 import { colors, font, radius, shadow, space } from "../../src/theme";
-import { EmptyState, GlassFill, Header, Ionicons, LIQUID_GLASS, PressableScale, Screen, SkeletonList, haptic } from "../../src/ui";
+import { Art3D, EmptyState, GlassFill, Header, Ionicons, LIQUID_GLASS, PressableScale, Screen, SkeletonList, haptic } from "../../src/ui";
 import { toast } from "../../src/ui/toast";
 
 const COMPOSER_HEIGHT = 72;
@@ -31,6 +31,8 @@ export default function ChatScreen() {
   const params = useLocalSearchParams<{ threadId: string }>();
   const threadId = decodeURIComponent(params.threadId || "");
   const isOrder = threadId.startsWith("order:");
+  // Order chats and ZhaoXi support chats take photos (the backend has no photo store for request inquiries).
+  const takesPhotos = isOrder || threadId.startsWith("support:");
   const { t, locale } = useI18n();
   const insets = useSafeAreaInsets();
   const client = useQueryClient();
@@ -48,8 +50,8 @@ export default function ChatScreen() {
   const thread = useQuery({ queryKey: keys.thread(threadId), queryFn: () => getThread(threadId), refetchInterval: isOrder ? 4_000 : 6_000 });
 
   useEffect(() => {
-    if (isOrder) void loadPhotoModules().then((m) => setPhotosReady(Boolean(m)));
-  }, [isOrder]);
+    if (takesPhotos) void loadPhotoModules().then((m) => setPhotosReady(Boolean(m)));
+  }, [takesPhotos]);
 
   const loaded = Boolean(thread.data);
   const incoming = useMemo(() => (thread.data?.messages || []).filter((m) => !mine(m)).length, [thread.data?.messages]);
@@ -109,6 +111,15 @@ export default function ChatScreen() {
     }
   };
 
+  // zalo.me opens the Zalo app (or its web page); if nothing can open it, at least show the number.
+  const openZalo = async (zalo: ZaloFallback) => {
+    try {
+      await Linking.openURL(zalo.url);
+    } catch {
+      toast(`Zalo ${zalo.display}`, "info");
+    }
+  };
+
   const rows = useMemo<Row[]>(() => {
     const saved = (thread.data?.messages || []).slice().sort((a, b) => time(a) - time(b));
     const savedIds = new Set(saved.map((m) => m.clientMessageId).filter(Boolean));
@@ -135,7 +146,7 @@ export default function ChatScreen() {
   const [threadKind, threadRef] = threadId.split(":");
   const requestId = info?.requestId || (["housing", "travel", "payment"].includes(threadKind) ? threadRef : undefined);
   const canSend = info?.canSend !== false;
-  const canAttach = isOrder && photosReady && drafts.length < MAX_CHAT_PHOTOS;
+  const canAttach = takesPhotos && photosReady && drafts.length < MAX_CHAT_PHOTOS;
   // "Seen" sits under the newest own message the store has read.
   const readAt = info?.counterpartReadAt ? new Date(info.counterpartReadAt).getTime() : 0;
   const seenId = readAt ? rows.filter((m) => mine(m) && !m.pending && time(m) <= readAt).at(-1)?.id : undefined;
@@ -167,6 +178,26 @@ export default function ChatScreen() {
             keyboardDismissMode="interactive"
             ListEmptyComponent={<EmptyState icon="chatbubble-ellipses-outline" title={isOrder ? t.messages.storeChat : t.messages.empty} />}
             renderItem={({ item }) => {
+              // Staff missed the reply window: the same tappable Zalo card as the support mini app.
+              if (item.kind === "zalo_fallback" && item.zalo) {
+                const zalo = item.zalo;
+                return (
+                  <Animated.View entering={FadeInUp.duration(200)} style={styles.zaloCard}>
+                    <View style={styles.zaloHead}>
+                      <Art3D kind="zalo" size={44} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={font.h3}>{t.messages.zaloTitle}</Text>
+                        <Text style={[font.tiny, { marginTop: 2 }]}>{shortDate(item.createdAt, locale)}</Text>
+                      </View>
+                    </View>
+                    <Text style={[font.body, { lineHeight: 20 }]}>{t.messages.zaloBody.replace("{minutes}", String(zalo.minutes)).replace("{phone}", zalo.display)}</Text>
+                    <PressableScale accessibilityRole="link" onPress={() => void openZalo(zalo)} style={styles.zaloCta}>
+                      <Ionicons name="chatbubble-ellipses" size={18} color={colors.white} />
+                      <Text style={styles.zaloCtaText}>{t.messages.openZalo} · {zalo.display}</Text>
+                    </PressableScale>
+                  </Animated.View>
+                );
+              }
               const own = mine(item);
               const failed = item.outgoing?.failed;
               return (
@@ -237,6 +268,11 @@ const styles = StyleSheet.create({
   bubble: { maxWidth: "82%", paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20 },
   own: { backgroundColor: colors.brand, borderBottomRightRadius: 6 },
   other: { backgroundColor: colors.white, borderBottomLeftRadius: 6, ...shadow("card") },
+  // Borderless soft-shadow card, like the support mini app's Zalo message.
+  zaloCard: { backgroundColor: colors.white, borderRadius: radius.xl, padding: 14, gap: 10, ...shadow("card") },
+  zaloHead: { flexDirection: "row", alignItems: "center", gap: 10 },
+  zaloCta: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: "#0068FF", borderRadius: radius.pill, paddingVertical: 12 },
+  zaloCtaText: { color: colors.white, fontWeight: "800", fontSize: 15 },
   failedRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 },
   failedAction: { fontSize: 12, fontWeight: "800", color: colors.brandStrong },
   // Floating Liquid Glass pill like the dock (dock: 64pt), a little taller for typing.

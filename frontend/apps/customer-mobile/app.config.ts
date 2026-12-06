@@ -60,9 +60,9 @@ const config: ExpoConfig = {
     ["expo-splash-screen", { image: "./assets/splash-blank.png", imageWidth: 64, backgroundColor: "#00323A" }],
     ["expo-notifications", { color: "#0FAF7A", defaultChannel: "orders" }],
     ["expo-location", { locationWhenInUsePermission: "ZhaoXi dùng vị trí để tìm nhà hàng, dịch vụ gần bạn và tính phí giao hàng." }],
-    ["expo-image-picker", { photosPermission: "ZhaoXi cần truy cập ảnh để bạn gửi ảnh trong tin nhắn đơn hàng.", cameraPermission: "ZhaoXi cần dùng camera để bạn chụp và gửi ảnh trong tin nhắn đơn hàng.", microphonePermission: false }],
+    ["expo-image-picker", { photosPermission: "ZhaoXi cần truy cập ảnh để bạn gửi ảnh trong tin nhắn với cửa hàng và bộ phận hỗ trợ.", cameraPermission: "ZhaoXi cần dùng camera để bạn chụp và gửi ảnh trong tin nhắn với cửa hàng và bộ phận hỗ trợ.", microphonePermission: false }],
     // Saves payment QR codes into Photos (write-only on iOS; images only on Android).
-    ["expo-media-library", { photosPermission: "ZhaoXi cần truy cập ảnh để bạn gửi ảnh trong tin nhắn đơn hàng.", savePhotosPermission: "ZhaoXi lưu mã QR thanh toán vào thư viện ảnh để bạn quét bằng app ngân hàng.", granularPermissions: ["photo"] }],
+    ["expo-media-library", { photosPermission: "ZhaoXi cần truy cập ảnh để bạn gửi ảnh trong tin nhắn với cửa hàng và bộ phận hỗ trợ.", savePhotosPermission: "ZhaoXi lưu mã QR thanh toán vào thư viện ảnh để bạn quét bằng app ngân hàng.", granularPermissions: ["photo"] }],
     ["@react-native-google-signin/google-signin", { iosUrlScheme: googleIosUrlScheme }],
     "./plugins/with-ios-scene-lifecycle",
   ],

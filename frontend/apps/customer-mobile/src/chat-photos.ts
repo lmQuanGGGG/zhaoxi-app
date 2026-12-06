@@ -1,4 +1,4 @@
-// Picking, shooting and shrinking photos for order chats. The native modules are
+// Picking, shooting and shrinking photos for order and support chats. The native modules are
 // checked before their JS is loaded: a binary built before they were added (or
 // an OTA update on an old build) simply hides the photo buttons. Importing the
 // JS without the native side would throw while Metro loads the module, which is

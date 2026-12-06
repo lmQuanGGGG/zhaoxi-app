@@ -847,6 +847,22 @@ function Pencil() {
   );
 }
 
+/** Zalo speech bubble (same drawing as the support mini app's Zalo icon, drawn on its 48 grid and scaled up). */
+function ZaloArt() {
+  return (
+    <>
+      <Defs><GroundDef />{lin("zaloBody", "#6AB6FF", "#0068FF")}</Defs>
+      <Shadow rx={17} />
+      <G transform="scale(1.3333)">
+        <Path d="M9 14a7 7 0 0 1 7-7h16a7 7 0 0 1 7 7v12a7 7 0 0 1-7 7H20l-7 5v-5.6A7 7 0 0 1 9 26Z" fill="url(#zaloBody)" />
+        <Path d="M17 16h8l-8 9h8" stroke="#FFFFFF" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        <Circle cx={31} cy={20.5} r={3.2} stroke="#FFFFFF" strokeWidth={2.4} fill="none" />
+        <Path d="M13 12h6" stroke="rgba(255,255,255,0.55)" strokeWidth={2} strokeLinecap="round" />
+      </G>
+    </>
+  );
+}
+
 function Play() {
   return (
     <>
@@ -1045,7 +1061,7 @@ export type MenuArtKind = keyof typeof menuArt;
 
 const extraArt = {
   pin: Pin, people: People, store: Store, sparkle: SparkleArt, heart: Heart, bookmark: Bookmark, scooter: Scooter, truck: Truck,
-  compass: Compass, card: CardArt, calendar: Calendar, check: Check, search: Magnifier, pencil: Pencil, play: Play,
+  compass: Compass, card: CardArt, calendar: Calendar, check: Check, search: Magnifier, pencil: Pencil, play: Play, zalo: ZaloArt,
 } as const;
 const statusArt = {
   hourglass: Hourglass, gift: GiftBox, cooking: CookingPot, delivery: DeliveryBike, clipboard: Clipboard, medal: Medal,

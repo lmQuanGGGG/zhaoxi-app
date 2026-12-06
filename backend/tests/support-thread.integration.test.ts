@@ -34,6 +34,10 @@ describe("ZhaoXi support conversation", { skip: isLocal ? false : "set TEST_DATA
     thread: () => import("@/app/api/customer-messages/[threadId]/route"),
     desk: () => import("@/app/api/admin-support-desk/route"),
     deskThread: () => import("@/app/api/admin-support-desk/[threadId]/route"),
+    threadPhotos: () => import("@/app/api/customer-messages/[threadId]/attachments/route"),
+    photo: () => import("@/app/api/support-chat/attachments/[attachmentId]/route"),
+    adminChat: () => import("@/app/api/admin-support-chat/[threadId]/route"),
+    adminPhoto: () => import("@/app/api/admin-support-chat/attachments/[attachmentId]/route"),
   };
   const params = <T extends Json>(value: T) => ({ params: Promise.resolve(value) });
 
@@ -138,5 +142,73 @@ describe("ZhaoXi support conversation", { skip: isLocal ? false : "set TEST_DATA
     const row = inbox.threads.find((t) => t.id === threadId);
     assert.equal(row?.unreadCount, 0);
     assert.equal(row?.lastMessage, "Đã được rồi, cảm ơn");
+  });
+
+  // The native chat screen uploads through the unified thread API, then sends the ids with the message.
+  it("the app chat sends a photo-only message that both the customer and staff can open", async () => {
+    // Smallest valid JPEG header is enough: the server sniffs magic bytes, it does not decode.
+    const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0xff, 0xd9]);
+    const upload = (token: string, id: string) => {
+      const form = new FormData();
+      form.append("file", new Blob([jpeg], { type: "image/jpeg" }), "photo.jpg");
+      form.append("width", "1200");
+      form.append("height", "900");
+      return new Request(`http://localhost/api/customer-messages/${id}/attachments`, { method: "POST", headers: { authorization: `Bearer ${token}` }, body: form });
+    };
+    const { POST: uploadPhoto } = await routes.threadPhotos();
+    const uploaded = await uploadPhoto(upload(customerToken, threadId), params({ threadId }));
+    assert.equal(uploaded.status, 201);
+    const photo = await read<{ id: string; url: string; width: number }>(uploaded);
+    assert.equal(photo.url, `/api/support-chat/attachments/${photo.id}`);
+    assert.equal(photo.width, 1200);
+    assert.equal((await uploadPhoto(upload(adminToken, threadId), params({ threadId }))).status, 401);
+    assert.equal((await uploadPhoto(upload(customerToken, "housing:x"), params({ threadId: "housing:x" }))).status, 404);
+
+    const { GET, POST } = await routes.thread();
+    // Another customer cannot attach this customer's upload.
+    assert.equal((await POST(call(otherToken, "POST", `/api/customer-messages/${threadId}`, { message: "", attachmentIds: [photo.id] }), params({ threadId }))).status, 422);
+    assert.equal((await POST(call(customerToken, "POST", `/api/customer-messages/${threadId}`, { message: "", clientMessageId: `photo-${runId}`, attachmentIds: [photo.id] }), params({ threadId }))).status, 201);
+    assert.equal((await POST(call(customerToken, "POST", `/api/customer-messages/${threadId}`, { message: "  " }), params({ threadId }))).status, 422, "still no empty messages");
+
+    type Sent = { body: string; createdAt: string; clientMessageId: string | null; attachments: Array<{ id: string; url: string }> };
+    const chat = await read<{ messages: Sent[] }>(await GET(call(customerToken, "GET", `/api/customer-messages/${threadId}`), params({ threadId })));
+    const sent = chat.messages.find((m) => m.clientMessageId === `photo-${runId}`);
+    assert.equal(sent?.body, "");
+    assert.deepEqual(sent?.attachments.map((a) => a.url), [`/api/support-chat/attachments/${photo.id}`]);
+
+    // A photo-only message previews as 📷. (The Zalo sweep of the other support test file may post after it
+    // in the shared test database, so compare with whatever is newest.)
+    const { GET: inboxGet } = await routes.messages();
+    const inbox = await read<{ threads: ThreadSummary[] }>(await inboxGet(call(customerToken, "GET", "/api/customer-messages?locale=vi-VN")));
+    const newest = chat.messages.slice().sort((x, y) => Date.parse(y.createdAt) - Date.parse(x.createdAt))[0];
+    assert.equal(inbox.threads.find((t) => t.id === threadId)?.lastMessage, newest.body || "📷");
+
+    const { GET: photoGet } = await routes.photo();
+    const bytes = await photoGet(call(customerToken, "GET", photo.url), params({ attachmentId: photo.id }));
+    assert.equal(bytes.status, 200);
+    assert.equal(bytes.headers.get("content-type"), "image/jpeg");
+    assert.equal((await photoGet(call(otherToken, "GET", photo.url), params({ attachmentId: photo.id }))).status, 404);
+
+    // The web admin "Hỗ trợ" desk reads the thread and the photo through the admin API.
+    const id = threadId.slice("support:".length);
+    const { GET: adminGet } = await routes.adminChat();
+    const desk = await read<{ messages: Array<{ attachments: Array<{ id: string; url: string }> }> }>(await adminGet(call(adminToken, "GET", `/api/admin-support-chat/${id}?peek=1`), params({ threadId: id })));
+    const staffView = desk.messages.flatMap((m) => m.attachments).find((a) => a.id === photo.id);
+    assert.equal(staffView?.url, `/api/admin-support-chat/attachments/${photo.id}`);
+    const { GET: adminPhotoGet } = await routes.adminPhoto();
+    assert.equal((await adminPhotoGet(call(adminToken, "GET", staffView.url), params({ attachmentId: photo.id }))).status, 200);
+  });
+
+  it("the app chat gets the Zalo fallback with its kind and number, to show the tappable Zalo card", async () => {
+    // The customer's photo is still unanswered; run the sweep past the 15-minute window.
+    const { supportChatService } = await import("@/lib/services/support-chat-service");
+    await supportChatService.sweepZaloFallback(new Date(Date.now() + 16 * 60_000));
+    const { GET } = await routes.thread();
+    type Message = { kind: string; senderRole: string; zalo: { phone: string; display: string; url: string; minutes: number } | null };
+    const chat = await read<{ messages: Message[] }>(await GET(call(customerToken, "GET", `/api/customer-messages/${threadId}`), params({ threadId })));
+    const fallback = chat.messages.find((m) => m.kind === "zalo_fallback");
+    assert.ok(fallback, "the fallback message reaches the native chat");
+    assert.equal(fallback.senderRole, "system");
+    assert.deepEqual(fallback.zalo, { phone: "0961499943", display: "0961 499 943", url: "https://zalo.me/0961499943", minutes: 15 });
   });
 });

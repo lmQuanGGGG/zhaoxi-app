@@ -134,7 +134,7 @@ export const getThreads = (locale: string) => request<{ threads: MessageThreadSu
 export const getThread = (threadId: string) => request<MessageThread>(`/api/customer-messages/${encodeURIComponent(threadId)}`);
 export const sendMessage = (threadId: string, message: string, clientMessageId?: string, attachmentIds?: string[]) =>
   request<ChatMessage>(`/api/customer-messages/${encodeURIComponent(threadId)}`, { method: "POST", body: json({ message, clientMessageId, attachmentIds }) });
-/** Uploads one already-compressed JPEG for the next order-chat message. */
+/** Uploads one already-compressed JPEG for the next order- or support-chat message. */
 export function uploadChatPhoto(threadId: string, photo: { uri: string; width: number; height: number }) {
   const form = new FormData();
   form.append("file", { uri: photo.uri, name: "photo.jpg", type: "image/jpeg" } as unknown as Blob);
