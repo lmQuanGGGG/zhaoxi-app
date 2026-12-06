@@ -1,4 +1,4 @@
-import { Platform } from "react-native";
+import { NativeModules, Platform, TurboModuleRegistry } from "react-native";
 import { GOOGLE_IOS_CLIENT_ID, GOOGLE_WEB_CLIENT_ID } from "./config";
 
 type GoogleModule = typeof import("@react-native-google-signin/google-signin");
@@ -8,8 +8,18 @@ type GoogleModule = typeof import("@react-native-google-signin/google-signin");
 let loaded: GoogleModule | null | undefined;
 let configured = false;
 
+// In a release build React Native reports a failed module init as a fatal error instead of throwing
+// to the caller, so the try/catch below cannot save a binary without the native module: check first.
+function nativeModulePresent() {
+  return Boolean(TurboModuleRegistry.get("RNGoogleSignin") ?? NativeModules.RNGoogleSignin);
+}
+
 function load(): GoogleModule | null {
   if (loaded !== undefined) return loaded;
+  if (!nativeModulePresent()) {
+    loaded = null;
+    return loaded;
+  }
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     loaded = require("@react-native-google-signin/google-signin") as GoogleModule;
