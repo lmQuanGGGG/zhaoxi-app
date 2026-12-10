@@ -1,9 +1,9 @@
 // Two one-off repairs for accounts that sign in with phone + 6-digit PIN:
 //
 // 1. Phone format: PIN sign-in only matches +E.164 numbers, so a PIN account saved as
-//    "0912 345 678", "84912345678" or "0084912345678" cannot sign in by phone. Rewrite it
-//    as +84912345678. Skipped, and only counted: a number another active account already
-//    uses, two PIN accounts that become the same number, and shapes we cannot read
+//    "0912 345 678", "912345678", "84912345678" or "0084912345678" cannot sign in by phone.
+//    Rewrite it as +84912345678. Skipped, and only counted: a number another active account
+//    already uses, two PIN accounts that become the same number, and shapes we cannot read
 //    (printed as a digit mask, e.g. "999-9999", never the number itself).
 // 2. Verification: mark the phone of every PIN account verified (users.phone_verified_at),
 //    the same state an OTP sign-in leaves. Skipped, and only counted: numbers shared by
@@ -47,6 +47,8 @@ const formatReport = (db) => db`
         when digits ~ '^00[1-9][0-9]{7,14}$' then '+' || substr(digits, 3)
         when digits ~ '^84[1-9][0-9]{8,9}$' then '+' || digits
         when digits ~ '^0[1-9][0-9]{8,9}$' then '+84' || substr(digits, 2)
+        -- 9 digits, no leading 0: a Vietnamese mobile (3x/5x/7x/8x/9x) typed without its 0
+        when digits ~ '^[35789][0-9]{8}$' then '+84' || digits
       end as fixed
     from bad
   ),
