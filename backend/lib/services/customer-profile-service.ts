@@ -59,23 +59,25 @@ export class CustomerProfileService{
     if(input.preferredLocale!==undefined&&["zh-CN","zh-TW","vi-VN","en-US"].includes(withLocaleFallback(String(input.preferredLocale))))userValues.preferredLocale=withLocaleFallback(String(input.preferredLocale));
     await db.update(users).set(userValues).where(eq(users.id,userId));
 
-    const values={
-      userId,
-      nationality:clean(input.nationality,80),
-      gender:clean(input.gender,24),
-      birthday:dateOnly(input.birthday),
-      cityName:clean(input.cityName,120),
-      addressText:clean(input.addressText,1000),
-      latitude:coord(input.latitude),
-      longitude:coord(input.longitude),
-      whatsapp:clean(input.whatsapp,40),
-      wechatContactId:clean(input.wechatContactId,128),
-      notes:clean(input.notes,1500),
-      updatedAt:new Date(),
+    // Only the fields the request sends change: a PATCH with just a name or an address must not
+    // blank the birthday, gender and the rest of the profile.
+    const readers:Record<string,(v:unknown)=>string|null>={
+      nationality:v=>clean(v,80),
+      gender:v=>clean(v,24),
+      birthday:dateOnly,
+      cityName:v=>clean(v,120),
+      addressText:v=>clean(v,1000),
+      latitude:coord,
+      longitude:coord,
+      whatsapp:v=>clean(v,40),
+      wechatContactId:v=>clean(v,128),
+      notes:v=>clean(v,1500),
     };
+    const values:Record<string,unknown>={updatedAt:new Date()};
+    for(const [field,read] of Object.entries(readers))if(input?.[field]!==undefined)values[field]=read(input[field]);
     const existing=(await db.select().from(customerProfiles).where(eq(customerProfiles.userId,userId)).limit(1))[0];
     if(existing)await db.update(customerProfiles).set(values).where(eq(customerProfiles.userId,userId));
-    else await db.insert(customerProfiles).values(values);
+    else await db.insert(customerProfiles).values({...values,userId});
 
     return this.get(userId);
   }

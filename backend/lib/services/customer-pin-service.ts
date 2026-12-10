@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { promisify } from "node:util";
-import { and, eq, or } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { users } from "@/db/schema";
 import { sessionService, type PublicAuthSession } from "@/lib/services/session-service";
@@ -48,6 +48,29 @@ async function matchesPin(pin: string, stored: string) {
   return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
 }
 
+/**
+ * Phone + PIN is the phone sign-in: the PIN was set on an account reached through this
+ * number, so the number counts as verified, the same as after an OTP. Skipped when another
+ * account already holds the number as verified or several PIN accounts share it (ambiguous).
+ */
+async function markPhoneVerified(userId: string, phone: string) {
+  const db = getDb();
+  const others = await db.select({ id: users.id }).from(users).where(and(
+    eq(users.phone, phone),
+    ne(users.id, userId),
+    eq(users.isGuest, false),
+    isNull(users.mergedIntoUserId),
+    or(isNotNull(users.phoneVerifiedAt), and(isNotNull(users.pinHash), eq(users.status, "active"))),
+  )).limit(1);
+  if (others.length) return;
+  try {
+    await db.update(users).set({ phoneVerifiedAt: new Date(), updatedAt: new Date() })
+      .where(and(eq(users.id, userId), isNull(users.phoneVerifiedAt)));
+  } catch {
+    // users_verified_phone_unique: another sign-in verified the number meanwhile; nothing to do.
+  }
+}
+
 export class CustomerPinService {
   async set(session: PublicAuthSession | null, pin: unknown) {
     if (!session || (session.role !== "customer" && session.role !== "partner")) {
@@ -83,8 +106,10 @@ export class CustomerPinService {
       ? and(legacyEmail ? or(eq(users.username, username), eq(users.email, legacyEmail)) : eq(users.username, username), eq(users.status, "active"))
       : legacyEmail
         ? and(eq(users.email, legacyEmail), eq(users.status, "active"))
-      : and(eq(users.phone, phone), eq(users.status, "active"));
-    const [user] = await db.select().from(users).where(condition).limit(1);
+      : and(eq(users.phone, phone), eq(users.status, "active"), eq(users.isGuest, false), isNull(users.mergedIntoUserId), isNotNull(users.pinHash));
+    // By phone: the account whose phone is verified wins over older unverified copies of the number.
+    const [user] = await db.select().from(users).where(condition)
+      .orderBy(sql`${users.phoneVerifiedAt} is null`, asc(users.createdAt)).limit(1);
     if (!user || user.isGuest || !user.pinHash) {
       throw new CustomerPinError("LOGIN_FAILED", 401, "Tài khoản chưa thiết lập mã PIN 6 số hoặc thông tin không chính xác.");
     }
@@ -101,6 +126,7 @@ export class CustomerPinService {
       throw new CustomerPinError(attempts >= MAX_ATTEMPTS ? "PIN_LOCKED" : "LOGIN_FAILED", attempts >= MAX_ATTEMPTS ? 429 : 401, "Mã PIN không chính xác.");
     }
     await db.update(users).set({ pinFailedAttempts: 0, pinLockedUntil: null, updatedAt: new Date() }).where(eq(users.id, user.id));
+    if (phone && !user.phoneVerifiedAt) await markPhoneVerified(user.id, phone);
     return sessionService.issue({
       userId: user.id,
       role: input.role === "partner" ? "partner" : "customer",

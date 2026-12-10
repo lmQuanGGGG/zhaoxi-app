@@ -673,42 +673,42 @@ const googleLocale: Record<ZhaoXiAppLocale, string> = { "zh-CN": "zh_CN", "zh-TW
 
 const quickCopy = {
   "zh-CN": {
-    title: "登录或注册", hint: "使用 Google 或手机号码登录；新号码会自动创建赵喜账户，之前的订单会保留。",
+    title: "登录或注册", hint: "使用 Google，或手机号和 6 位 PIN 登录。",
     or: "或", phone: "手机号码", send: "获取验证码", sending: "正在发送…", code: "6 位验证码", verify: "验证并登录", verifying: "正在验证…",
     sentTo: "验证码已发送至", change: "更换号码", resend: "重新发送", resendIn: "秒后可重新发送", testMode: "测试模式：不会发送真实短信。",
-    useAccount: "使用用户名 / 密码登录", useQuick: "← 使用 Google 或手机号码登录", googleFailed: "Google 登录未完成，请重试。",
+    useAccount: "使用用户名 / 密码登录或注册", pin: "6 位 PIN 码", signIn: "登录", forgotPin: "忘记 PIN？通过 Zalo / 短信获取验证码", register: "没有账户？用手机号注册", backToPin: "← 使用手机号和 PIN 登录", registerHint: "输入手机号获取验证码，验证后完善资料并设置 6 位 PIN。", forgotHint: "输入手机号获取验证码，验证后设置新的 6 位 PIN。", useQuick: "← 使用 Google 或手机号码登录", googleFailed: "Google 登录未完成，请重试。",
     legal: "继续即表示您同意赵喜的", terms: "使用条款", and: "和", privacy: "隐私政策",
     receiveBy: "接收方式", viaZalo: "Zalo", viaSms: "短信", sentZalo: "验证码已通过 Zalo 发送至", noZalo: "没收到 Zalo 消息？改用短信接收", useSms: "改用短信接收验证码",
   },
   "zh-TW": {
-    title: "登入或註冊", hint: "使用 Google 或手機號碼登入；新號碼會自動建立趙喜帳戶，之前的訂單會保留。",
+    title: "登入或註冊", hint: "使用 Google，或手機號碼和 6 位 PIN 登入。",
     or: "或", phone: "手機號碼", send: "取得驗證碼", sending: "正在傳送…", code: "6 位驗證碼", verify: "驗證並登入", verifying: "正在驗證…",
     sentTo: "驗證碼已傳送至", change: "更換號碼", resend: "重新傳送", resendIn: "秒後可重新傳送", testMode: "測試模式：不會傳送真實簡訊。",
-    useAccount: "使用帳號 / 密碼登入", useQuick: "← 使用 Google 或手機號碼登入", googleFailed: "Google 登入未完成，請重試。",
+    useAccount: "使用帳號 / 密碼登入或註冊", pin: "6 位 PIN 碼", signIn: "登入", forgotPin: "忘記 PIN？透過 Zalo / 簡訊取得驗證碼", register: "沒有帳戶？用手機號碼註冊", backToPin: "← 使用手機號碼和 PIN 登入", registerHint: "輸入手機號碼取得驗證碼，驗證後完善資料並設定 6 位 PIN。", forgotHint: "輸入手機號碼取得驗證碼，驗證後設定新的 6 位 PIN。", useQuick: "← 使用 Google 或手機號碼登入", googleFailed: "Google 登入未完成，請重試。",
     legal: "繼續即表示您同意趙喜的", terms: "使用條款", and: "和", privacy: "隱私權政策",
     receiveBy: "接收方式", viaZalo: "Zalo", viaSms: "簡訊", sentZalo: "驗證碼已透過 Zalo 傳送至", noZalo: "沒收到 Zalo 訊息？改用簡訊接收", useSms: "改用簡訊接收驗證碼",
   },
   "vi-VN": {
-    title: "Đăng nhập hoặc đăng ký", hint: "Dùng Google hoặc số điện thoại. Số mới sẽ tự tạo tài khoản ZhaoXi, đơn bạn đã đặt vẫn được giữ.",
+    title: "Đăng nhập hoặc đăng ký", hint: "Dùng Google, hoặc số điện thoại và mã PIN 6 số.",
     or: "hoặc", phone: "Số điện thoại", send: "Nhận mã OTP", sending: "Đang gửi…", code: "Mã OTP 6 số", verify: "Xác nhận & đăng nhập", verifying: "Đang xác nhận…",
     sentTo: "Đã gửi mã tới", change: "Đổi số", resend: "Gửi lại mã", resendIn: "giây nữa có thể gửi lại", testMode: "Chế độ thử nghiệm: không gửi SMS thật.",
-    useAccount: "Đăng nhập bằng tên đăng nhập / mật khẩu", useQuick: "← Đăng nhập bằng Google hoặc số điện thoại", googleFailed: "Chưa đăng nhập được bằng Google. Vui lòng thử lại.",
+    useAccount: "Đăng nhập / Đăng ký bằng tên đăng nhập & mật khẩu", pin: "Mã PIN 6 số", signIn: "Đăng nhập", forgotPin: "Quên mã PIN? Nhận mã qua Zalo / SMS", register: "Chưa có tài khoản? Đăng ký bằng số điện thoại", backToPin: "← Đăng nhập bằng số điện thoại và mã PIN", registerHint: "Nhập số điện thoại để nhận mã. Xác nhận xong, bạn điền thông tin và tạo mã PIN 6 số.", forgotHint: "Nhập số điện thoại để nhận mã. Xác nhận xong, bạn tạo mã PIN 6 số mới.", useQuick: "← Đăng nhập bằng Google hoặc số điện thoại", googleFailed: "Chưa đăng nhập được bằng Google. Vui lòng thử lại.",
     legal: "Khi tiếp tục, bạn đồng ý với", terms: "Điều khoản sử dụng", and: "và", privacy: "Chính sách bảo mật",
     receiveBy: "Nhận mã qua", viaZalo: "Zalo", viaSms: "SMS", sentZalo: "Đã gửi mã qua Zalo tới", noZalo: "Không nhận được tin Zalo? Nhận mã qua SMS", useSms: "Nhận mã qua SMS",
   },
   "en-US": {
-    title: "Sign in or sign up", hint: "Use Google or your phone number. A new number creates your ZhaoXi account, and orders you already placed are kept.",
+    title: "Sign in or sign up", hint: "Use Google, or your phone number and 6-digit PIN.",
     or: "or", phone: "Phone number", send: "Get code", sending: "Sending…", code: "6-digit code", verify: "Verify & sign in", verifying: "Verifying…",
     sentTo: "Code sent to", change: "Change number", resend: "Resend code", resendIn: "s until you can resend", testMode: "Test mode: no real SMS is sent.",
-    useAccount: "Sign in with username / password", useQuick: "← Sign in with Google or phone", googleFailed: "Google sign-in did not finish. Please try again.",
+    useAccount: "Sign in or sign up with username & password", pin: "6-digit PIN", signIn: "Sign in", forgotPin: "Forgot your PIN? Get a code by Zalo / SMS", register: "No account? Sign up with your phone", backToPin: "← Sign in with phone and PIN", registerHint: "Enter your phone to get a code. After verifying, add your details and create a 6-digit PIN.", forgotHint: "Enter your phone to get a code. After verifying, create a new 6-digit PIN.", useQuick: "← Sign in with Google or phone", googleFailed: "Google sign-in did not finish. Please try again.",
     legal: "By continuing you agree to ZhaoXi's", terms: "Terms of Use", and: "and", privacy: "Privacy Policy",
     receiveBy: "Get the code via", viaZalo: "Zalo", viaSms: "SMS", sentZalo: "Code sent via Zalo to", noZalo: "No Zalo message? Get the code by SMS", useSms: "Get the code by SMS",
   },
   "ko-KR": {
-    title: "로그인 또는 가입", hint: "Google 또는 전화번호로 로그인하세요. 새 번호는 ZhaoXi 계정이 자동으로 만들어지고, 이미 한 주문은 그대로 남아요.",
+    title: "로그인 또는 가입", hint: "Google 또는 전화번호와 6자리 PIN으로 로그인하세요.",
     or: "또는", phone: "전화번호", send: "인증번호 받기", sending: "보내는 중…", code: "6자리 인증번호", verify: "인증하고 로그인", verifying: "확인 중…",
     sentTo: "인증번호를 보냈어요:", change: "번호 변경", resend: "다시 받기", resendIn: "초 후 다시 받을 수 있어요", testMode: "테스트 모드: 실제 SMS는 보내지 않아요.",
-    useAccount: "아이디 / 비밀번호로 로그인", useQuick: "← Google 또는 전화번호로 로그인", googleFailed: "Google 로그인이 완료되지 않았어요. 다시 시도해 주세요.",
+    useAccount: "아이디 / 비밀번호로 로그인 또는 가입", pin: "6자리 PIN", signIn: "로그인", forgotPin: "PIN을 잊으셨나요? Zalo / 문자로 인증번호 받기", register: "계정이 없나요? 전화번호로 가입하기", backToPin: "← 전화번호와 PIN으로 로그인", registerHint: "전화번호로 인증번호를 받아 인증한 뒤 정보를 입력하고 6자리 PIN을 만드세요.", forgotHint: "전화번호로 인증번호를 받아 인증한 뒤 새 6자리 PIN을 만드세요.", useQuick: "← Google 또는 전화번호로 로그인", googleFailed: "Google 로그인이 완료되지 않았어요. 다시 시도해 주세요.",
     legal: "계속하면 ZhaoXi의", terms: "이용약관", and: "및", privacy: "개인정보처리방침",
     receiveBy: "인증번호 받는 방법", viaZalo: "Zalo", viaSms: "문자", sentZalo: "Zalo로 인증번호를 보냈어요:", noZalo: "Zalo 메시지가 안 왔나요? 문자로 받기", useSms: "문자로 인증번호 받기",
   },
@@ -723,6 +723,9 @@ const quickErrors: Record<string, Record<ZhaoXiAppLocale, string>> = {
   PHONE_COUNTRY_NOT_SUPPORTED: { "zh-CN": "暂不支持向该国家/地区发送短信。", "zh-TW": "暫不支援向該國家/地區傳送簡訊。", "vi-VN": "Chưa hỗ trợ gửi SMS tới quốc gia này.", "en-US": "SMS codes cannot be sent to this country yet.", "ko-KR": "이 국가로는 아직 SMS를 보낼 수 없어요." },
   IDENTITY_IN_USE: { "zh-CN": "此号码或 Google 账号已属于另一个赵喜账户。", "zh-TW": "此號碼或 Google 帳號已屬於另一個趙喜帳戶。", "vi-VN": "Số điện thoại hoặc tài khoản Google này đã thuộc một tài khoản ZhaoXi khác.", "en-US": "This phone or Google account already belongs to another ZhaoXi account.", "ko-KR": "이 번호 또는 Google 계정은 이미 다른 ZhaoXi 계정에 연결돼 있어요." },
   ACCOUNT_DISABLED: { "zh-CN": "此账户已被停用。", "zh-TW": "此帳戶已被停用。", "vi-VN": "Tài khoản này đang bị khoá.", "en-US": "This account is disabled.", "ko-KR": "이 계정은 사용이 중지됐어요." },
+  LOGIN_FAILED: { "zh-CN": "手机号或 PIN 不正确。还没有 PIN？请点“忘记 PIN”。", "zh-TW": "手機號碼或 PIN 不正確。還沒有 PIN？請點「忘記 PIN」。", "vi-VN": "Số điện thoại hoặc mã PIN chưa đúng. Chưa có PIN? Bấm “Quên mã PIN”.", "en-US": "Wrong phone or PIN. No PIN yet? Tap “Forgot your PIN”.", "ko-KR": "전화번호 또는 PIN이 올바르지 않아요. PIN이 없나요? “PIN을 잊으셨나요”를 눌러 주세요." },
+  LOGIN_INVALID: { "zh-CN": "请输入手机号和 6 位 PIN。", "zh-TW": "請輸入手機號碼和 6 位 PIN。", "vi-VN": "Nhập số điện thoại và mã PIN đủ 6 số.", "en-US": "Enter your phone and the 6-digit PIN.", "ko-KR": "전화번호와 6자리 PIN을 입력해 주세요." },
+  PIN_LOCKED: { "zh-CN": "错误次数过多，请 15 分钟后再试，或通过验证码重设 PIN。", "zh-TW": "錯誤次數過多，請 15 分鐘後再試，或透過驗證碼重設 PIN。", "vi-VN": "Sai quá nhiều lần. Thử lại sau 15 phút, hoặc đặt lại PIN bằng mã OTP.", "en-US": "Too many wrong tries. Try again in 15 minutes, or reset the PIN with a code.", "ko-KR": "잘못 입력한 횟수가 너무 많아요. 15분 후 다시 시도하거나 인증번호로 PIN을 다시 설정하세요." },
   ZALO_OTP_FAILED: { "zh-CN": "无法通过 Zalo 发送验证码（该号码可能未使用 Zalo），请改用短信接收。", "zh-TW": "無法透過 Zalo 傳送驗證碼（此號碼可能未使用 Zalo），請改用簡訊接收。", "vi-VN": "Không gửi được mã qua Zalo (có thể số này chưa dùng Zalo). Hãy nhận mã qua SMS.", "en-US": "We couldn't send the code via Zalo (this number may not use Zalo). Get it by SMS instead.", "ko-KR": "Zalo로 인증번호를 보내지 못했어요(이 번호가 Zalo를 쓰지 않을 수 있어요). 문자로 받아 주세요." },
   ZALO_OTP_NOT_CONFIGURED: { "zh-CN": "暂时无法通过 Zalo 接收验证码，请改用短信。", "zh-TW": "暫時無法透過 Zalo 接收驗證碼，請改用簡訊。", "vi-VN": "Hiện chưa nhận mã qua Zalo được. Hãy nhận mã qua SMS.", "en-US": "Zalo codes aren't available right now. Get the code by SMS.", "ko-KR": "지금은 Zalo로 인증번호를 받을 수 없어요. 문자로 받아 주세요." },
   OTP_CHANNEL_NOT_SUPPORTED: { "zh-CN": "Zalo 仅支持越南号码，请改用短信。", "zh-TW": "Zalo 僅支援越南號碼，請改用簡訊。", "vi-VN": "Zalo chỉ dùng cho số Việt Nam. Hãy nhận mã qua SMS.", "en-US": "Zalo is only for Vietnamese numbers. Get the code by SMS.", "ko-KR": "Zalo는 베트남 번호만 쓸 수 있어요. 문자로 받아 주세요." },
@@ -742,6 +745,40 @@ function quickErrorMessage(code: string, locale: ZhaoXiAppLocale, details?: { re
 
 const quickInputShell = { display: "flex", alignItems: "center", border: 0, borderRadius: 14, background: "#F8FAFC", boxShadow: "0 2px 8px rgba(15, 23, 42, 0.08), 0 8px 24px rgba(15, 23, 42, 0.06)", overflow: "hidden" } as const;
 const quickPrimary = (disabled: boolean) => ({ width: "100%", height: 50, borderRadius: 14, background: "#059669", color: "#FFFFFF", border: 0, fontWeight: 800, fontSize: 15, cursor: disabled ? "not-allowed" : "pointer", opacity: disabled ? 0.6 : 1, boxShadow: "none" }) as const;
+/** "dd/mm/yyyy" (or "yyyy-mm-dd") → "yyyy-mm-dd" when it is a real past date, else "". */
+function isoBirthday(value: string) {
+  const text = value.trim();
+  const m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(text) || null;
+  const [y, mo, d] = m ? [Number(m[3]), Number(m[2]), Number(m[1])] : (/^(\d{4})-(\d{2})-(\d{2})$/.exec(text) || []).slice(1).map(Number);
+  if (!y || !mo || !d) return "";
+  const date = new Date(Date.UTC(y, mo - 1, d));
+  if (date.getUTCFullYear() !== y || date.getUTCMonth() !== mo - 1 || date.getUTCDate() !== d) return "";
+  if (y < 1900 || date.getTime() > Date.now()) return "";
+  return `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
+
+/** Types "ddmmyyyy" digits as "dd/mm/yyyy". */
+function maskBirthday(value: string) {
+  const digits = value.replace(/\D/g, "").slice(0, 8);
+  return [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)].filter(Boolean).join("/");
+}
+
+/**
+ * Hands phone + PIN to the browser's password manager (Chrome, Edge, Android). Safari has no
+ * PasswordCredential: there the PIN form below (username + new-password fields) makes it offer to save.
+ */
+async function offerToSaveSignIn(phone: string, pin: string) {
+  if (!phone || !pin || typeof window === "undefined") return;
+  try {
+    const PasswordCredentialCtor = (window as unknown as { PasswordCredential?: new (data: { id: string; password: string; name?: string }) => Credential }).PasswordCredential;
+    if (PasswordCredentialCtor && navigator.credentials?.store) {
+      await navigator.credentials.store(new PasswordCredentialCtor({ id: phone, password: pin, name: phone }));
+    }
+  } catch {
+    // The user dismissed it or the browser refused: signing in still worked.
+  }
+}
+
 const quickLink = { background: "transparent", border: 0, color: "#059669", fontSize: 13, fontWeight: 700, cursor: "pointer", padding: "6px 0", textAlign: "center", boxShadow: "none" } as const;
 
 function GoogleSignInButton({ clientId, locale, onCredential, onUnavailable }: { clientId: string; locale: ZhaoXiAppLocale; onCredential: (credential: string) => void; onUnavailable?: () => void }) {
@@ -784,7 +821,8 @@ function QuickSignIn({ role, locale, googleClientId, smsAvailable, zaloAvailable
   smsAvailable: boolean;
   /** The backend can send codes by Zalo (ZNS); offered for +84 numbers only. */
   zaloAvailable: boolean;
-  onSignedIn: (data: any) => void;
+  /** `method`: "pin" (phone + PIN), "phone" (code by Zalo / SMS) or "google". `resetPin`: the user came to set a new PIN. */
+  onSignedIn: (data: any, via: { method: "pin" | "phone" | "google"; phone?: string; resetPin?: boolean }) => void;
   onUseAccount: () => void;
 }) {
   const t = quickCopy[locale];
@@ -798,7 +836,10 @@ function QuickSignIn({ role, locale, googleClientId, smsAvailable, zaloAvailable
   const [resendAt, setResendAt] = useState(0);
   const [smsSwitchAt, setSmsSwitchAt] = useState(0);
   const [now, setNow] = useState(() => Date.now());
-  const [busy, setBusy] = useState<"" | "send" | "verify" | "google">("");
+  const [busy, setBusy] = useState<"" | "send" | "verify" | "google" | "pin">("");
+  // Phone + PIN is the everyday sign-in; a code by Zalo / SMS is only for signing up and a forgotten PIN.
+  const [view, setView] = useState<"pin" | "register" | "forgot">("pin");
+  const [pin, setPin] = useState("");
   const [googleDown, setGoogleDown] = useState(false);
   const [error, setError] = useState("");
   const codeInput = useRef<HTMLInputElement | null>(null);
@@ -869,7 +910,7 @@ function QuickSignIn({ role, locale, googleClientId, smsAvailable, zaloAvailable
         channel: challenge.channel, phone: fullPhone, challengeId: challenge.challengeId, code: value,
         role, locale: apiLocale(locale), deviceId: getDeviceId(), deviceName: deviceName(),
       });
-      onSignedIn(data);
+      onSignedIn(data, { method: "phone", phone: fullPhone, resetPin: view === "forgot" });
     } catch (err: any) {
       setError(quickErrorMessage(err?.message || "", locale, err?.details));
       if (err?.message === "OTP_ATTEMPTS_EXCEEDED") setChallenge(null);
@@ -879,11 +920,35 @@ function QuickSignIn({ role, locale, googleClientId, smsAvailable, zaloAvailable
     }
   }
 
+  async function signInWithPin() {
+    if (!phoneReady || pin.length !== 6 || busy) return;
+    setBusy("pin");
+    setError("");
+    try {
+      const data = await call("identity/pin/login", { role, phone: fullPhone, pin, deviceId: getDeviceId(), deviceName: deviceName() });
+      onSignedIn(data, { method: "pin", phone: fullPhone });
+    } catch (err: any) {
+      setError(quickErrorMessage(err?.message || "", locale, err?.details));
+      setPin("");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  function openCodeFlow(next: "register" | "forgot" | "pin") {
+    setView(next);
+    setChallenge(null);
+    setCode("");
+    setPin("");
+    setError("");
+    setSuggestSms(false);
+  }
+
   async function signInWithGoogle(credential: string) {
     setBusy("google");
     setError("");
     try {
-      onSignedIn(await call("identity/google", { idToken: credential, role, locale: apiLocale(locale), deviceId: getDeviceId(), deviceName: deviceName() }));
+      onSignedIn(await call("identity/google", { idToken: credential, role, locale: apiLocale(locale), deviceId: getDeviceId(), deviceName: deviceName() }), { method: "google" });
     } catch (err: any) {
       const codeValue = String(err?.message || "");
       setError(quickErrors[codeValue] ? quickErrors[codeValue][locale] : t.googleFailed);
@@ -911,13 +976,57 @@ function QuickSignIn({ role, locale, googleClientId, smsAvailable, zaloAvailable
         </div>
       )}
 
-      {googleClientId && !googleDown && smsAvailable && !challenge && (
+      {googleClientId && !googleDown && !challenge && (
         <div style={{ display: "flex", alignItems: "center", gap: 10, color: "#94A3B8", fontSize: 12, fontWeight: 700 }}>
           <span style={{ flex: 1, height: 1, background: "#E2E8F0" }} />{t.or}<span style={{ flex: 1, height: 1, background: "#E2E8F0" }} />
         </div>
       )}
 
-      {smsAvailable && (
+      {view === "pin" ? (
+        <form onSubmit={(e) => { e.preventDefault(); void signInWithPin(); }} style={{ display: "grid", gap: 12 }}>
+          <label style={{ display: "grid", gap: 6, fontSize: 13, fontWeight: 700, color: "#334155" }}>
+            {t.phone}
+            <div style={quickInputShell}>
+              <select value={dialCode} onChange={(e) => setDialCode(e.target.value)} aria-label="Country calling code" style={{ border: 0, background: "transparent", padding: "12px 6px 12px 12px", fontWeight: 700, fontSize: 14, color: "#1E293B", cursor: "pointer", outline: "none" }}>
+                {[{ code: "+84", label: "🇻🇳 +84" }, { code: "+86", label: "🇨🇳 +86" }, { code: "+852", label: "🇭🇰 +852" }, { code: "+1", label: "🇺🇸 +1" }].map((country) => <option key={country.code} value={country.code}>{country.label}</option>)}
+              </select>
+              <div style={{ width: 1, height: 24, background: "#E2E8F0", margin: "0 2px" }} />
+              <input
+                value={phone}
+                onChange={(e) => setPhone(e.target.value.replace(/[^\d\s+]/g, "").slice(0, 16))}
+                inputMode="tel"
+                name="username"
+                autoComplete="username"
+                placeholder={dialCode === "+86" ? "138 1234 5678" : "090 123 4567"}
+                style={{ flex: 1, minWidth: 0, border: 0, background: "transparent", padding: "12px 14px", fontSize: 15, fontWeight: 600, color: "#0F172A", outline: "none" }}
+              />
+            </div>
+          </label>
+          <label style={{ display: "grid", gap: 6, fontSize: 13, fontWeight: 700, color: "#334155" }}>
+            {t.pin}
+            <input
+              value={pin}
+              onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              type="password"
+              inputMode="numeric"
+              name="password"
+              autoComplete="current-password"
+              maxLength={6}
+              placeholder="••••••"
+              style={{ ...quickInputShell, width: "100%", boxSizing: "border-box", height: 50, padding: "0 16px", outline: "none", textAlign: "center", letterSpacing: "0.4em", fontSize: 20, fontWeight: 800, color: "#0F172A" }}
+            />
+          </label>
+          <button type="submit" disabled={!phoneReady || pin.length !== 6 || Boolean(busy)} style={quickPrimary(!phoneReady || pin.length !== 6 || Boolean(busy))}>
+            {busy === "pin" ? t.verifying : t.signIn}
+          </button>
+          {smsAvailable && (
+            <>
+              <button type="button" onClick={() => openCodeFlow("forgot")} style={{ ...quickLink, padding: 0 }}>{t.forgotPin}</button>
+              <button type="button" onClick={() => openCodeFlow("register")} style={{ ...quickLink, padding: 0 }}>{t.register}</button>
+            </>
+          )}
+        </form>
+      ) : smsAvailable && (
         challenge ? (
           <div style={{ display: "grid", gap: 12 }}>
             <div style={{ fontSize: 13, color: "#475569", lineHeight: 1.45 }}>
@@ -953,6 +1062,7 @@ function QuickSignIn({ role, locale, googleClientId, smsAvailable, zaloAvailable
           </div>
         ) : (
           <div style={{ display: "grid", gap: 12 }}>
+            <div style={{ fontSize: 13, color: "#475569", lineHeight: 1.45 }}>{view === "forgot" ? t.forgotHint : t.registerHint}</div>
             <label style={{ display: "grid", gap: 6, fontSize: 13, fontWeight: 700, color: "#334155" }}>
               {t.phone}
               <div style={quickInputShell}>
@@ -1000,7 +1110,11 @@ function QuickSignIn({ role, locale, googleClientId, smsAvailable, zaloAvailable
         )
       )}
 
-      <button type="button" onClick={onUseAccount} style={quickLink}>{t.useAccount}</button>
+      {view !== "pin" && (
+        <button type="button" onClick={() => openCodeFlow("pin")} style={quickLink}>{t.backToPin}</button>
+      )}
+      {/* Older accounts made with a username and password still sign in here. */}
+      <button type="button" onClick={onUseAccount} style={{ ...quickLink, padding: 0 }}>{t.useAccount}</button>
       <small style={{ textAlign: "center", color: "#94A3B8", fontSize: 11.5, lineHeight: 1.5 }}>
         {t.legal} <a href={`${legalBase}/terms`} target={legalBase ? "_blank" : undefined} rel="noreferrer" style={{ color: "#64748B", fontWeight: 700 }}>{t.terms}</a> {t.and} <a href={`${legalBase}/privacy`} target={legalBase ? "_blank" : undefined} rel="noreferrer" style={{ color: "#64748B", fontWeight: 700 }}>{t.privacy}</a>.
       </small>
@@ -1037,6 +1151,13 @@ export function IdentityUpgradeSheet({
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [pinStage, setPinStage] = useState<"none" | "setup" | "login" | "name" | "complete_profile">("none");
+  // Phone sign-in: the "name" step also asks birthday and gender, then a PIN is offered when the account has none.
+  const [askProfileDetails, setAskProfileDetails] = useState(false);
+  const [pinAfterProfile, setPinAfterProfile] = useState(false);
+  const [birthdayValue, setBirthdayValue] = useState("");
+  const [genderValue, setGenderValue] = useState<"" | "male" | "female" | "other">("");
+  // Phone number of the sign-in, offered to the browser's password manager together with the new PIN.
+  const [credentialPhone, setCredentialPhone] = useState("");
   const [pinValue, setPinValue] = useState("");
   const [pinConfirm, setPinConfirm] = useState("");
   const [nameValue, setNameValue] = useState("");
@@ -1261,12 +1382,19 @@ export function IdentityUpgradeSheet({
     "en-US": { title: "Set your display name", hint: "So partners and drivers know how to address you.", label: "Full name / Display name", placeholder: "e.g. Alex, John...", save: "Save and continue", skip: "Skip for now" },
     "ko-KR": { title: "표시 이름 설정", hint: "기사님과 파트너가 부를 수 있도록 이름을 설정해 주세요.", label: "이름 / 표시 이름", placeholder: "예: Alex, John...", save: "저장하고 계속", skip: "나중에" },
   }[locale];
+  const profileCopy = {
+    "zh-CN": { title: "完善个人资料", hint: "填写姓名、出生日期和性别，方便商家为您服务。", birthday: "出生日期", birthdayPlaceholder: "日/月/年，例如 24/05/1995", gender: "性别", male: "男", female: "女", other: "其他", required: "请填写姓名、有效的出生日期并选择性别。" },
+    "zh-TW": { title: "完善個人資料", hint: "填寫姓名、出生日期和性別，方便商家為您服務。", birthday: "出生日期", birthdayPlaceholder: "日/月/年，例如 24/05/1995", gender: "性別", male: "男", female: "女", other: "其他", required: "請填寫姓名、有效的出生日期並選擇性別。" },
+    "vi-VN": { title: "Hoàn tất thông tin cá nhân", hint: "Điền họ tên, ngày sinh và giới tính để đối tác phục vụ bạn chu đáo hơn.", birthday: "Ngày sinh", birthdayPlaceholder: "dd/mm/yyyy, ví dụ 24/05/1995", gender: "Giới tính", male: "Nam", female: "Nữ", other: "Khác", required: "Vui lòng nhập họ tên, ngày sinh hợp lệ và chọn giới tính." },
+    "en-US": { title: "Complete your profile", hint: "Add your name, date of birth and gender so partners can serve you better.", birthday: "Date of birth", birthdayPlaceholder: "dd/mm/yyyy, e.g. 24/05/1995", gender: "Gender", male: "Male", female: "Female", other: "Other", required: "Please enter your name, a valid date of birth and choose a gender." },
+    "ko-KR": { title: "프로필 완성하기", hint: "이름, 생년월일, 성별을 입력하면 파트너가 더 잘 도와드릴 수 있어요.", birthday: "생년월일", birthdayPlaceholder: "일/월/연도, 예: 24/05/1995", gender: "성별", male: "남성", female: "여성", other: "기타", required: "이름, 올바른 생년월일, 성별을 모두 입력해 주세요." },
+  }[locale];
   const pinCopy = {
-    "zh-CN": { setup: "设置 6 位安全码", setupHint: "设置 6 位安全 PIN 码，若以后忘记密码，可直接输入该 6 位码快速登录。", confirm: "再次输入 6 位密码", save: "保存安全码并继续", login: "用 6 位密码登录", loginHint: "输入注册用户名或手机号以及 6 位安全码快速登录。", signIn: "登录", pin: "6 位密码", mismatch: "两次输入的 6 位密码不一致。" },
-    "zh-TW": { setup: "設定 6 位安全碼", setupHint: "設定 6 位安全 PIN 碼，若以後忘記密碼，可直接輸入該 6 位碼快速登入。", confirm: "再次輸入 6 位密碼", save: "儲存安全碼並繼續", login: "使用 6 位密碼登入", loginHint: "輸入註冊使用者名稱或手機號碼以及 6 位安全碼快速登入。", signIn: "登入", pin: "6 位密碼", mismatch: "兩次輸入的 6 位密碼不一致。" },
-    "vi-VN": { setup: "Tạo mã PIN 6 số bảo mật", setupHint: "Tạo mã PIN 6 số để sau này nếu lỡ quên mật khẩu, bạn có thể dùng mã PIN này để đăng nhập ngay.", confirm: "Nhập lại mã PIN 6 số", save: "Lưu mã PIN & Tiếp tục", login: "Đăng nhập bằng PIN 6 số", loginHint: "Nhập tên đăng nhập hoặc số điện thoại và mã PIN 6 số của bạn.", signIn: "Đăng nhập", pin: "Mã PIN 6 số", mismatch: "Hai mã PIN 6 số chưa khớp." },
-    "en-US": { setup: "Create a 6-digit PIN", setupHint: "Create a 6-digit PIN so you can sign in anytime if you forget your password.", confirm: "Confirm 6-digit PIN", save: "Save PIN & Continue", login: "Sign in with 6-digit PIN", loginHint: "Enter your username or phone and your 6-digit PIN.", signIn: "Sign in", pin: "6-digit PIN", mismatch: "6-digit PINs do not match." },
-    "ko-KR": { setup: "6자리 PIN 만들기", setupHint: "비밀번호를 잊어도 언제든 로그인할 수 있도록 6자리 PIN을 만들어 주세요.", confirm: "6자리 PIN 확인", save: "PIN 저장하고 계속", login: "6자리 PIN으로 로그인", loginHint: "아이디 또는 전화번호와 6자리 PIN을 입력하세요.", signIn: "로그인", pin: "6자리 PIN", mismatch: "두 PIN이 일치하지 않아요." },
+    "zh-CN": { setup: "设置 6 位安全码", setupHint: "下次只需手机号和这 6 位 PIN 即可登录，无需再等验证码。", confirm: "再次输入 6 位密码", save: "保存安全码并继续", login: "用 6 位密码登录", loginHint: "输入注册用户名或手机号以及 6 位安全码快速登录。", signIn: "登录", pin: "6 位密码", mismatch: "两次输入的 6 位密码不一致。" },
+    "zh-TW": { setup: "設定 6 位安全碼", setupHint: "下次只需手機號碼和這 6 位 PIN 即可登入，無需再等驗證碼。", confirm: "再次輸入 6 位密碼", save: "儲存安全碼並繼續", login: "使用 6 位密碼登入", loginHint: "輸入註冊使用者名稱或手機號碼以及 6 位安全碼快速登入。", signIn: "登入", pin: "6 位密碼", mismatch: "兩次輸入的 6 位密碼不一致。" },
+    "vi-VN": { setup: "Tạo mã PIN 6 số bảo mật", setupHint: "Lần sau chỉ cần số điện thoại và mã PIN này là vào được, không phải chờ mã OTP nữa.", confirm: "Nhập lại mã PIN 6 số", save: "Lưu mã PIN & Tiếp tục", login: "Đăng nhập bằng PIN 6 số", loginHint: "Nhập tên đăng nhập hoặc số điện thoại và mã PIN 6 số của bạn.", signIn: "Đăng nhập", pin: "Mã PIN 6 số", mismatch: "Hai mã PIN 6 số chưa khớp." },
+    "en-US": { setup: "Create a 6-digit PIN", setupHint: "Next time you only need your phone and this PIN, no code to wait for.", confirm: "Confirm 6-digit PIN", save: "Save PIN & Continue", login: "Sign in with 6-digit PIN", loginHint: "Enter your username or phone and your 6-digit PIN.", signIn: "Sign in", pin: "6-digit PIN", mismatch: "6-digit PINs do not match." },
+    "ko-KR": { setup: "6자리 PIN 만들기", setupHint: "다음부터는 전화번호와 이 PIN만으로 바로 로그인할 수 있어요.", confirm: "6자리 PIN 확인", save: "PIN 저장하고 계속", login: "6자리 PIN으로 로그인", loginHint: "아이디 또는 전화번호와 6자리 PIN을 입력하세요.", signIn: "로그인", pin: "6자리 PIN", mismatch: "두 PIN이 일치하지 않아요." },
   }[locale];
 
   async function startOtp() {
@@ -1360,6 +1488,7 @@ export function IdentityUpgradeSheet({
       });
       const j = await r.json().catch(() => null);
       if (!r.ok || !j?.ok) throw new Error(j?.error?.message || j?.error?.code || "PIN_SET_FAILED");
+      await offerToSaveSignIn(credentialPhone || readSession()?.phone || "", pinValue);
       setPinStage("none");
       onVerified?.();
     } catch (err: any) {
@@ -1371,13 +1500,19 @@ export function IdentityUpgradeSheet({
 
   async function saveName() {
     if (!nameValue.trim()) return;
+    if (askProfileDetails && (!isoBirthday(birthdayValue) || !genderValue)) {
+      setError(profileCopy.required);
+      return;
+    }
     setBusy(true);
     setError("");
     try {
       const r = await fetch("/api/customer-profile", {
         method: "PATCH",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ displayName: nameValue.trim() }),
+        body: JSON.stringify(askProfileDetails
+          ? { displayName: nameValue.trim(), birthday: isoBirthday(birthdayValue), gender: genderValue }
+          : { displayName: nameValue.trim() }),
       });
       const j = await r.json().catch(() => null);
       if (!r.ok || !j?.ok) throw new Error();
@@ -1385,9 +1520,9 @@ export function IdentityUpgradeSheet({
       if (current) {
         saveSession({ ...current, displayName: nameValue.trim() });
       }
-      onVerified?.();
+      continueAfterProfile();
     } catch {
-      onVerified?.();
+      continueAfterProfile();
     } finally {
       setBusy(false);
     }
@@ -1527,12 +1662,40 @@ export function IdentityUpgradeSheet({
   const googleClientId: string | undefined = caps ? caps?.methods?.google?.webClientId || undefined : undefined;
   const smsAvailable = caps === null ? true : Boolean(caps?.methods?.smsOtp?.available);
   const zaloAvailable = Boolean(caps?.methods?.zaloOtp?.available);
-  const quickView = !showAccountForm && (caps === null || Boolean(googleClientId) || smsAvailable);
-  const finishQuickSignIn = (data: any) => {
+  // Phone + PIN works without SMS, so the quick view (Google, phone + PIN) is the default whenever the account form is closed.
+  const quickView = !showAccountForm;
+  const finishQuickSignIn = (data: any, via: { method: "pin" | "phone" | "google"; phone?: string; resetPin?: boolean }) => {
     saveServerSession(data, role);
-    if (data?.needsProfileCompletion) {
-      setNameValue("");
+    if (via.method === "pin") {
+      onVerified?.();
+      return;
+    }
+    const byPhone = via.method === "phone";
+    // A code sign-in sets a PIN when the account has none, and always when the user came for a new PIN.
+    const offerPin = byPhone && (via.resetPin || data?.hasPin === false);
+    setCredentialPhone(byPhone ? via.phone || "" : "");
+    setPinAfterProfile(offerPin);
+    if ((byPhone && data?.needsBasicProfile) || data?.needsProfileCompletion) {
+      setAskProfileDetails(byPhone && role === "customer");
+      setNameValue(data?.needsProfileCompletion ? "" : String(data?.displayName || ""));
+      setBirthdayValue("");
+      setGenderValue("");
       setPinStage("name");
+    } else if (offerPin) {
+      setPinValue("");
+      setPinConfirm("");
+      setPinStage("setup");
+    } else {
+      onVerified?.();
+    }
+  };
+  /** After the name / profile step: offer the PIN when the phone sign-in found none, otherwise done. */
+  const continueAfterProfile = () => {
+    if (pinAfterProfile) {
+      setPinValue("");
+      setPinConfirm("");
+      setError("");
+      setPinStage("setup");
     } else {
       onVerified?.();
     }
@@ -1628,7 +1791,7 @@ export function IdentityUpgradeSheet({
                 : pinStage === "complete_profile"
                 ? completeCopy.title
                 : pinStage === "name"
-                ? nameCopy.title
+                ? (askProfileDetails ? profileCopy.title : nameCopy.title)
                 : quickView
                 ? quickCopy[locale].title
                 : usePinLogin
@@ -1674,7 +1837,7 @@ export function IdentityUpgradeSheet({
           : pinStage === "complete_profile"
           ? completeCopy.hint
           : pinStage === "name"
-          ? nameCopy.hint
+          ? (askProfileDetails ? profileCopy.hint : nameCopy.hint)
           : quickView
           ? quickCopy[locale].hint
           : usePinLogin
@@ -1824,6 +1987,7 @@ export function IdentityUpgradeSheet({
               value={nameValue}
               onChange={e => setNameValue(e.target.value)}
               placeholder={nameCopy.placeholder}
+              autoComplete="name"
               autoFocus
               style={{
                 width: "100%",
@@ -1841,9 +2005,64 @@ export function IdentityUpgradeSheet({
               }}
             />
           </label>
+          {askProfileDetails && (
+            <>
+              <label style={{ display: "grid", gap: 6, fontSize: 13, fontWeight: 700, color: "#334155" }}>
+                {profileCopy.birthday}
+                <input
+                  value={birthdayValue}
+                  onChange={e => setBirthdayValue(maskBirthday(e.target.value))}
+                  placeholder={profileCopy.birthdayPlaceholder}
+                  inputMode="numeric"
+                  autoComplete="bday"
+                  style={{
+                    width: "100%",
+                    boxSizing: "border-box",
+                    height: 48,
+                    padding: "0 14px",
+                    borderRadius: 14,
+                    border: 0,
+                    background: "#F8FAFC",
+                    boxShadow: "0 2px 8px rgba(15, 23, 42, 0.08), 0 8px 24px rgba(15, 23, 42, 0.06)",
+                    fontSize: 15,
+                    fontWeight: 600,
+                    color: "#0F172A",
+                    outline: "none",
+                  }}
+                />
+              </label>
+              <div style={{ display: "grid", gap: 6, fontSize: 13, fontWeight: 700, color: "#334155" }}>
+                {profileCopy.gender}
+                <div role="radiogroup" aria-label={profileCopy.gender} style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 4, padding: 4, borderRadius: 14, background: "#F1F5F9" }}>
+                  {(["male", "female", "other"] as const).map(option => (
+                    <button
+                      key={option}
+                      type="button"
+                      role="radio"
+                      aria-checked={genderValue === option}
+                      onClick={() => setGenderValue(option)}
+                      style={{
+                        height: 40,
+                        borderRadius: 11,
+                        border: 0,
+                        background: genderValue === option ? "#FFFFFF" : "transparent",
+                        color: genderValue === option ? "#059669" : "#64748B",
+                        fontWeight: 800,
+                        fontSize: 14,
+                        cursor: "pointer",
+                        boxShadow: genderValue === option ? "0 2px 8px rgba(15, 23, 42, 0.08)" : "none",
+                      }}
+                    >
+                      {profileCopy[option]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
           <button
             type="button"
-            disabled={busy || !nameValue.trim()}
+            disabled={busy || !nameValue.trim() || (askProfileDetails && (!isoBirthday(birthdayValue) || !genderValue))}
             onClick={() => void saveName()}
             style={{
               width: "100%",
@@ -1854,8 +2073,8 @@ export function IdentityUpgradeSheet({
               border: 0,
               fontWeight: 800,
               fontSize: 15,
-              cursor: busy || !nameValue.trim() ? "not-allowed" : "pointer",
-              opacity: busy || !nameValue.trim() ? 0.6 : 1,
+              cursor: busy || !nameValue.trim() || (askProfileDetails && (!isoBirthday(birthdayValue) || !genderValue)) ? "not-allowed" : "pointer",
+              opacity: busy || !nameValue.trim() || (askProfileDetails && (!isoBirthday(birthdayValue) || !genderValue)) ? 0.6 : 1,
               boxShadow: "none",
             }}
           >
@@ -1863,7 +2082,7 @@ export function IdentityUpgradeSheet({
           </button>
           <button
             type="button"
-            onClick={onVerified}
+            onClick={continueAfterProfile}
             style={{
               width: "100%",
               height: 44,
@@ -1881,7 +2100,12 @@ export function IdentityUpgradeSheet({
           </button>
         </div>
       ) : pinStage === "setup" ? (
-        <div style={{ display: "grid", gap: 14 }}>
+        <form
+          style={{ display: "grid", gap: 14 }}
+          onSubmit={e => { e.preventDefault(); void savePin(); }}
+        >
+          {/* The account the PIN belongs to: password managers save the pair "phone + PIN". */}
+          <input type="text" name="username" autoComplete="username" value={credentialPhone || readSession()?.phone || ""} readOnly hidden />
           <label style={{ display: "grid", gap: 6, fontSize: 13, fontWeight: 700, color: "#334155" }}>
             {pinCopy.pin}
             <input
@@ -1889,6 +2113,8 @@ export function IdentityUpgradeSheet({
               onChange={e => setPinValue(e.target.value.replace(/\D/g, "").slice(0, 6))}
               inputMode="numeric"
               type="password"
+              name="new-password"
+              autoComplete="new-password"
               placeholder="••••••"
               autoFocus
               style={{
@@ -1917,7 +2143,7 @@ export function IdentityUpgradeSheet({
               inputMode="numeric"
               type="password"
               placeholder="••••••"
-              onKeyDown={e => { if (e.key === "Enter") void savePin(); }}
+              autoComplete="new-password"
               style={{
                 width: "100%",
                 boxSizing: "border-box",
@@ -1937,9 +2163,8 @@ export function IdentityUpgradeSheet({
             />
           </label>
           <button
-            type="button"
+            type="submit"
             disabled={busy || pinValue.length !== 6 || pinConfirm.length !== 6}
-            onClick={() => void savePin()}
             style={{
               width: "100%",
               height: 50,
@@ -1974,7 +2199,7 @@ export function IdentityUpgradeSheet({
           >
             {locale === "ko-KR" ? "나중에" : locale === "vi-VN" ? "Để sau / Bỏ qua" : "Skip for now"}
           </button>
-        </div>
+        </form>
       ) : quickView ? (
         <QuickSignIn
           role={role}
@@ -1996,58 +2221,10 @@ export function IdentityUpgradeSheet({
               {quickCopy[locale].useQuick}
             </button>
           )}
-          {role === "partner" && (
-            <div style={{
-              display: "flex",
-              background: "#F1F5F9",
-              padding: 4,
-              borderRadius: 14,
-              gap: 4,
-            }}>
-              <button
-                type="button"
-                onClick={() => { setAuthTab("email"); setError(""); setUsePinLogin(false); }}
-                style={{
-                  flex: 1,
-                  border: 0,
-                  borderRadius: 10,
-                  padding: "9px 12px",
-                  fontSize: 13,
-                  fontWeight: 750,
-                  background: authTab === "email" ? "#FFFFFF" : "transparent",
-                  color: authTab === "email" ? "#0F172A" : "#64748B",
-                  boxShadow: authTab === "email" ? "0 2px 8px rgba(15, 23, 42, 0.08)" : "none",
-                  cursor: "pointer",
-                  transition: "all 0.18s ease",
-                }}
-              >
-                {emailCopy.tabEmail}
-              </button>
-              <button
-                type="button"
-                onClick={() => { setAuthTab("pin"); setError(""); }}
-                style={{
-                  flex: 1,
-                  border: 0,
-                  borderRadius: 10,
-                  padding: "9px 12px",
-                  fontSize: 13,
-                  fontWeight: 750,
-                  background: authTab === "pin" ? "#FFFFFF" : "transparent",
-                  color: authTab === "pin" ? "#0F172A" : "#64748B",
-                  boxShadow: authTab === "pin" ? "0 2px 8px rgba(15, 23, 42, 0.08)" : "none",
-                  cursor: "pointer",
-                  transition: "all 0.18s ease",
-                }}
-              >
-                {emailCopy.tabPin}
-              </button>
-            </div>
-          )}
-
+          {/* Phone + PIN is the main sign-in now, so this form has no PIN tab of its own. */}
           {role === "customer" || authTab === "email" ? (
             <div style={{ display: "grid", gap: 12 }}>
-              {/* Segmented control: Đăng nhập vs Đăng ký */}
+              {/* Segmented control: Đăng nhập vs Đăng ký (tên đăng nhập + mật khẩu) */}
               <div style={{
                 display: "flex",
                 background: "#F1F5F9",
@@ -2065,9 +2242,9 @@ export function IdentityUpgradeSheet({
                     padding: "9px 12px",
                     fontSize: 13,
                     fontWeight: 750,
-                    background: authMode === "login" && !usePinLogin ? "#FFFFFF" : "transparent",
-                    color: authMode === "login" && !usePinLogin ? "#0F172A" : "#64748B",
-                    boxShadow: authMode === "login" && !usePinLogin ? "0 2px 8px rgba(15, 23, 42, 0.08)" : "none",
+                    background: authMode === "login" ? "#FFFFFF" : "transparent",
+                    color: authMode === "login" ? "#0F172A" : "#64748B",
+                    boxShadow: authMode === "login" ? "0 2px 8px rgba(15, 23, 42, 0.08)" : "none",
                     cursor: "pointer",
                     transition: "all 0.18s ease",
                   }}
@@ -2094,7 +2271,6 @@ export function IdentityUpgradeSheet({
                   {emailCopy.tabSignUp}
                 </button>
               </div>
-
               {usePinLogin ? (
                 <div style={{ display: "grid", gap: 12 }}>
                   <label style={{ display: "grid", gap: 6, fontSize: 13, fontWeight: 700, color: "#334155" }}>
@@ -2339,25 +2515,7 @@ export function IdentityUpgradeSheet({
                     {busy ? c.verifying : authMode === "register" ? emailCopy.submitRegister : emailCopy.submitLogin}
                   </button>
 
-                  {authMode === "login" ? (
-                    <button
-                      type="button"
-                      onClick={() => { setUsePinLogin(true); setError(""); }}
-                      style={{
-                        background: "transparent",
-                        border: 0,
-                        color: "#059669",
-                        fontSize: 13,
-                        fontWeight: 700,
-                        cursor: "pointer",
-                        padding: "6px 0",
-                        textAlign: "center",
-                        boxShadow: "none",
-                      }}
-                    >
-                      {emailCopy.forgotPasswordPin}
-                    </button>
-                  ) : (
+                  {authMode !== "login" && (
                     <small style={{ textAlign: "center", color: "#94A3B8", fontSize: 11.5, lineHeight: 1.4 }}>
                       {emailCopy.autoHint}
                     </small>

@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { getDb } from "@/db";
-import { authIdentities, authSessions, trustedDeviceIdentities, userRoles, users } from "@/db/schema";
+import { authIdentities, authSessions, customerProfiles, trustedDeviceIdentities, userRoles, users } from "@/db/schema";
 import { normalizeLocale } from "@/lib/locale";
 import type { GoogleIdentityClaims } from "@/lib/services/google-id-token";
 import { sessionService, type PublicAuthSession } from "@/lib/services/session-service";
@@ -338,7 +338,11 @@ export class AccountLinkingService {
     // Remember this device for the account (the same as the existing OTP flow) unless a
     // guest's trusted device already moved to it or became it.
     const trustedDeviceToken = session ? undefined : (await trustedDeviceService.createForUser(outcome.userId)).raw;
-    const [user] = await db.select({ nickname: users.nickname }).from(users).where(eq(users.id, outcome.userId)).limit(1);
+    const [user] = await db.select({ nickname: users.nickname, pinHash: users.pinHash }).from(users).where(eq(users.id, outcome.userId)).limit(1);
+    const [profile] = role === "customer"
+      ? await db.select({ birthday: customerProfiles.birthday, gender: customerProfiles.gender })
+        .from(customerProfiles).where(eq(customerProfiles.userId, outcome.userId)).limit(1)
+      : [];
 
     return {
       ...issued,
@@ -348,6 +352,10 @@ export class AccountLinkingService {
       linked: outcome.linked,
       mergedGuest: outcome.mergedGuest,
       needsProfileCompletion: isDefaultName(user?.nickname),
+      // Customers signing in by phone are asked for name, birthday and gender until all three are set.
+      needsBasicProfile: role === "customer" && (isDefaultName(user?.nickname) || !profile?.birthday || !profile?.gender),
+      // Lets clients offer a 6-digit PIN after a phone sign-in, so the next sign-in needs no code.
+      hasPin: Boolean(user?.pinHash),
     };
   }
 }

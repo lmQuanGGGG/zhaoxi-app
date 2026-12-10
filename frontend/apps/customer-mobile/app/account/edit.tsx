@@ -4,6 +4,7 @@ import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, Vi
 import Animated, { FadeInDown, FadeOut, LinearTransition } from "react-native-reanimated";
 import { updateSessionProfile } from "../../src/api/client";
 import { AddressPicker } from "../../src/components/AddressPicker";
+import { ProfileBasicsFields, displayBirthday, isGender, isoBirthday, type ProfileBasicsValue } from "../../src/components/ProfileBasics";
 import { addAddress, deleteAddress, getProfile, setDefaultAddress, updateProfile } from "../../src/api/endpoints";
 import type { Point } from "../../src/api/types";
 import { str } from "../../src/format";
@@ -20,21 +21,31 @@ export default function EditProfile() {
   const client = useQueryClient();
   const key = keys.profile(userId);
   const profile = useQuery({ queryKey: key, queryFn: getProfile, enabled: Boolean(userId) });
-  const [name, setName] = useState("");
+  // Name, birthday and gender: people who signed in with Google or a password fill them in here.
+  const [basics, setBasics] = useState<ProfileBasicsValue>({ name: "", birthday: "", gender: "" });
+  const name = basics.name;
   const [phone, setPhone] = useState("");
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState<{ label: string; addressText: string; point: Point | null }>({ label: "", addressText: "", point: null });
 
   useEffect(() => {
     if (profile.data?.user) {
-      setName(str(profile.data.user.displayName));
+      const details = profile.data.profile;
+      setBasics({ name: str(profile.data.user.displayName), birthday: displayBirthday(details?.birthday), gender: isGender(details?.gender) ? details.gender : "" });
       setPhone(str(profile.data.user.phone));
     }
-  }, [profile.data?.user]);
+  }, [profile.data?.user, profile.data?.profile]);
+  // A birthday is optional here, but a half-typed one is not saved.
+  const birthdayInvalid = Boolean(basics.birthday.trim()) && !isoBirthday(basics.birthday);
 
   const refresh = () => void client.invalidateQueries({ queryKey: ["profile"] });
   const save = useMutation({
-    mutationFn: () => updateProfile({ displayName: name.trim(), phone: phone.trim() || undefined }),
+    mutationFn: () => updateProfile({
+      displayName: name.trim(),
+      phone: phone.trim() || undefined,
+      ...(isoBirthday(basics.birthday) ? { birthday: isoBirthday(basics.birthday) } : {}),
+      ...(basics.gender ? { gender: basics.gender } : {}),
+    }),
     onSuccess: () => { haptic.success(); updateSessionProfile({ displayName: name.trim() }); toast(t.profile.saved); refresh(); },
     onError: () => toast(t.common.error, "error"),
   });
@@ -54,9 +65,10 @@ export default function EditProfile() {
           {profile.isPending ? <SkeletonList count={3} image={false} /> : (
             <>
               <GlassCard style={{ gap: 12 }}>
-                <Field label={t.profile.displayName} value={name} onChangeText={setName} autoComplete="name" />
+                <ProfileBasicsFields value={basics} onChange={setBasics} />
                 <Field label={t.profile.phone} value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />
-                <Button title={t.common.save} icon="checkmark" loading={save.isPending} disabled={!name.trim()} onPress={() => save.mutate()} />
+                {birthdayInvalid ? <Text style={styles.error}>{t.profile.completeRequired}</Text> : null}
+                <Button title={t.common.save} icon="checkmark" loading={save.isPending} disabled={!name.trim() || birthdayInvalid} onPress={() => save.mutate()} />
               </GlassCard>
 
               <GlassCard style={{ gap: 10 }}>
@@ -98,5 +110,6 @@ export default function EditProfile() {
 const styles = StyleSheet.create({
   address: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   link: { color: colors.brandStrong, fontWeight: "700", fontSize: 12, marginTop: 2 },
+  error: { color: colors.danger, fontSize: 12, fontWeight: "600" },
 });
 
