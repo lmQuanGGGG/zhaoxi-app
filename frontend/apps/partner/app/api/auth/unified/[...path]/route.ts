@@ -223,6 +223,8 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
             data: {
               ...payload.data.session,
               needsProfileCompletion: payload.data.needsProfileCompletion,
+              needsBasicProfile: payload.data.needsBasicProfile,
+              hasPin: payload.data.hasPin,
               isNewUser: payload.data.isNewUser,
               mergedGuest: payload.data.mergedGuest,
               linked: payload.data.linked,
@@ -263,6 +265,8 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
             data: {
               ...payload.data.session,
               needsProfileCompletion: payload.data.needsProfileCompletion,
+              needsBasicProfile: payload.data.needsBasicProfile,
+              hasPin: payload.data.hasPin,
               isNewUser: payload.data.isNewUser,
               mergedGuest: payload.data.mergedGuest,
               linked: payload.data.linked,

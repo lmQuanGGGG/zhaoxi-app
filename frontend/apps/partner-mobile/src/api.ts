@@ -120,6 +120,71 @@ export async function loginWithPhone(phone: string, pin: string, deviceId: strin
   return finishPartnerLogin(body.data);
 }
 
+export type OtpChannel = "sms" | "zalo";
+export type OtpChallenge = {
+  challengeId: string;
+  channel: OtpChannel;
+  maskedPhone?: string;
+  resendAfterSeconds?: number;
+  /** Zalo only: after this many seconds the screen offers to get the same sign-in by SMS. */
+  smsSwitchAfterSeconds?: number;
+  testMode?: boolean;
+};
+
+/** Lỗi đăng nhập kèm mã backend, để màn hình biết khi nào nên mời nhận mã qua SMS. */
+export class PartnerAuthError extends Error {
+  constructor(message: string, readonly code: string, readonly suggestSms: boolean) {
+    super(message);
+  }
+}
+
+async function authPost(path: string, payload: Record<string, unknown>, fallback: string) {
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload),
+    });
+  } catch {
+    throw new Error(copy().network(API_URL));
+  }
+  const body = await response.json().catch(() => null);
+  if (!response.ok || !body?.ok) {
+    const code = String(body?.error?.code || "");
+    throw new PartnerAuthError(copy().errors[code] || fallback, code, body?.error?.details?.suggestChannel === "sms");
+  }
+  return body.data as unknown;
+}
+
+/** SMS / Zalo nào backend đang gửi được. Lỗi mạng: coi như chỉ có SMS, để màn hình vẫn dùng được. */
+export async function getOtpCapabilities(): Promise<{ sms: boolean; zalo: boolean }> {
+  try {
+    const response = await fetch(`${API_URL}/api/auth/identity/capabilities`);
+    const body = await response.json().catch(() => null);
+    const methods = body?.data?.methods;
+    return { sms: methods?.smsOtp?.available !== false, zalo: methods?.zaloOtp?.available === true };
+  } catch {
+    return { sms: true, zalo: false };
+  }
+}
+
+export async function startPartnerOtp(phone: string, channel: OtpChannel) {
+  const data = await authPost("/api/auth/identity/otp/start", { phone, channel, locale: apiLocale() }, copy().loginFailed) as Partial<OtpChallenge>;
+  return { ...data, channel: data?.channel === "zalo" ? "zalo" : "sms" } as OtpChallenge;
+}
+
+/** Xác nhận mã rồi vào gian hàng. Số chưa gắn gian hàng nào thì báo `noStore` như các cách đăng nhập khác. */
+export async function loginWithOtp(phone: string, challenge: OtpChallenge, code: string, deviceId: string) {
+  const data = await authPost("/api/auth/identity/otp/verify", {
+    channel: challenge.channel, phone, challengeId: challenge.challengeId, code,
+    role: "partner", locale: apiLocale(), deviceId, deviceName,
+  }, copy().loginFailed);
+  return finishPartnerLogin(data);
+}
+
+/** Đặt (hoặc đặt lại) mã PIN 6 số cho tài khoản đang đăng nhập: lần sau vào bằng số điện thoại + PIN. */
+export const setPartnerPin = (pin: string) =>
+  request<unknown>("/api/auth/identity/pin/set", { method: "POST", body: JSON.stringify({ pin }) });
+
 /** Đổi mã role-switch (host xin bằng phiên khách, `bridge.createRoleHandoff`) lấy phiên partner của cùng tài khoản. */
 export async function loginWithHandoff(code: string, deviceId: string, hostUserId: string) {
   let response: Response;

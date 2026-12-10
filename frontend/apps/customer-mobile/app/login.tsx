@@ -4,8 +4,9 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, FadeInDown, LinearTransition } from "react-native-reanimated";
-import { ApiError, loginWithPassword, loginWithPin, setPin, signInWithGoogle, startOtp, verifyOtp, type OtpChallenge, type OtpChannel } from "../src/api/client";
-import { getAuthCapabilities } from "../src/api/endpoints";
+import { ApiError, loginWithPassword, loginWithPin, setPin, signInWithGoogle, startOtp, updateSessionProfile, verifyOtp, type OtpChallenge, type OtpChannel } from "../src/api/client";
+import { getAuthCapabilities, updateProfile } from "../src/api/endpoints";
+import { ProfileBasicsFields, isoBirthday, profileBasicsComplete, type ProfileBasicsValue } from "../src/components/ProfileBasics";
 import { WEB_URL } from "../src/config";
 import { GoogleSignInCancelled, getGoogleIdToken, googleSignInAvailable } from "../src/google-sign-in";
 import { useNow } from "../src/hooks";
@@ -22,7 +23,9 @@ export default function LoginScreen() {
   const { t, locale } = useI18n();
   const client = useQueryClient();
   const now = useNow(1000);
-  const [mode, setMode] = useState<Mode>("otp");
+  // Phone + PIN is the everyday sign-in; a code (Zalo / SMS) is only for signing up and a forgotten PIN.
+  const [mode, setMode] = useState<Mode>("pin");
+  const [otpPurpose, setOtpPurpose] = useState<"register" | "forgot">("register");
   const [dial, setDial] = useState<(typeof dialCodes)[number]>("+84");
   const [phone, setPhone] = useState("");
   const [username, setUsername] = useState("");
@@ -37,7 +40,10 @@ export default function LoginScreen() {
   const [suggestSms, setSuggestSms] = useState(false);
   const [resendAt, setResendAt] = useState(0);
   const [smsSwitchAt, setSmsSwitchAt] = useState(0);
-  const [stage, setStage] = useState<"form" | "setupPin">("form");
+  const [stage, setStage] = useState<"form" | "profile" | "setupPin">("form");
+  // Phone sign-in: ask name / birthday / gender when missing, then offer a PIN when the account has none.
+  const [basics, setBasics] = useState<ProfileBasicsValue>({ name: "", birthday: "", gender: "" });
+  const [offerPin, setOfferPin] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [googleBusy, setGoogleBusy] = useState(false);
@@ -110,8 +116,13 @@ export default function LoginScreen() {
   const verify = (value = code) => run(async () => {
     if (!challenge || busy) return;
     const result = await verifyOtp(fullPhone, challenge.challengeId, value, locale, challenge.channel ?? "sms");
-    // A first sign-in by phone offers a PIN for quick sign-in later; returning users go straight in.
-    if (result.isNewUser) setStage("setupPin");
+    // No PIN yet: offer one so the next sign-in needs no code. Older backends only say isNewUser.
+    const pinMissing = otpPurpose === "forgot" || result.hasPin === false || (result.hasPin === undefined && Boolean(result.isNewUser));
+    setOfferPin(pinMissing);
+    if (result.needsBasicProfile) {
+      setBasics({ name: result.needsProfileCompletion ? "" : result.session?.displayName ?? "", birthday: "", gender: "" });
+      setStage("profile");
+    } else if (pinMissing) setStage("setupPin");
     else await finish();
   });
   const onCode = (value: string) => {
@@ -141,10 +152,30 @@ export default function LoginScreen() {
     await loginWithPin(phone.trim() ? { phone: fullPhone, pin } : { username: username.trim().toLowerCase(), pin });
     await finish();
   });
+  const openCodeFlow = (purpose: "register" | "forgot") => {
+    setOtpPurpose(purpose);
+    setChallenge(null);
+    setCode("");
+    setPinValue("");
+    setSuggestSms(false);
+    setMode("otp");
+  };
   const passwordLogin = () => run(async () => {
     const result = await loginWithPassword({ username, password, mode: register ? "register" : "login", locale });
     if (register || result.isNewUser) setStage("setupPin");
     else await finish();
+  });
+  const afterProfile = async () => {
+    setError("");
+    if (offerPin) setStage("setupPin");
+    else await finish();
+  };
+  const saveProfile = () => run(async () => {
+    if (!profileBasicsComplete(basics) || !basics.gender) throw new Error(t.profile.completeRequired);
+    const displayName = basics.name.trim();
+    await updateProfile({ displayName, birthday: isoBirthday(basics.birthday), gender: basics.gender });
+    updateSessionProfile({ displayName });
+    await afterProfile();
   });
   const savePin = () => run(async () => {
     if (pin.length !== 6 || pin !== pinConfirm) throw new Error(t.security.mismatch);
@@ -165,15 +196,28 @@ export default function LoginScreen() {
           </View>
           <Animated.View entering={FadeInDown.duration(200)} style={{ alignItems: "center", gap: 10 }}>
             <Image source={require("../assets/brand-logo.png")} style={styles.logo} contentFit="cover" />
-            <Text style={[font.h1, { textAlign: "center" }]}>{stage === "setupPin" ? t.login.setupPin : t.login.title}</Text>
-            <Text style={[font.small, { textAlign: "center" }]}>{stage === "setupPin" ? t.login.setupPinHint : t.login.subtitle}</Text>
+            <Text style={[font.h1, { textAlign: "center" }]}>{stage === "setupPin" ? t.login.setupPin : stage === "profile" ? t.profile.completeTitle : t.login.title}</Text>
+            <Text style={[font.small, { textAlign: "center" }]}>{stage === "setupPin" ? t.login.setupPinHint : stage === "profile" ? t.profile.completeHint : t.login.subtitle}</Text>
           </Animated.View>
 
-          {stage === "setupPin" ? (
+          {stage === "profile" ? (
             <Animated.View entering={FadeInDown.duration(200)}>
               <View style={{ gap: 12 }}>
-                <Field label={t.security.newPin} value={pin} onChangeText={(v) => setPinValue(v.replace(/\D/g, "").slice(0, 6))} keyboardType="number-pad" secureTextEntry maxLength={6} />
-                <Field label={t.security.confirmPin} value={pinConfirm} onChangeText={(v) => setPinConfirm(v.replace(/\D/g, "").slice(0, 6))} keyboardType="number-pad" secureTextEntry maxLength={6} />
+                <ProfileBasicsFields value={basics} onChange={setBasics} autoFocus />
+                {error ? <Text style={styles.error}>{error}</Text> : null}
+                <Button title={t.profile.continue} icon="arrow-forward" loading={busy} disabled={!profileBasicsComplete(basics)} onPress={saveProfile} />
+                <Button title={t.login.skip} variant="ghost" onPress={() => void afterProfile()} />
+              </View>
+            </Animated.View>
+          ) : stage === "setupPin" ? (
+            <Animated.View entering={FadeInDown.duration(200)}>
+              <View style={{ gap: 12 }}>
+                {/* The account the PIN belongs to: iOS Passwords / Google Password Manager save "phone + PIN". */}
+                {mode !== "password" && phone.trim() ? (
+                  <Field label={t.login.phone} value={fullPhone} editable={false} textContentType="username" autoComplete="username" />
+                ) : null}
+                <Field label={t.security.newPin} value={pin} onChangeText={(v) => setPinValue(v.replace(/\D/g, "").slice(0, 6))} keyboardType="number-pad" secureTextEntry maxLength={6} textContentType="newPassword" autoComplete={Platform.OS === "android" ? "password-new" : "new-password"} passwordRules="required: digit; minlength: 6; maxlength: 6;" />
+                <Field label={t.security.confirmPin} value={pinConfirm} onChangeText={(v) => setPinConfirm(v.replace(/\D/g, "").slice(0, 6))} keyboardType="number-pad" secureTextEntry maxLength={6} textContentType="newPassword" autoComplete={Platform.OS === "android" ? "password-new" : "new-password"} passwordRules="required: digit; minlength: 6; maxlength: 6;" />
                 {error ? <Text style={styles.error}>{error}</Text> : null}
                 <Button title={t.security.savePin} icon="lock-closed" loading={busy} onPress={savePin} />
                 <Button title={t.login.skip} variant="ghost" onPress={() => void finish()} />
@@ -192,18 +236,14 @@ export default function LoginScreen() {
                     </View>
                   </>
                 ) : null}
-                <View style={styles.segment}>
-                  {(["otp", "pin", "password"] as const).map((key) => (
-                    <Chip key={key} label={key === "otp" ? t.login.otp : key === "pin" ? t.login.pinTab : t.login.passwordTab} active={mode === key} onPress={() => setMode(key)} />
-                  ))}
-                </View>
+                {mode === "otp" ? <Text style={styles.hint}>{otpPurpose === "forgot" ? t.login.forgotHint : t.login.registerHint}</Text> : null}
 
                 {mode !== "password" ? (
                   <View style={{ gap: 6 }}>
                     <Text style={styles.label}>{t.login.phone}</Text>
                     <View style={{ flexDirection: "row", gap: 8 }}>
                       <Button small variant="secondary" title={dial} onPress={() => setDial(dialCodes[(dialCodes.indexOf(dial) + 1) % dialCodes.length]!)} style={{ minHeight: 48, minWidth: 72 }} />
-                      <View style={{ flex: 1 }}><Field value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" placeholder="912 345 678" /></View>
+                      <View style={{ flex: 1 }}><Field value={phone} onChangeText={setPhone} keyboardType="phone-pad" textContentType="username" autoComplete={mode === "pin" ? "username" : "tel"} placeholder="912 345 678" /></View>
                     </View>
                   </View>
                 ) : null}
@@ -241,9 +281,10 @@ export default function LoginScreen() {
 
                 {mode === "pin" ? (
                   <>
-                    {!phone.trim() ? <Field label={t.login.username} value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} /> : null}
-                    <Field label={t.login.pin} value={pin} onChangeText={(v) => setPinValue(v.replace(/\D/g, "").slice(0, 6))} keyboardType="number-pad" secureTextEntry maxLength={6} style={styles.code} />
-                    <Button title={t.login.login} icon="log-in" loading={busy} disabled={pin.length !== 6 || (!phone.trim() && !username.trim())} onPress={pinLogin} />
+                    <Field label={t.login.pin} value={pin} onChangeText={(v) => setPinValue(v.replace(/\D/g, "").slice(0, 6))} keyboardType="number-pad" secureTextEntry maxLength={6} style={styles.code} textContentType="password" autoComplete={Platform.OS === "android" ? "password" : "current-password"} onSubmitEditing={pinLogin} />
+                    <Button title={t.login.login} icon="log-in" loading={busy} disabled={pin.length !== 6 || phone.replace(/\D/g, "").length < 8} onPress={pinLogin} />
+                    <Button title={t.login.forgotPin} variant="ghost" onPress={() => openCodeFlow("forgot")} />
+                    <Button title={t.login.registerPhone} variant="secondary" icon="person-add" onPress={() => openCodeFlow("register")} />
                   </>
                 ) : null}
 
@@ -255,6 +296,10 @@ export default function LoginScreen() {
                     <Button title={register ? t.login.haveAccount : t.login.noAccount} variant="ghost" onPress={() => setRegister((v) => !v)} />
                   </>
                 ) : null}
+
+                {mode !== "pin" ? <Button title={t.login.backToPin} variant="ghost" onPress={() => { setChallenge(null); setMode("pin"); }} /> : null}
+                {/* Older accounts made with a username and password still sign in here. */}
+                {mode === "pin" ? <Button title={t.login.useAccount} variant="ghost" onPress={() => { setRegister(false); setMode("password"); }} /> : null}
 
                 {error ? <Animated.View entering={FadeIn.duration(200)} style={styles.errorBox}><Ionicons name="alert-circle" size={16} color={colors.danger} /><Text style={styles.error}>{error}</Text></Animated.View> : null}
               </View>
@@ -287,6 +332,7 @@ const styles = StyleSheet.create({
   legal: { fontSize: 12, lineHeight: 17, color: colors.textSecondary, textAlign: "center" },
   link: { color: colors.brandStrong, fontWeight: "700" },
   label: { fontSize: 13, fontWeight: "700", color: colors.textSecondary },
+  hint: { fontSize: 13, lineHeight: 18, color: colors.textSecondary },
   code: { fontSize: 24, letterSpacing: 8, textAlign: "center", fontWeight: "800" },
   errorBox: { flexDirection: "row", alignItems: "center", gap: 6, padding: 10, borderRadius: radius.sm, backgroundColor: colors.dangerSoft },
   error: { flex: 1, color: colors.danger, fontSize: 13, fontWeight: "700" },
