@@ -120,6 +120,64 @@ export async function loginWithPhone(phone: string, pin: string, deviceId: strin
   return finishPartnerLogin(body.data);
 }
 
+export type OtpChannel = "sms" | "zalo";
+export type OtpChallenge = {
+  channel: OtpChannel;
+  challengeId: string;
+  maskedPhone?: string;
+  resendAfterSeconds?: number;
+  smsSwitchAfterSeconds?: number;
+  testMode?: boolean;
+};
+/** Lỗi từ API đăng nhập, giữ mã lỗi (`ZALO_OTP_FAILED`…) và `details.suggestChannel` để màn hình gợi ý SMS. */
+export class AuthApiError extends Error {
+  constructor(message: string, readonly code: string, readonly details?: { suggestChannel?: string; retryAfterSeconds?: number }) {
+    super(message);
+  }
+}
+
+/** Backend có gửi được mã qua SMS / Zalo không (giống app ZhaoXi và web). */
+export async function getAuthCapabilities(): Promise<{ sms: boolean; zalo: boolean }> {
+  try {
+    const response = await fetch(`${API_URL}/api/auth/identity/capabilities`);
+    const body = await response.json().catch(() => null);
+    return { sms: body?.data?.methods?.smsOtp?.available === true, zalo: body?.data?.methods?.zaloOtp?.available === true };
+  } catch {
+    return { sms: false, zalo: false };
+  }
+}
+
+async function identityCall(path: string, payload: Record<string, unknown>, fallback: string) {
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}/api/auth/identity/${path}`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload),
+    });
+  } catch {
+    throw new Error(copy().network(API_URL));
+  }
+  const body = await response.json().catch(() => null);
+  if (!response.ok || !body?.ok) {
+    const code = String(body?.error?.code || "");
+    throw new AuthApiError(copy().errors[code] || body?.error?.message || fallback, code, body?.error?.details);
+  }
+  return body.data;
+}
+
+/** Gửi mã đăng nhập qua Zalo (số +84) hoặc SMS. Zalo lỗi thì backend tự gửi SMS: `channel` trả về là kênh thật. */
+export async function startPartnerOtp(phone: string, channel: OtpChannel): Promise<OtpChallenge> {
+  const data = await identityCall("otp/start", { channel, phone, locale: apiLocale() }, copy().loginFailed);
+  return { ...data, channel: data?.channel === "zalo" ? "zalo" : "sms" } as OtpChallenge;
+}
+
+export async function loginWithOtp(phone: string, challenge: OtpChallenge, code: string, deviceId: string) {
+  const data = await identityCall("otp/verify", {
+    channel: challenge.channel, phone, challengeId: challenge.challengeId, code,
+    role: "partner", locale: apiLocale(), deviceId, deviceName,
+  }, copy().loginFailed);
+  return finishPartnerLogin(data);
+}
+
 /** Đổi mã role-switch (host xin bằng phiên khách, `bridge.createRoleHandoff`) lấy phiên partner của cùng tài khoản. */
 export async function loginWithHandoff(code: string, deviceId: string, hostUserId: string) {
   let response: Response;
