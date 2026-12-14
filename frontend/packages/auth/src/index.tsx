@@ -678,7 +678,7 @@ const quickCopy = {
     sentTo: "验证码已发送至", change: "更换号码", resend: "重新发送", resendIn: "秒后可重新发送", testMode: "测试模式：不会发送真实短信。",
     useAccount: "使用用户名 / 密码登录", useQuick: "← 使用 Google 或手机号码登录", googleFailed: "Google 登录未完成，请重试。",
     legal: "继续即表示您同意赵喜的", terms: "使用条款", and: "和", privacy: "隐私政策",
-    receiveBy: "接收方式", viaZalo: "Zalo", viaSms: "短信", sentZalo: "验证码已通过 Zalo 发送至", noZalo: "没收到 Zalo 消息？改用短信接收", useSms: "改用短信接收验证码",
+    receiveBy: "接收方式", viaZalo: "Zalo", viaSms: "短信", sentZalo: "验证码已通过 Zalo 发送至", noZalo: "没收到 Zalo 消息？改用短信接收", useSms: "改用短信接收验证码", zaloCopyHint: "在 Zalo 中点“复制验证码”，返回本页后点“粘贴验证码”。", pasteCode: "粘贴验证码", noCodeCopied: "未找到已复制的 6 位验证码。",
   },
   "zh-TW": {
     title: "登入或註冊", hint: "使用 Google 或手機號碼登入；新號碼會自動建立趙喜帳戶，之前的訂單會保留。",
@@ -686,7 +686,7 @@ const quickCopy = {
     sentTo: "驗證碼已傳送至", change: "更換號碼", resend: "重新傳送", resendIn: "秒後可重新傳送", testMode: "測試模式：不會傳送真實簡訊。",
     useAccount: "使用帳號 / 密碼登入", useQuick: "← 使用 Google 或手機號碼登入", googleFailed: "Google 登入未完成，請重試。",
     legal: "繼續即表示您同意趙喜的", terms: "使用條款", and: "和", privacy: "隱私權政策",
-    receiveBy: "接收方式", viaZalo: "Zalo", viaSms: "簡訊", sentZalo: "驗證碼已透過 Zalo 傳送至", noZalo: "沒收到 Zalo 訊息？改用簡訊接收", useSms: "改用簡訊接收驗證碼",
+    receiveBy: "接收方式", viaZalo: "Zalo", viaSms: "簡訊", sentZalo: "驗證碼已透過 Zalo 傳送至", noZalo: "沒收到 Zalo 訊息？改用簡訊接收", useSms: "改用簡訊接收驗證碼", zaloCopyHint: "在 Zalo 中點「複製驗證碼」，返回本頁後點「貼上驗證碼」。", pasteCode: "貼上驗證碼", noCodeCopied: "找不到已複製的 6 位驗證碼。",
   },
   "vi-VN": {
     title: "Đăng nhập hoặc đăng ký", hint: "Dùng Google hoặc số điện thoại. Số mới sẽ tự tạo tài khoản ZhaoXi, đơn bạn đã đặt vẫn được giữ.",
@@ -694,7 +694,7 @@ const quickCopy = {
     sentTo: "Đã gửi mã tới", change: "Đổi số", resend: "Gửi lại mã", resendIn: "giây nữa có thể gửi lại", testMode: "Chế độ thử nghiệm: không gửi SMS thật.",
     useAccount: "Đăng nhập bằng tên đăng nhập / mật khẩu", useQuick: "← Đăng nhập bằng Google hoặc số điện thoại", googleFailed: "Chưa đăng nhập được bằng Google. Vui lòng thử lại.",
     legal: "Khi tiếp tục, bạn đồng ý với", terms: "Điều khoản sử dụng", and: "và", privacy: "Chính sách bảo mật",
-    receiveBy: "Nhận mã qua", viaZalo: "Zalo", viaSms: "SMS", sentZalo: "Đã gửi mã qua Zalo tới", noZalo: "Không nhận được tin Zalo? Nhận mã qua SMS", useSms: "Nhận mã qua SMS",
+    receiveBy: "Nhận mã qua", viaZalo: "Zalo", viaSms: "SMS", sentZalo: "Đã gửi mã qua Zalo tới", noZalo: "Không nhận được tin Zalo? Nhận mã qua SMS", useSms: "Nhận mã qua SMS", zaloCopyHint: "Trong Zalo bấm “Sao chép mã”, quay lại đây rồi bấm “Dán mã”.", pasteCode: "Dán mã", noCodeCopied: "Chưa thấy mã 6 số đã sao chép.",
   },
   "en-US": {
     title: "Sign in or sign up", hint: "Use Google or your phone number. A new number creates your ZhaoXi account, and orders you already placed are kept.",
@@ -702,7 +702,7 @@ const quickCopy = {
     sentTo: "Code sent to", change: "Change number", resend: "Resend code", resendIn: "s until you can resend", testMode: "Test mode: no real SMS is sent.",
     useAccount: "Sign in with username / password", useQuick: "← Sign in with Google or phone", googleFailed: "Google sign-in did not finish. Please try again.",
     legal: "By continuing you agree to ZhaoXi's", terms: "Terms of Use", and: "and", privacy: "Privacy Policy",
-    receiveBy: "Get the code via", viaZalo: "Zalo", viaSms: "SMS", sentZalo: "Code sent via Zalo to", noZalo: "No Zalo message? Get the code by SMS", useSms: "Get the code by SMS",
+    receiveBy: "Get the code via", viaZalo: "Zalo", viaSms: "SMS", sentZalo: "Code sent via Zalo to", noZalo: "No Zalo message? Get the code by SMS", useSms: "Get the code by SMS", zaloCopyHint: "In Zalo tap “Copy code”, come back and tap “Paste code”.", pasteCode: "Paste code", noCodeCopied: "No copied 6-digit code found.",
   },
   "ko-KR": {
     title: "로그인 또는 가입", hint: "Google 또는 전화번호로 로그인하세요. 새 번호는 ZhaoXi 계정이 자동으로 만들어지고, 이미 한 주문은 그대로 남아요.",
@@ -710,7 +710,7 @@ const quickCopy = {
     sentTo: "인증번호를 보냈어요:", change: "번호 변경", resend: "다시 받기", resendIn: "초 후 다시 받을 수 있어요", testMode: "테스트 모드: 실제 SMS는 보내지 않아요.",
     useAccount: "아이디 / 비밀번호로 로그인", useQuick: "← Google 또는 전화번호로 로그인", googleFailed: "Google 로그인이 완료되지 않았어요. 다시 시도해 주세요.",
     legal: "계속하면 ZhaoXi의", terms: "이용약관", and: "및", privacy: "개인정보처리방침",
-    receiveBy: "인증번호 받는 방법", viaZalo: "Zalo", viaSms: "문자", sentZalo: "Zalo로 인증번호를 보냈어요:", noZalo: "Zalo 메시지가 안 왔나요? 문자로 받기", useSms: "문자로 인증번호 받기",
+    receiveBy: "인증번호 받는 방법", viaZalo: "Zalo", viaSms: "문자", sentZalo: "Zalo로 인증번호를 보냈어요:", noZalo: "Zalo 메시지가 안 왔나요? 문자로 받기", useSms: "문자로 인증번호 받기", zaloCopyHint: "Zalo에서 ‘코드 복사’를 누른 뒤 돌아와 ‘코드 붙여넣기’를 눌러 주세요.", pasteCode: "코드 붙여넣기", noCodeCopied: "복사된 6자리 인증번호가 없어요.",
   },
 } as const;
 
@@ -823,6 +823,47 @@ function QuickSignIn({ role, locale, googleClientId, smsAvailable, zaloAvailable
       .catch(() => undefined);
     return () => controller.abort();
   }, [challenge]);
+
+  // Browsers never autofill a code from Zalo. The Zalo OTP message has a "Sao chép mã" button:
+  // when the user comes back to this tab, a copied 6-digit code is filled in and verified
+  // (where the browser allows reading the clipboard), and "Dán mã" does the same on a tap.
+  const triedClip = useRef("");
+  async function readCopiedCode() {
+    try {
+      if (typeof navigator === "undefined" || !navigator.clipboard?.readText) return "";
+      const match = String(await navigator.clipboard.readText()).match(/(?:^|\D)(\d{6})(?!\d)/);
+      return match ? match[1]! : "";
+    } catch {
+      return "";
+    }
+  }
+  async function pasteCode() {
+    const found = await readCopiedCode();
+    if (!found) { setError(t.noCodeCopied); codeInput.current?.focus(); return; }
+    triedClip.current = found;
+    setCode(found);
+    void verifyCode(found);
+  }
+  useEffect(() => {
+    if (!challenge || challenge.channel !== "zalo" || typeof document === "undefined") return;
+    const onBack = async () => {
+      if (document.visibilityState !== "visible") return;
+      // Only when the browser grants it without a prompt, so returning never shows a dialog.
+      try {
+        const state = await (navigator.permissions as any)?.query?.({ name: "clipboard-read" });
+        if (state?.state !== "granted") return;
+      } catch { return; }
+      const found = await readCopiedCode();
+      if (!found || found === triedClip.current) return;
+      triedClip.current = found;
+      setCode(found);
+      void verifyCode(found);
+    };
+    document.addEventListener("visibilitychange", onBack);
+    window.addEventListener("focus", onBack);
+    return () => { document.removeEventListener("visibilitychange", onBack); window.removeEventListener("focus", onBack); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-subscribe per challenge only
+  }, [challenge?.challengeId, challenge?.channel]);
 
   async function call(path: string, body: Record<string, unknown>) {
     const response = await fetch(`/api/auth/unified/${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -945,6 +986,12 @@ function QuickSignIn({ role, locale, googleClientId, smsAvailable, zaloAvailable
             <button type="button" disabled={resendSeconds > 0 || Boolean(busy)} onClick={() => void sendCode()} style={{ ...quickLink, color: resendSeconds > 0 ? "#94A3B8" : "#059669", cursor: resendSeconds > 0 ? "default" : "pointer" }}>
               {resendSeconds > 0 ? `${resendSeconds} ${t.resendIn}` : t.resend}
             </button>
+            {challenge.channel === "zalo" && (
+              <div style={{ display: "grid", gap: 6 }}>
+                <small style={{ color: "#64748B", textAlign: "center", lineHeight: 1.45 }}>{t.zaloCopyHint}</small>
+                <button type="button" disabled={Boolean(busy)} onClick={() => void pasteCode()} style={{ ...quickLink, color: "#059669", cursor: "pointer" }}>{t.pasteCode}</button>
+              </div>
+            )}
             {challenge.channel === "zalo" && (
               <button type="button" disabled={smsSwitchSeconds > 0 || Boolean(busy)} onClick={() => void sendCode("sms")} style={{ ...quickLink, color: smsSwitchSeconds > 0 ? "#94A3B8" : "#059669", cursor: smsSwitchSeconds > 0 ? "default" : "pointer" }}>
                 {smsSwitchSeconds > 0 ? `${t.noZalo} (${smsSwitchSeconds}s)` : t.noZalo}
