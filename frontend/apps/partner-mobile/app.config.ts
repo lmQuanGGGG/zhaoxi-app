@@ -1,5 +1,14 @@
 import type { ExpoConfig } from "expo/config";
 
+// Google OAuth client ID là định danh công khai (không phải bí mật), cùng project Google Cloud với app ZhaoXi.
+// Web client: audience của ID token (backend đã chấp nhận). iOS cần client iOS RIÊNG cho bundle vn.zhaoxi.partner:
+// đặt EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID khi build; chưa có thì nút Google chỉ hiện trên Android.
+// Android: tạo client Android cho package vn.zhaoxi.partner + SHA-1 của EAS (không cần đặt vào app).
+const googleWebClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || "855379016351-gl1ur283ut5s90077fcorggn9p9u4sf2.apps.googleusercontent.com";
+const googleIosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || "";
+// iOS nhận kết quả đăng nhập qua URL scheme là client iOS viết ngược.
+const googleIosUrlScheme = googleIosClientId ? `com.googleusercontent.apps.${googleIosClientId.replace(/\.apps\.googleusercontent\.com$/, "")}` : "";
+
 const config: ExpoConfig = {
   name: "ZhaoXi Partner",
   slug: "zhaoxi-partner",
@@ -43,10 +52,15 @@ const config: ExpoConfig = {
     "expo-secure-store",
     ["expo-notifications", { sounds: ["./assets/order_alert.wav"], color: "#0b8f55", defaultChannel: "new-orders" }],
     ["expo-image-picker", { photosPermission: "ZhaoXi Partner cần truy cập ảnh để bạn gửi ảnh trong tin nhắn đơn hàng.", cameraPermission: "ZhaoXi Partner cần dùng camera để bạn chụp và gửi ảnh trong tin nhắn đơn hàng.", microphonePermission: false }],
+    // Plugin chỉ thêm URL scheme cho iOS. Gọi không có tham số thì nó chuyển sang chế độ Firebase (đòi
+    // google-services.json), nên chưa có client iOS thì bỏ hẳn plugin: Android vẫn chạy nhờ autolinking.
+    ...(googleIosUrlScheme ? [["@react-native-google-signin/google-signin", { iosUrlScheme: googleIosUrlScheme }] as [string, object]] : []),
     "./plugins/with-ios-scene-lifecycle",
   ],
   extra: {
     apiUrl: process.env.EXPO_PUBLIC_API_URL || "https://api.zhaoxi.trieuhymedia.net",
+    googleWebClientId,
+    googleIosClientId,
     eas: { projectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID || "ae9f8d76-c519-4c20-afc3-4c7e6b1c0ea2" },
   },
 };
