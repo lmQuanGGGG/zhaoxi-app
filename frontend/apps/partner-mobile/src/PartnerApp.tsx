@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Animated, AppState, Easing, Image, Keyboard, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, TouchableWithoutFeedback, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Clipboard from "expo-clipboard";
-import { AuthApiError, configureApi, getAuthCapabilities, getOrderHistory, getPartnerOrganizations, getQueue, getRestaurantAnalytics, fulfill, loadAuth, login, loginWithHandoff, loginWithOtp, loginWithPhone, logout, registerPush, startPartnerOtp, switchPartnerOrganization, updateKitchen, type OtpChallenge, type OtpChannel } from "./api";
+import { AuthApiError, configureApi, getAuthCapabilities, getOrderHistory, getPartnerOrganizations, getQueue, getRestaurantAnalytics, fulfill, loadAuth, login, loginWithHandoff, loginWithOtp, loginWithPin, logout, registerPush, startPartnerOtp, switchPartnerOrganization, updateKitchen, type OtpChallenge, type OtpChannel } from "./api";
 import { configureNotifications, getPushToken, hostPushReason, isPartnerPush, notifyNewOrder } from "./notifications";
 import { ServiceOrderCard, ServiceOrderModal } from "./service-orders";
 import { C, s } from "./styles";
@@ -95,8 +95,10 @@ function Login({
   onHandoff?: () => Promise<AuthState>;
   handoffError?: string;
 }) {
-  // Giống app ZhaoXi và web: OTP (Zalo/SMS) trước, PIN và mật khẩu vẫn giữ.
-  const [mode, setMode] = useState<"otp" | "phone" | "account">("otp");
+  // Giống web (packages/auth): màn chính là SĐT + OTP (Zalo/SMS); link phụ mở
+  // "Tên đăng nhập / mật khẩu", và từ đó "Quên mật khẩu? Đăng nhập bằng mã PIN 6 số".
+  const [mode, setMode] = useState<"otp" | "account" | "pin">("otp");
+  const [showPassword, setShowPassword] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [phone, setPhone] = useState("");
@@ -188,7 +190,7 @@ function Login({
   }, [challengeId, zaloChallenge]);
   const resendSeconds = Math.max(0, Math.ceil((resendAt - now) / 1000));
   const smsSwitchSeconds = Math.max(0, Math.ceil((smsSwitchAt - now) / 1000));
-  const switchMode = (next: "otp" | "phone" | "account") => { setMode(next); setError(""); setSuggestSms(false); };
+  const switchMode = (next: "otp" | "account" | "pin") => { setMode(next); setError(""); setSuggestSms(false); };
   async function handoff() {
     if (!onHandoff) return;
     setBusy(true); setError("");
@@ -204,14 +206,16 @@ function Login({
     if (mode === "account" && (username.trim().length < 3 || password.length < 6)) {
       return setError(t.loginAccountInvalid);
     }
-    const digits = phone.replace(/\D/g, "").replace(/^84/, "").replace(/^0/, "");
-    if (mode === "phone" && (digits.length < 8 || digits.length > 10 || !/^\d{6}$/.test(pin))) {
-      return setError(t.loginPhoneInvalid);
+    // Màn PIN: ô tên đăng nhập nhận cả số điện thoại (partner cũ đăng nhập bằng SĐT + PIN).
+    const typed = username.trim().replace(/[\s().-]/g, "");
+    const pinPhone = /^\+[1-9]\d{7,14}$/.test(typed) ? typed : /^0\d{8,10}$/.test(typed) ? `+84${typed.slice(1)}` : /^84\d{8,10}$/.test(typed) ? `+${typed}` : "";
+    if (mode === "pin" && (typed.length < 3 || !/^\d{6}$/.test(pin))) {
+      return setError(t.pinInvalid);
     }
     setBusy(true); setError("");
     try {
       const id = await deviceId();
-      onDone(mode === "phone" ? await loginWithPhone(`+84${digits}`, pin, id) : await login(username, password, id));
+      onDone(mode === "pin" ? await loginWithPin(pinPhone ? { phone: pinPhone } : { username: typed }, pin, id) : await login(username, password, id));
     } catch (e) {
       setError(e instanceof Error ? e.message : t.loginFailed);
     } finally {
@@ -242,9 +246,10 @@ function Login({
                 ))}
               </View>}
             </View>
-            <Text style={s.loginTitle}>{t.loginTitle}</Text>
-            <Text style={s.loginSub}>{t.loginSub}</Text>
-            {onHandoff && (
+            <Text style={s.loginEyebrow}>ZHAOXI ACCOUNT</Text>
+            <Text style={s.loginTitle}>{mode === "otp" ? t.quickTitle : mode === "pin" ? t.pinTitle : t.accountTitle}</Text>
+            <Text style={s.loginSub}>{mode === "otp" ? t.quickHint : mode === "pin" ? t.pinHint : t.accountHint}</Text>
+            {onHandoff && mode === "otp" && !challenge && (
               <>
                 <Pressable style={[s.button, s.buttonGreen, { marginTop: 0 }]} disabled={busy} onPress={() => void handoff()}>
                   {busy ? <ActivityIndicator color="white"/> : <Text style={s.buttonText}>{t.loginWithZhaoXi}</Text>}
@@ -252,95 +257,62 @@ function Login({
                 <Text style={[s.loginHint, { textAlign: "center", marginTop: 14, marginBottom: 14 }]}>{t.orLoginPartner}</Text>
               </>
             )}
-            <View style={s.loginTabs}>
-              {([["otp", t.loginTabOtp], ["phone", t.loginTabPin], ["account", t.loginTabPassword]] as const).map(([key, label]) => (
-                <Pressable key={key} onPress={() => switchMode(key)} style={[s.loginTab, mode === key && s.loginTabOn]}>
-                  <Text style={[s.loginTabText, mode === key && s.loginTabTextOn]}>{label}</Text>
+            {mode !== "otp" && (
+              <Pressable onPress={() => switchMode("otp")} style={{ paddingVertical: 4, marginBottom: 14 }}>
+                <Text style={s.loginLink}>{t.quickBack}</Text>
+              </Pressable>
+            )}
+            {mode !== "otp" && (
+              <View style={s.loginTabs}>
+                <Pressable onPress={() => switchMode("account")} style={[s.loginTab, mode === "account" && s.loginTabOn]}>
+                  <Text style={[s.loginTabText, mode === "account" && s.loginTabTextOn]}>{t.accountTabSignIn}</Text>
                 </Pressable>
-              ))}
-            </View>
-            {mode === "otp" ? (
-              <>
-                {challenge ? (
-                  <>
-                    <Text style={s.loginHint}>
-                      {challenge.channel === "zalo" ? t.otpSentZalo : t.otpSentSms} <Text style={{ fontWeight: "900", color: C.ink }}>{challenge.maskedPhone || otpPhone}</Text>
-                      {"  "}<Text style={{ fontWeight: "900", color: C.green }} onPress={() => { setChallenge(null); setCode(""); setError(""); }}>{t.otpChangePhone}</Text>
-                    </Text>
-                    {challenge.testMode && <Text style={[s.loginHint, { color: "#b45309", fontWeight: "800" }]}>{t.otpTestMode}</Text>}
-                    <Text style={s.label}>{t.otpCode}</Text>
-                    <TextInput
-                      value={code}
-                      onChangeText={onCode}
-                      style={[s.input, { textAlign: "center", fontSize: 24, fontWeight: "900", letterSpacing: 8 }]}
-                      keyboardType="number-pad"
-                      autoComplete={Platform.OS === "android" ? "sms-otp" : "one-time-code"}
-                      textContentType="oneTimeCode"
-                      autoFocus
-                      maxLength={6}
-                      placeholder="••••••"
-                    />
-                    {challenge.channel === "zalo" && (
-                      <>
-                        <Text style={[s.loginHint, { textAlign: "center" }]}>{t.otpZaloCopyHint}</Text>
-                        <View style={{ flexDirection: "row", gap: 8, marginBottom: 6 }}>
-                          <Pressable style={[s.button, s.buttonGhost, { flex: 1, minHeight: 42 }]} disabled={busy} onPress={() => { Linking.openURL("zalo://").catch(() => Linking.openURL("https://zalo.me").catch(() => undefined)); }}>
-                            <Text style={{ color: C.green, fontWeight: "900" }}>{t.otpOpenZalo}</Text>
-                          </Pressable>
-                          <Pressable style={[s.button, s.buttonGhost, { flex: 1, minHeight: 42 }]} disabled={busy} onPress={() => void fillFromClipboard(true)}>
-                            <Text style={{ color: C.green, fontWeight: "900" }}>{t.otpPaste}</Text>
-                          </Pressable>
-                        </View>
-                      </>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <Text style={s.label}>{t.phoneNumberLabel}</Text>
-                    <View style={s.phoneRow}>
-                      <View style={s.dialCode}><Text style={s.dialCodeText}>🇻🇳 +84</Text></View>
-                      <TextInput value={phone} onChangeText={value => setPhone(value.replace(/\D/g, ""))} style={[s.input, s.phoneInput]} keyboardType="phone-pad" autoComplete="tel" placeholder="094 241 1045" maxLength={11} onSubmitEditing={() => void sendOtp()}/>
-                    </View>
-                    {zaloOffered && (
-                      <>
-                        <Text style={s.label}>{t.otpReceiveBy}</Text>
-                        <View style={s.loginTabs}>
-                          {(["zalo", "sms"] as const).map(option => (
-                            <Pressable key={option} onPress={() => { setPreferredChannel(option); setSuggestSms(false); setError(""); }} style={[s.loginTab, otpChannel === option && s.loginTabOn]}>
-                              <Text style={[s.loginTabText, otpChannel === option && s.loginTabTextOn]}>{option === "zalo" ? "Zalo" : "SMS"}</Text>
-                            </Pressable>
-                          ))}
-                        </View>
-                      </>
-                    )}
-                    {caps && !caps.sms && !caps.zalo && <Text style={s.loginHint}>{t.otpUnavailable}</Text>}
-                  </>
-                )}
-              </>
-            ) : mode === "phone" ? (
-              <>
-                <Text style={s.label}>{t.phoneNumberLabel}</Text>
-                <View style={s.phoneRow}>
-                  <View style={s.dialCode}><Text style={s.dialCodeText}>🇻🇳 +84</Text></View>
-                  <TextInput value={phone} onChangeText={value => setPhone(value.replace(/\D/g, ""))} style={[s.input, s.phoneInput]} keyboardType="phone-pad" placeholder="094 241 1045" maxLength={11}/>
-                </View>
-                <Text style={s.label}>PIN</Text>
-                <TextInput value={pin} onChangeText={value => setPin(value.replace(/\D/g, "").slice(0, 6))} style={s.input} secureTextEntry keyboardType="number-pad" placeholder="••••••" maxLength={6} onSubmitEditing={() => void submit()}/>
-                <Text style={s.loginHint}>{t.loginNotice}</Text>
-              </>
-            ) : (
-              <>
-                <Text style={s.label}>{t.accountOrEmail}</Text>
-                <TextInput value={username} onChangeText={setUsername} style={s.input} autoCapitalize="none" autoCorrect={false} placeholder={t.accountPlaceholder}/>
-                <Text style={s.label}>{t.passwordLabel}</Text>
-                <TextInput value={password} onChangeText={setPassword} style={s.input} secureTextEntry placeholder="••••••••" onSubmitEditing={() => void submit()}/>
-              </>
+                <Pressable onPress={() => { setError(t.accountSignUpHint); }} style={s.loginTab}>
+                  <Text style={s.loginTabText}>{t.accountTabSignUp}</Text>
+                </Pressable>
+              </View>
             )}
             {!!error && <Text style={s.error}>{error}</Text>}
+            {mode !== "otp" && error === t.accountSignUpHint && (
+              <Pressable style={[s.button, s.buttonGhost, { marginBottom: 14 }]} onPress={() => { void Linking.openURL("https://partner.zhaoxi.trieuhymedia.net/onboarding"); }}>
+                <Text style={{ color: C.green, fontWeight: "900" }}>{t.accountSignUpOpen}</Text>
+              </Pressable>
+            )}
+
             {mode === "otp" ? (
               challenge ? (
                 <>
-                  <Pressable style={[s.button, s.buttonGreen]} disabled={busy || code.length !== 6} onPress={() => void verifyOtp()}>
+                  <Text style={s.loginHint}>
+                    {challenge.channel === "zalo" ? t.otpSentZalo : t.otpSentSms} <Text style={{ fontWeight: "900", color: C.ink }}>{challenge.maskedPhone || otpPhone}</Text>
+                    {"  "}<Text style={{ fontWeight: "900", color: C.green }} onPress={() => { setChallenge(null); setCode(""); setError(""); }}>{t.otpChangePhone}</Text>
+                  </Text>
+                  {challenge.testMode && <Text style={[s.loginHint, { color: "#b45309", fontWeight: "800" }]}>{t.otpTestMode}</Text>}
+                  <Text style={s.label}>{t.otpCode}</Text>
+                  <TextInput
+                    value={code}
+                    onChangeText={onCode}
+                    style={[s.input, s.loginCodeInput]}
+                    keyboardType="number-pad"
+                    autoComplete={Platform.OS === "android" ? "sms-otp" : "one-time-code"}
+                    textContentType="oneTimeCode"
+                    autoFocus
+                    maxLength={6}
+                    placeholder="••••••"
+                  />
+                  {challenge.channel === "zalo" && (
+                    <>
+                      <Text style={[s.loginHint, { textAlign: "center" }]}>{t.otpZaloCopyHint}</Text>
+                      <View style={{ flexDirection: "row", gap: 8, marginBottom: 6 }}>
+                        <Pressable style={[s.button, s.buttonGhost, { flex: 1, minHeight: 42 }]} disabled={busy} onPress={() => { Linking.openURL("zalo://").catch(() => Linking.openURL("https://zalo.me").catch(() => undefined)); }}>
+                          <Text style={{ color: C.green, fontWeight: "900" }}>{t.otpOpenZalo}</Text>
+                        </Pressable>
+                        <Pressable style={[s.button, s.buttonGhost, { flex: 1, minHeight: 42 }]} disabled={busy} onPress={() => void fillFromClipboard(true)}>
+                          <Text style={{ color: C.green, fontWeight: "900" }}>{t.otpPaste}</Text>
+                        </Pressable>
+                      </View>
+                    </>
+                  )}
+                  <Pressable style={[s.button, s.buttonGreen, (busy || code.length !== 6) && s.buttonDim]} disabled={busy || code.length !== 6} onPress={() => void verifyOtp()}>
                     {busy ? <ActivityIndicator color="white"/> : <Text style={s.buttonText}>{t.otpVerify}</Text>}
                   </Pressable>
                   <Pressable style={{ paddingVertical: 12, alignItems: "center" }} disabled={busy || resendSeconds > 0} onPress={() => void sendOtp(challenge.channel)}>
@@ -354,7 +326,25 @@ function Login({
                 </>
               ) : (
                 <>
-                  <Pressable style={[s.button, s.buttonGreen]} disabled={busy || (caps !== null && !caps.sms && !caps.zalo)} onPress={() => void sendOtp()}>
+                  <Text style={s.label}>{t.phoneNumberLabel}</Text>
+                  <View style={s.phoneRow}>
+                    <View style={s.dialCode}><Text style={s.dialCodeText}>🇻🇳 +84</Text></View>
+                    <TextInput value={phone} onChangeText={value => setPhone(value.replace(/\D/g, ""))} style={[s.input, s.phoneInput]} keyboardType="phone-pad" autoComplete="tel" placeholder="090 123 4567" maxLength={11} onSubmitEditing={() => void sendOtp()}/>
+                  </View>
+                  {zaloOffered && (
+                    <>
+                      <Text style={s.label}>{t.otpReceiveBy}</Text>
+                      <View style={s.loginTabs}>
+                        {(["zalo", "sms"] as const).map(option => (
+                          <Pressable key={option} onPress={() => { setPreferredChannel(option); setSuggestSms(false); setError(""); }} style={[s.loginTab, otpChannel === option && s.loginTabOn]}>
+                            <Text style={[s.loginTabText, otpChannel === option && s.loginTabTextOn]}>{option === "zalo" ? "Zalo" : "SMS"}</Text>
+                          </Pressable>
+                        ))}
+                      </View>
+                    </>
+                  )}
+                  {caps && !caps.sms && !caps.zalo && <Text style={s.loginHint}>{t.otpUnavailable}</Text>}
+                  <Pressable style={[s.button, s.buttonGreen, (busy || otpDigits.length < 8) && s.buttonDim]} disabled={busy || otpDigits.length < 8 || (caps !== null && !caps.sms && !caps.zalo)} onPress={() => void sendOtp()}>
                     {busy ? <ActivityIndicator color="white"/> : <Text style={s.buttonText}>{t.otpSend}</Text>}
                   </Pressable>
                   {suggestSms && (
@@ -362,12 +352,42 @@ function Login({
                       <Text style={{ color: C.green, fontWeight: "900" }}>{t.otpUseSms}</Text>
                     </Pressable>
                   )}
+                  <Pressable onPress={() => switchMode("account")} style={{ paddingVertical: 14, alignItems: "center" }}>
+                    <Text style={s.loginLink}>{t.quickUseAccount}</Text>
+                  </Pressable>
                 </>
               )
+            ) : mode === "account" ? (
+              <>
+                <Text style={s.label}>{t.usernameLabel}</Text>
+                <TextInput value={username} onChangeText={setUsername} style={s.input} autoCapitalize="none" autoCorrect={false} autoComplete="username" placeholder={t.usernamePlaceholder}/>
+                <Text style={s.label}>{t.passwordLabel}</Text>
+                <View style={{ justifyContent: "center" }}>
+                  <TextInput value={password} onChangeText={setPassword} style={[s.input, { paddingRight: 48 }]} secureTextEntry={!showPassword} autoComplete="current-password" placeholder={t.passwordPlaceholder} onSubmitEditing={() => void submit()}/>
+                  <Pressable onPress={() => setShowPassword(v => !v)} hitSlop={10} style={{ position: "absolute", right: 14, top: 14 }}>
+                    <Ionicons name={showPassword ? "eye-outline" : "eye-off-outline"} size={22} color={C.muted}/>
+                  </Pressable>
+                </View>
+                <Pressable style={[s.button, s.buttonGreen, (busy || username.trim().length < 3 || password.length < 6) && s.buttonDim]} disabled={busy} onPress={() => void submit()}>
+                  {busy ? <ActivityIndicator color="white"/> : <Text style={s.buttonText}>{t.loginButton}</Text>}
+                </Pressable>
+                <Pressable onPress={() => switchMode("pin")} style={{ paddingVertical: 14, alignItems: "center" }}>
+                  <Text style={s.loginLink}>{t.forgotPasswordPin}</Text>
+                </Pressable>
+              </>
             ) : (
-              <Pressable style={[s.button, s.buttonGreen]} disabled={busy} onPress={() => void submit()}>
-                {busy ? <ActivityIndicator color="white"/> : <Text style={s.buttonText}>{t.loginButton}</Text>}
-              </Pressable>
+              <>
+                <Text style={s.label}>{t.usernameLabel}</Text>
+                <TextInput value={username} onChangeText={setUsername} style={s.input} autoCapitalize="none" autoCorrect={false} autoComplete="username" placeholder={t.pinUserPlaceholder}/>
+                <Text style={s.label}>{t.pinLabel}</Text>
+                <TextInput value={pin} onChangeText={value => setPin(value.replace(/\D/g, "").slice(0, 6))} style={[s.input, s.loginCodeInput]} secureTextEntry keyboardType="number-pad" placeholder="••••••" maxLength={6} onSubmitEditing={() => void submit()}/>
+                <Pressable style={[s.button, s.buttonGreen, (busy || pin.length !== 6 || username.trim().length < 3) && s.buttonDim]} disabled={busy} onPress={() => void submit()}>
+                  {busy ? <ActivityIndicator color="white"/> : <Text style={s.buttonText}>{t.loginButton}</Text>}
+                </Pressable>
+                <Pressable onPress={() => switchMode("account")} style={{ paddingVertical: 14, alignItems: "center" }}>
+                  <Text style={s.loginLink}>{t.backToPassword}</Text>
+                </Pressable>
+              </>
             )}
           </View>
         </ScrollView>

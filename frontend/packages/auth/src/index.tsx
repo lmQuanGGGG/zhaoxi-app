@@ -1531,13 +1531,18 @@ export function IdentityUpgradeSheet({
       return;
     }
     const normalizedUsername = username.trim().toLowerCase();
-    const isUsernameLogin = usePinLogin || (!normalizedPhone && normalizedUsername);
+    // The PIN screen's username field also takes a phone number ("0942 411 045" or "+84…"),
+    // so accounts that only have phone + PIN can still sign in there.
+    const typed = normalizedUsername.replace(/[\s().-]/g, "");
+    const pinPhone = !usePinLogin ? "" : /^\+[1-9]\d{7,14}$/.test(typed) ? typed : /^0\d{8,10}$/.test(typed) ? `+84${typed.slice(1)}` : "";
+    const isUsernameLogin = (usePinLogin && !pinPhone) || (!usePinLogin && !normalizedPhone && normalizedUsername);
+    const loginPhone = pinPhone || normalizedPhone;
     const isLegacyEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedUsername);
     if (isUsernameLogin && !/^[a-z0-9][a-z0-9._@-]{2,63}$/.test(normalizedUsername) && !isLegacyEmail) {
       setError(locale === "ko-KR" ? "가입한 아이디를 입력해 주세요." : locale === "vi-VN" ? "Vui lòng nhập tên đăng nhập đã đăng ký." : "Please enter your registered username.");
       return;
     }
-    if (!isUsernameLogin && !/^\+[1-9]\d{7,14}$/.test(normalizedPhone)) {
+    if (!isUsernameLogin && !/^\+[1-9]\d{7,14}$/.test(loginPhone)) {
       setError(locale === "ko-KR" ? "올바른 전화번호를 입력해 주세요." : locale === "vi-VN" ? "Vui lòng nhập số điện thoại hợp lệ." : "Please enter a valid phone number.");
       return;
     }
@@ -1550,7 +1555,7 @@ export function IdentityUpgradeSheet({
         body: JSON.stringify({
           role,
           username: isUsernameLogin ? normalizedUsername : undefined,
-          phone: !isUsernameLogin ? normalizedPhone : undefined,
+          phone: !isUsernameLogin ? loginPhone : undefined,
           pin: pinValue,
           deviceId: getDeviceId(),
           deviceName: deviceName(),
@@ -2043,55 +2048,6 @@ export function IdentityUpgradeSheet({
               {quickCopy[locale].useQuick}
             </button>
           )}
-          {role === "partner" && (
-            <div style={{
-              display: "flex",
-              background: "#F1F5F9",
-              padding: 4,
-              borderRadius: 14,
-              gap: 4,
-            }}>
-              <button
-                type="button"
-                onClick={() => { setAuthTab("email"); setError(""); setUsePinLogin(false); }}
-                style={{
-                  flex: 1,
-                  border: 0,
-                  borderRadius: 10,
-                  padding: "9px 12px",
-                  fontSize: 13,
-                  fontWeight: 750,
-                  background: authTab === "email" ? "#FFFFFF" : "transparent",
-                  color: authTab === "email" ? "#0F172A" : "#64748B",
-                  boxShadow: authTab === "email" ? "0 2px 8px rgba(15, 23, 42, 0.08)" : "none",
-                  cursor: "pointer",
-                  transition: "all 0.18s ease",
-                }}
-              >
-                {emailCopy.tabEmail}
-              </button>
-              <button
-                type="button"
-                onClick={() => { setAuthTab("pin"); setError(""); }}
-                style={{
-                  flex: 1,
-                  border: 0,
-                  borderRadius: 10,
-                  padding: "9px 12px",
-                  fontSize: 13,
-                  fontWeight: 750,
-                  background: authTab === "pin" ? "#FFFFFF" : "transparent",
-                  color: authTab === "pin" ? "#0F172A" : "#64748B",
-                  boxShadow: authTab === "pin" ? "0 2px 8px rgba(15, 23, 42, 0.08)" : "none",
-                  cursor: "pointer",
-                  transition: "all 0.18s ease",
-                }}
-              >
-                {emailCopy.tabPin}
-              </button>
-            </div>
-          )}
-
           {role === "customer" || authTab === "email" ? (
             <div style={{ display: "grid", gap: 12 }}>
               {/* Segmented control: Đăng nhập vs Đăng ký */}
