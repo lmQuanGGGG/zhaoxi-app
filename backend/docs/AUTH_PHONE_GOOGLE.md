@@ -40,7 +40,7 @@ Backend tự chọn đường rẻ nhất, không phụ thuộc thứ tự trong
 
 | Số | Cách nhận | Đi qua | Giá ước tính |
 |---|---|---|---|
-| +84 | **Zalo** (người dùng chọn) | eSMS → Zalo ZNS | ≈ 400đ |
+| +84 | **Zalo** (người dùng chọn) | `AUTH_ZALO_OTP_PROVIDER`: gọi thẳng API ZNS của Zalo (`zalo_direct`, xem mục 6) hoặc qua eSMS (`esms_zns`, mặc định); lỗi thì tự gửi SMS | ≈ 300–400đ (đối chiếu bảng giá ZBS) |
 | +84 | **SMS** (mặc định) | eSMS brandname; Unimatrix chỉ khi eSMS lỗi | ≈ 450–520đ |
 | +86, +852, +1… | SMS | thẳng Unimatrix, **không** thử eSMS (eSMS không gửi được quốc tế) | ≈ 2.700đ |
 
@@ -184,6 +184,11 @@ Chỉ tên biến; giá trị bí mật đặt trên Vercel, không commit. Xem 
 | `ESMS_ZNS_OA_ID`, `ESMS_ZNS_TEMPLATE_ID` | có (Zalo) | thiếu một trong hai thì nút "Nhận mã qua Zalo" không hiện |
 | `ESMS_ZNS_OTP_PARAM` | tuỳ | tên tham số mã trong mẫu ZNS, mặc định `otp` |
 | `ESMS_ZNS_SMS_FALLBACK` | tuỳ | `1` = eSMS tự gửi SMS cùng mã khi tin Zalo không tới; mặc định tắt |
+| `AUTH_ZALO_OTP_PROVIDER` | tuỳ | `zalo_direct` \| `esms_zns` \| `off`, hoặc danh sách thử lần lượt (`zalo_direct,esms_zns`). Bỏ trống = `esms_zns` (không đổi gì). Mục 6 |
+| `AUTH_OTP_ZALO_SMS_FALLBACK` | tuỳ | mặc định bật: mọi nhà cung cấp Zalo lỗi thì gửi SMS ngay; `0` = trả `ZALO_OTP_FAILED` để người dùng tự chọn SMS |
+| `ZALO_APP_ID`, `ZALO_APP_SECRET`, `ZALO_OA_ID`, `ZALO_OA_REFRESH_TOKEN`, `ZALO_ZNS_OTP_TEMPLATE_ID` | có (khi dùng `zalo_direct`) | thiếu một biến thì Zalo trực tiếp không bật |
+| `ZALO_ZNS_OTP_PARAM` | tuỳ | tên tham số mã trong mẫu OTP, mặc định `otp` |
+| `ZALO_OA_TOKEN_ENCRYPTION_KEY` | nên có | chuỗi ngẫu nhiên dài; mã hóa token lưu trong DB (AES-256-GCM) |
 | `AUTH_OTP_ZALO_TO_SMS_SECONDS` | tuỳ | sau bao nhiêu giây được đổi từ Zalo sang SMS, mặc định 20 |
 | `AUTH_OTP_SMS_TEMPLATE` | nên có | nội dung tin, `{code}` là mã; phải khớp mẫu đã đăng ký brandname |
 | `UNIMTX_ACCESS_KEY_ID`, `UNIMTX_ACCESS_KEY_SECRET`, `UNIMTX_SMS_SIGNATURE` | có (dự phòng) | đã có |
@@ -237,3 +242,80 @@ Khi chưa làm xong các bước này, app và web vẫn chạy như cũ: chỉ 
    không dùng Zalo trước).
 8. Kiểm tra: `GET https://api.zhaoxi.trieuhymedia.net/api/auth/identity/capabilities` phải có
    `"zaloOtp": { "available": true, "testMode": false, … }`.
+
+## 6. Gửi mã Zalo thẳng qua API của Zalo (`zalo_direct`)
+
+Thay đường eSMS → Zalo bằng gọi thẳng API ZNS của Zalo qua OA **Zhaoxi - Triệu Hỷ** (OA ID
+589682777627162551): trả theo tin cho ZBS, không cần gói tháng của eSMS. Mã SMS dự phòng (eSMS
+brandname / Unimatrix) và quy tắc chọn tuyến rẻ nhất theo quốc gia **không đổi**.
+
+### Cách hoạt động
+
+- Gọi `POST https://business.openapi.zalo.me/message/template` (header `access_token`) với
+  `phone` dạng `84xxxxxxxxx`, `template_id`, `template_data` = `{ "otp": "<mã>" }`, `tracking_id`
+  (mã thử thách bỏ dấu gạch). Mã do ZhaoXi tạo và kiểm tra, như các nhà cung cấp "message" khác.
+  Nguồn: tài liệu ZBS Template Message, đọc ngày 10/12/2026 (developers.zalo.me).
+- **Token OA** (`lib/services/zalo-oa-token-service.ts`): access token sống 25 giờ; mỗi lần làm mới
+  Zalo trả **cả access token lẫn refresh token mới** và refresh token cũ **chết ngay** (chỉ dùng một
+  lần, hiệu lực 3 tháng). Vì vậy cặp token hiện tại nằm trong bảng `zalo_oa_tokens` (migration
+  0023) để mọi máy chủ Vercel cùng đọc, và việc làm mới có khóa (`pg_advisory_xact_lock`) nên hai
+  máy không bao giờ dùng chung một refresh token. Làm mới khi access token còn dưới 10 phút, và một
+  lần nữa nếu Zalo trả `-124` (token không hợp lệ). `ZALO_OA_REFRESH_TOKEN` chỉ để **khởi tạo**; sau
+  đó bản trong DB thắng, trừ khi anh/chị đổi giá trị biến này (cấp quyền lại cho OA) thì hệ thống
+  khởi tạo lại từ giá trị mới.
+- **Lỗi → SMS**: số không có Zalo (`-118`), hết tiền ZBS (`-115`/`-137`), token hỏng, Zalo sập…
+  đều khiến backend gửi **cùng thử thách đó** bằng SMS ngay (không cần bấm lại). Phản hồi
+  `otp/start` khi đó có `channel: "sms"` và `fellBackFrom: "zalo"`; app và web đã dùng
+  `channel` trả về nên nhập mã bình thường. Không còn SMS nào khả dụng thì trả `ZALO_OTP_FAILED`
+  như cũ. Tắt tự chuyển bằng `AUTH_OTP_ZALO_SMS_FALLBACK=0`.
+- Log chỉ có mã lỗi Zalo (`[otp.zalo_direct] rejected { error: -118 }`), không có số điện thoại, mã
+  OTP, app secret hay token.
+- **Thời hạn mã**: backend là 5 phút (`OTP_CODE_TTL_SECONDS = 300`; Unimatrix `ttl: 300`); app và web
+  không ghi cứng số phút, chỉ đọc `expiresInSeconds`. Mẫu Zalo ghi "5 phút" nên khớp. **Đừng tăng**
+  hằng số này mà chưa sửa mẫu Zalo (có test canh).
+
+### Bật / tắt / quay về eSMS
+
+| Muốn | Đặt `AUTH_ZALO_OTP_PROVIDER` |
+|---|---|
+| Dùng Zalo trực tiếp | `zalo_direct` |
+| Dùng Zalo trực tiếp, lỗi thì thử eSMS ZNS rồi mới SMS | `zalo_direct,esms_zns` |
+| **Quay về eSMS** (rollback, không cần redeploy code) | `esms_zns` hoặc bỏ trống |
+| Tắt Zalo, chỉ còn SMS | `off` |
+
+### Việc anh/chị tự làm (không phải code)
+
+1. **ZBS** (https://account.zalo.solutions): liên kết OA với ZBS Account. OA phải là OA **đã xác
+   thực**, người làm phải là quản trị viên của cả OA lẫn ZBS. Chưa rõ việc liên kết OA vào ZBS có
+   xung đột với kết nối eSMS hiện có hay không: nên thử bằng một OA/số thử hoặc hỏi support@zalo.solutions
+   trước khi chuyển production; giữ `AUTH_ZALO_OTP_PROVIDER=esms_zns` cho tới khi thử xong.
+2. **Template**: tạo mẫu loại **"Mẫu chứa mã xác thực"** (OTP), nội dung có "hiệu lực 5 phút", tham số
+   mã tên `otp` (khác thì đặt `ZALO_ZNS_OTP_PARAM`). Chờ duyệt, lấy **Template ID** →
+   `ZALO_ZNS_OTP_TEMPLATE_ID`. Lỗi `-131` nghĩa là mẫu chưa được duyệt, `-117` là mẫu thuộc OA/app khác.
+   Mẫu OTP chỉ gửi được qua số điện thoại (không qua UID), điều này không ảnh hưởng luồng này.
+3. **Nạp tiền ZBS** (lỗi `-115`/`-137` là hết số dư). Giá ZNS OTP: bảng giá ghi 300đ/tin chưa VAT, nhưng
+   mục 1 ở trên ghi ≈ 400đ từ 11/2026, hãy đối chiếu https://zalo.solutions/business-message/pricing.
+4. **Zalo app** (https://developers.zalo.me): tạo app, **kích hoạt** app (`-103`), liên kết với OA, xin
+   quyền **"Gửi tin qua số điện thoại"** (`-138` nếu chưa được duyệt). Lấy **App ID** và **Secret key**
+   (`ZALO_APP_ID`, `ZALO_APP_SECRET`).
+5. **Lấy refresh token**: cấp quyền cho app trên OA (OAuth v4, hoặc công cụ API Explorer → loại
+   *OA Access Token*), sao chép **refresh token** → `ZALO_OA_REFRESH_TOKEN`. Làm nhanh sau khi lấy:
+   refresh token chỉ dùng một lần, nếu đã bấm làm mới ở nơi khác thì phải lấy lại.
+6. **Migration** (trước khi bật, Neon branch preview trước): `npm run db:apply:zalo-oa-tokens`
+   (`-- --check` chỉ báo trạng thái).
+7. **Vercel** (project backend, Preview trước): đặt các biến `ZALO_*` ở mục 3 (đặt cả
+   `ZALO_OA_TOKEN_ENCRYPTION_KEY` **trước lần gửi đầu tiên**; đổi khóa về sau thì cặp token cũ không đọc
+   được và phải lấy lại refresh token), rồi đặt `AUTH_ZALO_OTP_PROVIDER=zalo_direct`, redeploy.
+8. **Thử**: `GET …/api/auth/identity/capabilities` phải có `"zaloOtp": { "available": true,
+   "testMode": false }`; chọn **Nhận mã qua Zalo** bằng số của mình, rồi bằng một số không dùng Zalo
+   (phải nhận SMS ngay, log có `Zalo failed, code sent by SMS`).
+
+### Lưu ý vận hành
+
+- Refresh token hết hạn sau 3 tháng nếu **không** làm mới lần nào; mỗi lần gửi OTP (khi access token
+  còn dưới 10 phút) là một lần làm mới, nên với lượng đăng nhập bình thường không phải lo. Nếu một
+  quãng dài không ai nhận mã Zalo, hãy gửi thử một mã hoặc lấy refresh token mới.
+- Rất hiếm: Zalo đã đổi token nhưng ghi vào DB thất bại ngay lúc đó → cặp token mất, người dùng vẫn
+  nhận SMS (tự chuyển), và cần lấy refresh token mới đặt vào `ZALO_OA_REFRESH_TOKEN`.
+- Lỗi `-133` (không gửi 22h–7h) áp dụng cho loại tin bị giới hạn giờ; tin OTP/xác thực chưa thấy
+  nằm trong nhóm này nhưng hãy thử một mã ban đêm. Nếu bị chặn, bản tự chuyển sang SMS vẫn lo.

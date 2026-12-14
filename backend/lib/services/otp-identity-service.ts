@@ -9,9 +9,11 @@ import {
   OtpProviderError,
   providerByName,
   providersFor,
+  realProvidersFor,
   smsCapabilities,
   testCode,
   type OtpChannel,
+  type OtpProvider,
 } from "@/lib/services/sms-otp-providers";
 
 /**
@@ -44,7 +46,17 @@ export class OtpIdentityError extends Error {
 
 export type OtpRequestContext = { clientIp?: string | null };
 
-const CODE_TTL_SECONDS = 300;
+/**
+ * How long a code works. The Zalo ZNS template text says "có hiệu lực 5 phút" and Unimatrix is
+ * told ttl 300, so this must never go above 300 (a test keeps the three in step).
+ */
+export const OTP_CODE_TTL_SECONDS = 300;
+const CODE_TTL_SECONDS = OTP_CODE_TTL_SECONDS;
+
+/** When every Zalo provider fails, send the code by SMS at once (AUTH_OTP_ZALO_SMS_FALLBACK, default on). */
+function zaloSmsFallbackEnabled() {
+  return !["0", "false", "off", "no"].includes((process.env.AUTH_OTP_ZALO_SMS_FALLBACK || "").trim().toLowerCase());
+}
 
 function limit(name: string, fallback: number) {
   const value = Number(process.env[name]);
@@ -195,20 +207,42 @@ export class OtpIdentityService {
     });
 
     let lastError: unknown = null;
-    for (const provider of candidates) {
-      const code = provider.name === "test" ? testCode() : String(crypto.randomInt(100000, 1000000));
-      try {
-        const sent = await provider.send({ phone, channel, code, locale, challengeId: challenge.id });
-        await db.update(authOtpChallenges).set({
-          provider: provider.name,
-          codeHash: provider.ownsCode ? null : codeHash(challenge.id, code),
-          providerRef: sent.providerRef ?? null,
-        }).where(eq(authOtpChallenges.id, challenge.id));
-        lastError = null;
-        break;
-      } catch (error) {
-        lastError = error;
-        console.warn("[otp.start] provider failed", { provider: provider.name, code: error instanceof OtpProviderError ? error.code : "UNKNOWN" });
+    let usedChannel: OtpChannel = channel;
+    const attempt = async (providerList: OtpProvider[], via: OtpChannel) => {
+      for (const provider of providerList) {
+        const code = provider.name === "test" ? testCode() : String(crypto.randomInt(100000, 1000000));
+        try {
+          const sent = await provider.send({ phone, channel: via, code, locale, challengeId: challenge.id });
+          await db.update(authOtpChallenges).set({
+            channel: via,
+            provider: provider.name,
+            codeHash: provider.ownsCode ? null : codeHash(challenge.id, code),
+            providerRef: sent.providerRef ?? null,
+          }).where(eq(authOtpChallenges.id, challenge.id));
+          lastError = null;
+          usedChannel = via;
+          return true;
+        } catch (error) {
+          lastError = error;
+          console.warn("[otp.start] provider failed", { provider: provider.name, code: error instanceof OtpProviderError ? error.code : "UNKNOWN" });
+        }
+      }
+      return false;
+    };
+    let delivered = await attempt(candidates, channel);
+    // Zalo could not deliver (no Zalo account, no balance, token problem, Zalo down): the same
+    // challenge is sent by SMS instead, so the person still gets a code without another tap.
+    // Test mode never does this, and a Zalo error is kept if no SMS provider can take over.
+    if (!delivered && channel === "zalo" && !testMode && zaloSmsFallbackEnabled()) {
+      const zaloError = lastError;
+      const smsProviders = realProvidersFor(phone, "sms");
+      if (smsProviders.length) {
+        delivered = await attempt(smsProviders, "sms");
+        if (delivered) {
+          console.warn("[otp.start] Zalo failed, code sent by SMS", { zaloError: zaloError instanceof OtpProviderError ? zaloError.code : "UNKNOWN" });
+        } else {
+          lastError = zaloError;
+        }
       }
     }
     if (lastError) {
@@ -226,7 +260,9 @@ export class OtpIdentityService {
     }
 
     return {
-      channel,
+      // "sms" when a Zalo request fell back to SMS: the client must verify with this channel.
+      channel: usedChannel,
+      ...(usedChannel !== channel ? { fellBackFrom: channel } : {}),
       phone,
       maskedPhone: maskPhone(phone),
       challengeId: challenge.id,
@@ -236,7 +272,7 @@ export class OtpIdentityService {
       resendAfterSeconds: rules.resendSeconds,
       resendAllowed: true,
       // Zalo: after this many seconds the same number may ask for the code by SMS instead.
-      ...(channel === "zalo" ? { smsSwitchAfterSeconds: Math.min(rules.zaloToSmsSeconds, rules.resendSeconds) } : {}),
+      ...(usedChannel === "zalo" ? { smsSwitchAfterSeconds: Math.min(rules.zaloToSmsSeconds, rules.resendSeconds) } : {}),
       testMode,
     };
   }

@@ -2,26 +2,36 @@ import crypto from "node:crypto";
 import path from "node:path";
 import { readFileSync } from "node:fs";
 import dotenv from "dotenv";
+import {
+  createPostgresTokenStore,
+  createZaloTokenManager,
+  ZaloOaTokenError,
+  type ZaloOaConfig,
+  type ZaloTokenStore,
+} from "@/lib/services/zalo-oa-token-service";
 
 /**
  * OTP providers (SMS, Zalo ZNS, WhatsApp) behind one small interface.
  *
  * Two kinds:
  *   - "message" providers only deliver a text: ZhaoXi makes the code and checks it
- *     (eSMS.vn SMS, eSMS.vn Zalo ZNS, test mode);
+ *     (eSMS.vn SMS, Zalo ZNS through eSMS or straight through the Zalo API, test mode);
  *   - "verify" providers make and check the code themselves (Unimatrix, Supabase,
  *     the generic zhaoxi-otp-adapter-v1 endpoint).
  *
  * Routing, cheapest first:
- *   - Vietnamese numbers (+84): SMS goes through eSMS brandname first; Zalo goes through
- *     eSMS ZNS (only +84, only when ESMS_ZNS_OA_ID and ESMS_ZNS_TEMPLATE_ID are set).
+ *   - Vietnamese numbers (+84): SMS goes through eSMS brandname first. Zalo (only +84) goes
+ *     through the provider(s) named by AUTH_ZALO_OTP_PROVIDER: "zalo_direct" (the Zalo ZNS API
+ *     with the OA's own tokens), "esms_zns" (eSMS, the default while the variable is unset),
+ *     a comma list to try several in order, or "off". The service falls back to SMS when every
+ *     Zalo provider fails (see otp-identity-service).
  *   - Every other calling code: Unimatrix first. eSMS is never tried, it cannot send abroad.
  * AUTH_SMS_OTP_PROVIDER / AUTH_SMS_OTP_FALLBACK_PROVIDER add the providers tried after
  * those, in that order. "test" sends nothing and accepts AUTH_OTP_TEST_CODE.
  */
 
 export type OtpChannel = "sms" | "zalo" | "whatsapp";
-export type ProviderName = "test" | "esms" | "esms_zns" | "unimatrix" | "supabase" | "generic";
+export type ProviderName = "test" | "esms" | "esms_zns" | "zalo_direct" | "unimatrix" | "supabase" | "generic";
 export const OTP_ADAPTER_CONTRACT = "zhaoxi-otp-adapter-v1";
 
 export class OtpProviderError extends Error {
@@ -194,9 +204,9 @@ function esmsZnsConfig() {
   };
 }
 
-/** True when Zalo codes can really be sent (keys, OA and template are all set). */
+/** True when Zalo codes can really be sent by at least one of the chosen Zalo providers. */
 export function zaloOtpConfigured() {
-  return Boolean(esmsZnsConfig());
+  return realProvidersFor("+84900000000", "zalo").length > 0;
 }
 
 const esmsZnsProvider: OtpProvider = {
@@ -243,6 +253,85 @@ const esmsZnsProvider: OtpProvider = {
     return { providerRef: typeof payload?.SMSID === "string" ? payload.SMSID : undefined };
   },
 };
+
+// ---------------------------------------------------------------------------
+// Zalo ZNS straight through the Zalo API (the OA's own tokens; pay per message to ZBS)
+// Docs: developers.zalo.me > ZBS Template Message > "Gửi tin Template qua SĐT".
+// ---------------------------------------------------------------------------
+const ZNS_SEND_URL = "https://business.openapi.zalo.me/message/template";
+/** "Access token invalid": the token was replaced or revoked; refresh once and retry. */
+const ZNS_ERROR_TOKEN_INVALID = -124;
+
+function zaloDirectConfig(): (ZaloOaConfig & { templateId: string; codeParam: string }) | null {
+  const appId = env("ZALO_APP_ID");
+  const appSecret = env("ZALO_APP_SECRET");
+  const oaId = env("ZALO_OA_ID");
+  const seedRefreshToken = env("ZALO_OA_REFRESH_TOKEN");
+  const templateId = env("ZALO_ZNS_OTP_TEMPLATE_ID");
+  if (!appId || !appSecret || !oaId || !seedRefreshToken || !templateId) return null;
+  return {
+    appId,
+    appSecret,
+    oaId,
+    seedRefreshToken,
+    templateId,
+    encryptionKey: env("ZALO_OA_TOKEN_ENCRYPTION_KEY") || undefined,
+    // The name of the code parameter in the approved "Mẫu chứa mã xác thực" template.
+    codeParam: env("ZALO_ZNS_OTP_PARAM") || "otp",
+  };
+}
+
+/** Zalo wants the number as 84xxxxxxxxx (country code, no "+", no leading 0). */
+export function zaloPhone(phone: string) {
+  return phone.replace(/^\+/, "");
+}
+
+export function createZaloDirectProvider(deps: { store?: ZaloTokenStore } = {}): OtpProvider {
+  return {
+    name: "zalo_direct",
+    ownsCode: false,
+    configured: (phone, channel = "zalo") => channel === "zalo" && isVietnamese(phone) && Boolean(zaloDirectConfig()),
+    async send({ phone, code, challengeId }) {
+      const config = zaloDirectConfig();
+      if (!config) throw new OtpProviderError("OTP_PROVIDER_NOT_CONFIGURED", 503, "Zalo ZNS is not configured.");
+      const tokens = createZaloTokenManager({ config, store: deps.store ?? createPostgresTokenStore(config.encryptionKey) });
+      const call = async (accessToken: string) => {
+        const { response, payload } = await postJson(ZNS_SEND_URL, {
+          headers: { access_token: accessToken },
+          body: {
+            phone: zaloPhone(phone),
+            template_id: config.templateId,
+            template_data: { [config.codeParam]: code },
+            // Up to 48 letters/digits: the challenge id without dashes (32 characters).
+            tracking_id: challengeId.replace(/-/g, ""),
+          },
+        }, "Zalo ZNS");
+        return { response, payload, error: Number(payload?.error) };
+      };
+      let accessToken: string;
+      try {
+        accessToken = await tokens.getAccessToken();
+        let result = await call(accessToken);
+        if (result.error === ZNS_ERROR_TOKEN_INVALID) {
+          accessToken = await tokens.getAccessToken({ rejected: accessToken });
+          result = await call(accessToken);
+        }
+        if (!result.response.ok || result.error !== 0) {
+          // Only the numeric code is logged: never the phone, the code or any token.
+          console.error("[otp.zalo_direct] rejected", { status: result.response.status, error: result.payload?.error });
+          const reason = Number.isFinite(result.error) ? String(Math.abs(result.error)) : "REJECTED";
+          throw new OtpProviderError(`ZALO_ZNS_${reason}`, 502, "Zalo rejected the OTP request.");
+        }
+        return { providerRef: typeof result.payload?.data?.msg_id === "string" ? result.payload.data.msg_id : undefined };
+      } catch (error) {
+        if (error instanceof ZaloOaTokenError) throw new OtpProviderError(error.code, 502, error.message);
+        throw error;
+      }
+    },
+  };
+}
+
+const zaloDirectProvider = createZaloDirectProvider();
 
 // ---------------------------------------------------------------------------
 // Unimatrix (international; the code is made and checked by Unimatrix)
@@ -383,6 +472,7 @@ const providers: Record<ProviderName, OtpProvider> = {
   test: testProvider,
   esms: esmsProvider,
   esms_zns: esmsZnsProvider,
+  zalo_direct: zaloDirectProvider,
   unimatrix: unimatrixProvider,
   supabase: supabaseProvider,
   generic: genericProvider,
@@ -397,10 +487,23 @@ function configuredName(variable: string): ProviderName | null {
   return value in providers && value !== "test" ? (value as ProviderName) : null;
 }
 
+/**
+ * Which Zalo provider(s) to try, in order (AUTH_ZALO_OTP_PROVIDER). Unset keeps the original
+ * behaviour (eSMS ZNS), so nothing changes until the variable is set. "off" turns Zalo codes
+ * off while SMS keeps working. Setting it back to "esms_zns" is the rollback to eSMS.
+ */
+export function zaloProviderNames(): ProviderName[] {
+  const aliases: Record<string, ProviderName> = { zalo_direct: "zalo_direct", zalo: "zalo_direct", direct: "zalo_direct", esms_zns: "esms_zns", esms: "esms_zns" };
+  const raw = env("AUTH_ZALO_OTP_PROVIDER").toLowerCase();
+  if (["off", "none", "disabled", "0", "false"].includes(raw)) return [];
+  const names = raw.split(",").map((part) => aliases[part.trim()]).filter((name): name is ProviderName => Boolean(name));
+  return names.length ? [...new Set(names)] : ["esms_zns"];
+}
+
 /** Real providers to try for this phone, main one first. */
 export function realProvidersFor(phone: string, channel: OtpChannel): OtpProvider[] {
   if (channel === "whatsapp") return genericProvider.configured(phone, "whatsapp") ? [genericProvider] : [];
-  if (channel === "zalo") return esmsZnsProvider.configured(phone, "zalo") ? [esmsZnsProvider] : [];
+  if (channel === "zalo") return zaloProviderNames().map((name) => providers[name]).filter((provider) => provider.configured(phone, "zalo"));
   // Cheapest route first: eSMS brandname inside Vietnam (about 500đ), Unimatrix abroad
   // (about 2,700đ, and the only route with the approved China signature +86 needs).
   // eSMS drops out for foreign numbers on its own (configured() is false for them).
