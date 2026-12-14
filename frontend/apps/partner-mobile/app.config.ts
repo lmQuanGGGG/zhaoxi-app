@@ -1,11 +1,11 @@
 import type { ExpoConfig } from "expo/config";
 
-// Google OAuth client ID là định danh công khai (không phải bí mật), cùng project Google Cloud với app ZhaoXi.
-// Web client: audience của ID token (backend đã chấp nhận). iOS cần client iOS RIÊNG cho bundle vn.zhaoxi.partner:
-// đặt EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID khi build; chưa có thì nút Google chỉ hiện trên Android.
-// Android: tạo client Android cho package vn.zhaoxi.partner + SHA-1 của EAS (không cần đặt vào app).
+// Google OAuth client ID là định danh công khai (không phải bí mật), cùng project Google Cloud zhaoxi-516310
+// với app ZhaoXi. Web client: audience của ID token (backend đã chấp nhận). iOS: client "ZhaoXi Partner iOS"
+// riêng cho bundle vn.zhaoxi.partner (team 79C936B7TQ). Android: client Android cho package vn.zhaoxi.partner
+// + SHA-1 keystore EAS, tạo trên Google Cloud, không cần đặt vào app.
 const googleWebClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || "855379016351-gl1ur283ut5s90077fcorggn9p9u4sf2.apps.googleusercontent.com";
-const googleIosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || "";
+const googleIosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || "855379016351-36b9h8hmr5436v9m9cjjpfncb07f0qne.apps.googleusercontent.com";
 // iOS nhận kết quả đăng nhập qua URL scheme là client iOS viết ngược.
 const googleIosUrlScheme = googleIosClientId ? `com.googleusercontent.apps.${googleIosClientId.replace(/\.apps\.googleusercontent\.com$/, "")}` : "";
 
