@@ -183,6 +183,12 @@ export async function loginWithOtp(phone: string, challenge: OtpChallenge, code:
   return finishPartnerLogin(data);
 }
 
+/** Đăng nhập bằng ID token Google (backend kiểm chữ ký và client ID như app ZhaoXi / web). */
+export async function loginWithGoogle(idToken: string, deviceId: string) {
+  const data = await identityCall("google", { idToken, role: "partner", locale: apiLocale(), deviceId, deviceName }, copy().loginFailed);
+  return finishPartnerLogin(data);
+}
+
 /** Đổi mã role-switch (host xin bằng phiên khách, `bridge.createRoleHandoff`) lấy phiên partner của cùng tài khoản. */
 export async function loginWithHandoff(code: string, deviceId: string, hostUserId: string) {
   let response: Response;

@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Animated, AppState, Easing, Image, Keyboard, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, TouchableWithoutFeedback, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Clipboard from "expo-clipboard";
-import { AuthApiError, configureApi, getAuthCapabilities, getOrderHistory, getPartnerOrganizations, getQueue, getRestaurantAnalytics, fulfill, loadAuth, login, loginWithHandoff, loginWithOtp, loginWithPin, logout, registerPush, startPartnerOtp, switchPartnerOrganization, updateKitchen, type OtpChallenge, type OtpChannel } from "./api";
+import { AuthApiError, configureApi, getAuthCapabilities, getOrderHistory, getPartnerOrganizations, getQueue, getRestaurantAnalytics, fulfill, loadAuth, login, loginWithGoogle, loginWithHandoff, loginWithOtp, loginWithPin, logout, registerPush, startPartnerOtp, switchPartnerOrganization, updateKitchen, type OtpChallenge, type OtpChannel } from "./api";
 import { configureNotifications, getPushToken, hostPushReason, isPartnerPush, notifyNewOrder } from "./notifications";
 import { ServiceOrderCard, ServiceOrderModal } from "./service-orders";
 import { C, s } from "./styles";
@@ -85,6 +85,7 @@ function Login({
   host,
   onHandoff,
   handoffError = "",
+  google,
 }: {
   onDone: (value: AuthState) => void;
   lang: Language;
@@ -94,11 +95,14 @@ function Login({
   /** Mini app: vào bằng tài khoản ZhaoXi đang đăng nhập ở host (đổi vai trò partner). */
   onHandoff?: () => Promise<AuthState>;
   handoffError?: string;
+  google?: PartnerGoogle;
 }) {
   // Giống web (packages/auth): màn chính là SĐT + OTP (Zalo/SMS); link phụ mở
   // "Tên đăng nhập / mật khẩu", và từ đó "Quên mật khẩu? Đăng nhập bằng mã PIN 6 số".
   const [mode, setMode] = useState<"otp" | "account" | "pin">("otp");
   const [showPassword, setShowPassword] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const showGoogle = Boolean(google?.available());
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [phone, setPhone] = useState("");
@@ -191,6 +195,18 @@ function Login({
   const resendSeconds = Math.max(0, Math.ceil((resendAt - now) / 1000));
   const smsSwitchSeconds = Math.max(0, Math.ceil((smsSwitchAt - now) / 1000));
   const switchMode = (next: "otp" | "account" | "pin") => { setMode(next); setError(""); setSuggestSms(false); };
+  async function googleLogin() {
+    if (!google) return;
+    setGoogleBusy(true); setError("");
+    try {
+      const idToken = await google.getIdToken();
+      if (idToken) onDone(await loginWithGoogle(idToken, await deviceId()));
+    } catch (e) {
+      setError(e instanceof AuthApiError || (e instanceof Error && !/^GOOGLE_/.test(e.message)) ? (e as Error).message : t.googleFailed);
+    } finally {
+      setGoogleBusy(false);
+    }
+  }
   async function handoff() {
     if (!onHandoff) return;
     setBusy(true); setError("");
@@ -259,7 +275,7 @@ function Login({
             )}
             {mode !== "otp" && (
               <Pressable onPress={() => switchMode("otp")} style={{ paddingVertical: 4, marginBottom: 14 }}>
-                <Text style={s.loginLink}>{t.quickBack}</Text>
+                <Text style={s.loginLink}>{showGoogle ? t.quickBackGoogle : t.quickBack}</Text>
               </Pressable>
             )}
             {mode !== "otp" && (
@@ -326,6 +342,23 @@ function Login({
                 </>
               ) : (
                 <>
+                  {showGoogle && (
+                    <>
+                      <Pressable style={[s.googleButton, (busy || googleBusy) && s.buttonDim]} disabled={busy || googleBusy} onPress={() => void googleLogin()}>
+                        {googleBusy ? <ActivityIndicator color={C.ink}/> : (
+                          <>
+                            <Ionicons name="logo-google" size={20} color="#4285F4"/>
+                            <Text style={s.googleButtonText}>{t.googleContinue}</Text>
+                          </>
+                        )}
+                      </Pressable>
+                      <View style={s.orRow}>
+                        <View style={s.orRule}/>
+                        <Text style={s.orText}>{t.orDivider}</Text>
+                        <View style={s.orRule}/>
+                      </View>
+                    </>
+                  )}
                   <Text style={s.label}>{t.phoneNumberLabel}</Text>
                   <View style={s.phoneRow}>
                     <View style={s.dialCode}><Text style={s.dialCodeText}>🇻🇳 +84</Text></View>
@@ -2111,7 +2144,10 @@ function Main({
  * Toàn bộ app Partner sau khi có gốc (SafeAreaProvider): app độc lập (`App.tsx`) và mini app trong host
  * (`miniapp.tsx`, có `host`) cùng render component này.
  */
-export function PartnerApp({ host }: { host?: PartnerHost }) {
+/** Đăng nhập Google của app Partner độc lập (App.tsx truyền vào); mini app không có, nên không kèm thư viện native. */
+export type PartnerGoogle = { available: () => boolean; getIdToken: () => Promise<string | null> };
+
+export function PartnerApp({ host, google }: { host?: PartnerHost; google?: PartnerGoogle }) {
   const [auth, setAuth] = useState<AuthState | null>();
   const [storedLang, setLang] = useState<Language>("vi");
   const [handoffError, setHandoffError] = useState("");
@@ -2192,6 +2228,7 @@ export function PartnerApp({ host }: { host?: PartnerHost }) {
       host={host}
       onHandoff={createHandoff && hostUserId ? handoffLogin : undefined}
       handoffError={handoffError}
+      google={host ? undefined : google}
     />
   );
 }

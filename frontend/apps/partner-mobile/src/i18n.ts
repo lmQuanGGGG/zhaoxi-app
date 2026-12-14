@@ -140,6 +140,10 @@ const COPY = {
     quickHint: "Dùng số điện thoại đã gắn với gian hàng. Mã OTP gửi qua Zalo hoặc SMS.",
     quickUseAccount: "Đăng nhập bằng tên đăng nhập / mật khẩu",
     quickBack: "← Đăng nhập bằng số điện thoại",
+    googleContinue: "Tiếp tục với Google",
+    orDivider: "hoặc",
+    quickBackGoogle: "← Đăng nhập bằng Google hoặc số điện thoại",
+    googleFailed: "Chưa đăng nhập được bằng Google. Vui lòng thử lại.",
     accountTitle: "Đăng nhập",
     accountHint: "Đăng nhập nhanh để tiếp tục",
     accountTabSignIn: "Đăng nhập",
@@ -269,6 +273,9 @@ const COPY = {
     // Lỗi do src/api.ts ném ra (mã lỗi backend, mất kết nối, đăng nhập) và tên thay thế khi đơn thiếu dữ liệu
     api: {
       errors: {
+        GOOGLE_TOKEN_AUDIENCE: "Chưa đăng nhập được bằng Google. Vui lòng thử lại.",
+        GOOGLE_TOKEN_INVALID: "Chưa đăng nhập được bằng Google. Vui lòng thử lại.",
+        IDENTITY_IN_USE: "Tài khoản Google này đã gắn với tài khoản khác.",
         OTP_RESEND_TOO_SOON: "Vui lòng chờ một chút rồi gửi lại mã.",
         OTP_RATE_LIMITED: "Bạn đã yêu cầu quá nhiều mã. Vui lòng thử lại sau.",
         OTP_INVALID_OR_EXPIRED: "Mã chưa đúng hoặc đã hết hạn.",
@@ -421,6 +428,10 @@ const COPY = {
     quickHint: "Use the phone number linked to your store. The code comes by Zalo or SMS.",
     quickUseAccount: "Sign in with username / password",
     quickBack: "← Sign in with phone number",
+    googleContinue: "Continue with Google",
+    orDivider: "or",
+    quickBackGoogle: "← Sign in with Google or phone",
+    googleFailed: "Couldn't sign in with Google. Please try again.",
     accountTitle: "Sign in",
     accountHint: "Quick sign-in to continue",
     accountTabSignIn: "Sign in",
@@ -550,6 +561,9 @@ const COPY = {
     // Errors thrown by src/api.ts (backend error codes, no connection, login) and names used when an order lacks data
     api: {
       errors: {
+        GOOGLE_TOKEN_AUDIENCE: "Couldn't sign in with Google. Please try again.",
+        GOOGLE_TOKEN_INVALID: "Couldn't sign in with Google. Please try again.",
+        IDENTITY_IN_USE: "This Google account belongs to another account.",
         OTP_RESEND_TOO_SOON: "Please wait a moment before requesting another code.",
         OTP_RATE_LIMITED: "Too many codes requested. Please try again later.",
         OTP_INVALID_OR_EXPIRED: "The code is wrong or has expired.",
@@ -702,6 +716,10 @@ const COPY = {
     quickHint: "使用绑定店铺的手机号，验证码通过 Zalo 或短信发送。",
     quickUseAccount: "使用用户名 / 密码登录",
     quickBack: "← 使用手机号码登录",
+    googleContinue: "使用 Google 继续",
+    orDivider: "或",
+    quickBackGoogle: "← 使用 Google 或手机号码登录",
+    googleFailed: "Google 登录未完成，请重试。",
     accountTitle: "登录",
     accountHint: "快捷登录以继续",
     accountTabSignIn: "登录",
@@ -831,6 +849,9 @@ const COPY = {
     // src/api.ts 抛出的错误（后端错误码、无法连接、登录）以及订单缺少数据时的替代名称
     api: {
       errors: {
+        GOOGLE_TOKEN_AUDIENCE: "Google 登录未完成，请重试。",
+        GOOGLE_TOKEN_INVALID: "Google 登录未完成，请重试。",
+        IDENTITY_IN_USE: "该 Google 账户已绑定其他账户。",
         OTP_RESEND_TOO_SOON: "请稍候再重新发送验证码。",
         OTP_RATE_LIMITED: "请求验证码次数过多，请稍后再试。",
         OTP_INVALID_OR_EXPIRED: "验证码错误或已过期。",
@@ -983,6 +1004,10 @@ const COPY = {
     quickHint: "매장에 등록된 전화번호를 사용하세요. 인증번호는 Zalo 또는 문자로 보내드려요.",
     quickUseAccount: "아이디 / 비밀번호로 로그인",
     quickBack: "← 전화번호로 로그인",
+    googleContinue: "Google로 계속하기",
+    orDivider: "또는",
+    quickBackGoogle: "← Google 또는 전화번호로 로그인",
+    googleFailed: "Google로 로그인하지 못했어요. 다시 시도해 주세요.",
     accountTitle: "로그인",
     accountHint: "빠르게 로그인하고 계속하세요",
     accountTabSignIn: "로그인",
@@ -1112,6 +1137,9 @@ const COPY = {
     // src/api.ts가 던지는 오류(백엔드 오류 코드, 연결 실패, 로그인)와 주문 데이터가 없을 때의 대체 이름
     api: {
       errors: {
+        GOOGLE_TOKEN_AUDIENCE: "Google로 로그인하지 못했어요. 다시 시도해 주세요.",
+        GOOGLE_TOKEN_INVALID: "Google로 로그인하지 못했어요. 다시 시도해 주세요.",
+        IDENTITY_IN_USE: "이 Google 계정은 다른 계정에 연결되어 있어요.",
         OTP_RESEND_TOO_SOON: "잠시 후 다시 인증번호를 요청해 주세요.",
         OTP_RATE_LIMITED: "인증번호 요청이 너무 많아요. 나중에 다시 시도해 주세요.",
         OTP_INVALID_OR_EXPIRED: "인증번호가 틀렸거나 만료되었어요.",
