@@ -106,11 +106,16 @@ export async function login(username: string, password: string, deviceId: string
 }
 
 export async function loginWithPhone(phone: string, pin: string, deviceId: string) {
+  return loginWithPin({ phone }, pin, deviceId);
+}
+
+/** PIN 6 số với tên đăng nhập hoặc số điện thoại (giống màn "Đăng nhập bằng mã PIN 6 số" trên web). */
+export async function loginWithPin(who: { phone?: string; username?: string }, pin: string, deviceId: string) {
   let response: Response;
   try {
     response = await fetch(`${API_URL}/api/auth/identity/pin/login`, {
       method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ role: "partner", phone, pin, deviceId, deviceName }),
+      body: JSON.stringify({ role: "partner", ...(who.phone ? { phone: who.phone } : { username: who.username?.trim().toLowerCase() }), pin, deviceId, deviceName }),
     });
   } catch {
     throw new Error(copy().network(API_URL));
