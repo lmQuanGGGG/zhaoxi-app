@@ -127,6 +127,22 @@ export const authIdentities = pgTable(
 );
 
 /**
+ * Zalo OA access/refresh token pair, one row per OA. A Zalo refresh token is single-use and
+ * is replaced each time it is used, so the current pair is shared here between all server
+ * instances (see lib/services/zalo-oa-token-service.ts). Values are encrypted when
+ * ZALO_OA_TOKEN_ENCRYPTION_KEY is set.
+ */
+export const zaloOaTokens = pgTable("zalo_oa_tokens", {
+  oaId: varchar("oa_id", { length: 32 }).primaryKey(),
+  accessToken: text("access_token").notNull(),
+  accessExpiresAt: timestamp("access_expires_at", { withTimezone: true }).notNull(),
+  refreshToken: text("refresh_token").notNull(),
+  refreshExpiresAt: timestamp("refresh_expires_at", { withTimezone: true }),
+  seedHash: varchar("seed_hash", { length: 64 }).notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
  * One row per OTP sent. Lives in Postgres so a code sent by one serverless
  * instance can be checked by another, and so send limits hold across them.
  * codeHash is null when the provider itself checks the code (Unimatrix).
