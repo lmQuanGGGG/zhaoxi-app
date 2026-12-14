@@ -1,8 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
-import { KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import * as Clipboard from "expo-clipboard";
+import { useEffect, useRef, useState } from "react";
+import { AppState, KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, FadeInDown, LinearTransition } from "react-native-reanimated";
 import { ApiError, loginWithPassword, loginWithPin, setPin, signInWithGoogle, startOtp, verifyOtp, type OtpChallenge, type OtpChannel } from "../src/api/client";
 import { getAuthCapabilities } from "../src/api/endpoints";
@@ -17,6 +18,12 @@ import { toast } from "../src/ui/toast";
 
 type Mode = "otp" | "pin" | "password";
 const dialCodes = ["+84", "+86", "+852", "+1"] as const;
+
+/** The 6-digit code in copied text ("123456", or a whole Zalo message), or "". */
+export function codeFromText(text: string | null | undefined) {
+  const match = String(text || "").match(/(?:^|\D)(\d{6})(?!\d)/);
+  return match ? match[1]! : "";
+}
 
 export default function LoginScreen() {
   const { t, locale } = useI18n();
@@ -120,6 +127,40 @@ export default function LoginScreen() {
     // The OS autofills the whole SMS code at once (iOS oneTimeCode / Android sms-otp): verify right away.
     if (digits.length === 6 && !busy) void verify(digits);
   };
+
+  // iOS and Android only autofill codes from SMS, never from Zalo. The Zalo OTP message has a
+  // "Sao chép mã" button, so when the user comes back from Zalo the copied code is read and
+  // verified. Each clipboard value is used once, so a stale or wrong code is not retried.
+  const triedClip = useRef("");
+  const fillFromClipboard = async (manual = false) => {
+    try {
+      if (!manual && !(await Clipboard.hasStringAsync())) return;
+      const found = codeFromText(await Clipboard.getStringAsync());
+      if (!found) {
+        if (manual) setError(t.login.noCodeCopied);
+        return;
+      }
+      if (!manual && found === triedClip.current) return;
+      triedClip.current = found;
+      haptic.success();
+      onCode(found);
+    } catch {
+      // Paste refused (iOS "Don't Allow"): the user can still type the code.
+    }
+  };
+  const challengeId = challenge?.challengeId;
+  const zaloChallenge = challenge?.channel === "zalo";
+  useEffect(() => {
+    if (!challengeId || !zaloChallenge) return;
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") void fillFromClipboard();
+    });
+    return () => sub.remove();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-subscribe per challenge only
+  }, [challengeId, zaloChallenge]);
+  const openZalo = () => {
+    Linking.openURL("zalo://").catch(() => Linking.openURL("https://zalo.me").catch(() => undefined));
+  };
   const googleLogin = async () => {
     setGoogleBusy(true);
     setError("");
@@ -214,6 +255,15 @@ export default function LoginScreen() {
                       <Animated.View entering={FadeIn.duration(200)} style={{ gap: 10 }}>
                         {challenge.testMode ? <Text style={styles.testMode}>{t.login.testMode}</Text> : null}
                         <Field label={t.login.code} value={code} onChangeText={onCode} keyboardType="number-pad" autoComplete={Platform.OS === "android" ? "sms-otp" : "one-time-code"} textContentType="oneTimeCode" autoFocus maxLength={6} style={styles.code} />
+                        {challenge.channel === "zalo" ? (
+                          <>
+                            <Text style={[font.small, { textAlign: "center" }]}>{t.login.zaloCopyHint}</Text>
+                            <View style={{ flexDirection: "row", gap: 8 }}>
+                              <Button small variant="secondary" icon="chatbubbles" title={t.login.openZalo} disabled={busy} onPress={openZalo} style={{ flex: 1 }} />
+                              <Button small variant="secondary" icon="clipboard" title={t.login.pasteCode} disabled={busy} onPress={() => void fillFromClipboard(true)} style={{ flex: 1 }} />
+                            </View>
+                          </>
+                        ) : null}
                         <Button title={t.login.verify} icon="shield-checkmark" loading={busy} disabled={code.length < 4} onPress={() => void verify()} />
                         <Button title={resendSeconds ? `${t.login.resendIn} ${resendSeconds}s` : t.login.resend} variant="ghost" disabled={resendSeconds > 0 || busy} onPress={() => sendOtp(challenge.channel ?? "sms")} />
                         {challenge.channel === "zalo" ? (
