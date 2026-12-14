@@ -183,10 +183,11 @@ export type PayosCheckout = {
 export type OrderPayosState = { paymentId: string; requestId: string; paymentStatus: string; orderStatus: string | null; expiresAt: string | null; checkout: PayosCheckout | null };
 
 export type SavedAddress = { id: string; label: string; recipientName?: string | null; recipientPhone?: string | null; addressText: string; latitude?: number | null; longitude?: number | null; isDefault: boolean };
+export type Gender = "male" | "female" | "other";
 export type CustomerProfile = {
   user?: { id?: string; displayName?: string | null; phone?: string | null; email?: string | null; avatarUrl?: string | null };
   identity?: { isGuest?: boolean; zhaoxiId?: string | null };
-  profile?: { addressText?: string | null; latitude?: number | null; longitude?: number | null; nationality?: string | null; cityName?: string | null; whatsapp?: string | null; wechatContactId?: string | null } | null;
+  profile?: { gender?: string | null; birthday?: string | null; addressText?: string | null; latitude?: number | null; longitude?: number | null; nationality?: string | null; cityName?: string | null; whatsapp?: string | null; wechatContactId?: string | null } | null;
   addresses?: SavedAddress[];
 };
 /** `GET /api/account/me`: vai trò và gian hàng (organization) người dùng là thành viên đang hoạt động. */

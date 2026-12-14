@@ -224,7 +224,16 @@ export type OtpChallenge = {
   /** True when the backend runs in OTP test mode (no real SMS; fixed code). */
   testMode?: boolean;
 };
-export type SignInResult = AuthState & { isNewUser?: boolean; needsProfileCompletion?: boolean; mergedGuest?: boolean; linked?: boolean };
+export type SignInResult = AuthState & {
+  isNewUser?: boolean;
+  needsProfileCompletion?: boolean;
+  /** Customer signed in by phone still lacks a name, birthday or gender. */
+  needsBasicProfile?: boolean;
+  /** False when the account has no 6-digit PIN yet: the app offers one after a phone sign-in. */
+  hasPin?: boolean;
+  mergedGuest?: boolean;
+  linked?: boolean;
+};
 
 export async function startOtp(phone: string, locale: string, channel: OtpChannel = "sms") {
   if (!auth) await bootstrapGuest(locale);
