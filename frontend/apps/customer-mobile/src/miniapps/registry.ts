@@ -98,7 +98,8 @@ export const fallbackMiniApps: readonly MiniAppEntry[] = [
     },
     icon: "chatbubbles-outline",
     tint: "#0FAF7A",
-    chrome: "light",
+    // Header sáng: nút kính "••• ×" cần icon tối (khớp `chrome` trên registry backend).
+    chrome: "dark",
     devManifestUrl: `http://localhost:8096/miniapp-manifest.json?platform=${Platform.OS}`,
   },
 ];
