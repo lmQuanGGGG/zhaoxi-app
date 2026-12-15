@@ -14,7 +14,8 @@ import type { OrderChatMessage, OrderChatSummary, OrderChatThread } from "./type
 // Realtime is polling (4s in an open thread, 10s on the list, 15s for the badge)
 // plus a refresh whenever a chat push arrives.
 
-// Floating Liquid Glass composer, same size as the ZhaoXi host chat (customer-mobile app/chat/[threadId].tsx).
+// Floating composer like the ZhaoXi host chat (customer-mobile app/chat/[threadId].tsx): one white pill,
+// soft shadow, no border, round green send button inside it on the right.
 const COMPOSER_HEIGHT = 72;
 const COMPOSER_RADIUS = 36;
 
@@ -332,9 +333,10 @@ export function OrderChatModal({ orgId, requestId, lang, refreshKey, onClose, on
           {canSend ? (
             <View onLayout={(e) => setComposerH(e.nativeEvent.layout.height)} style={[styles.composerWrap, { paddingBottom: Math.max(insets.bottom - 14, 10) }]}>
               {!!error && <Text style={[s.error, { marginBottom: 8 }]}>{error}</Text>}
-              <View style={[styles.composerPill, !LIQUID_GLASS && styles.composerShadow]}>
-                {/* Backdrop only (pointerEvents none): Pressables nested inside a GlassView let taps fall through on iOS 26+. */}
-                <GlassFill radius={COMPOSER_RADIUS} />
+              <View style={styles.composerPill}>
+                {/* Backdrop only (pointerEvents none): Pressables nested inside a GlassView let taps fall through on iOS 26+.
+                    White tint over the white pill: Liquid Glass only adds its rim, the pill stays white over the grey chat. */}
+                <GlassFill radius={COMPOSER_RADIUS} tint={LIQUID_GLASS ? "rgba(255,255,255,0.7)" : C.white} />
                 {drafts.length ? (
                   <View style={styles.drafts}>
                     {drafts.map((photo) => (
@@ -355,7 +357,7 @@ export function OrderChatModal({ orgId, requestId, lang, refreshKey, onClose, on
                     </>
                   ) : null}
                   <TextInput value={text} onChangeText={setText} placeholder={t.placeholder} placeholderTextColor={C.muted} style={styles.input} multiline maxLength={2000} />
-                  <Pressable disabled={!text.trim() && !drafts.length} onPress={submit} style={({ pressed }) => [styles.send, !text.trim() && !drafts.length && { opacity: 0.5 }, pressed && { transform: [{ scale: 0.94 }] }]}>
+                  <Pressable accessibilityRole="button" disabled={!text.trim() && !drafts.length} onPress={submit} style={({ pressed }) => [styles.send, !text.trim() && !drafts.length && styles.sendEmpty, pressed && { transform: [{ scale: 0.94 }] }]}>
                     <Ionicons name="send" size={20} color={C.white} />
                   </Pressable>
                 </View>
@@ -404,11 +406,11 @@ const styles = StyleSheet.create({
   own: { backgroundColor: C.green, borderBottomRightRadius: 6 },
   other: { backgroundColor: C.white, borderBottomLeftRadius: 6, shadowColor: "#173c2c", shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
   bubbleText: { color: C.ink, fontSize: 15, lineHeight: 21 },
-  // Floating Liquid Glass pill like the tab dock (64pt), a little taller for typing; transparent around it.
+  // Floating white pill like the tab dock (64pt), a little taller for typing; transparent around it.
+  // Solid white (not see-through) so it reads like the host chat over the grey thread; the soft shadow lifts it
+  // off the messages instead of a border. The fill also gives iOS a shape to cast the shadow from.
   composerWrap: { paddingHorizontal: 12, paddingTop: 8 },
-  composerPill: { minHeight: COMPOSER_HEIGHT, borderRadius: COMPOSER_RADIUS, paddingHorizontal: 10, paddingVertical: 10, justifyContent: "center" },
-  // Without real Liquid Glass the pill is a translucent white fill: the dock's soft shadow lifts it off the messages.
-  composerShadow: { shadowColor: "#18211E", shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 12 }, elevation: 6 },
+  composerPill: { minHeight: COMPOSER_HEIGHT, borderRadius: COMPOSER_RADIUS, paddingHorizontal: 10, paddingVertical: 10, justifyContent: "center", backgroundColor: C.white, shadowColor: "#18211E", shadowOpacity: 0.1, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
   composer: { flexDirection: "row", alignItems: "flex-end", gap: 4 },
   tool: { width: 40, height: 52, alignItems: "center", justifyContent: "center" },
   drafts: { flexDirection: "row", gap: 8, paddingHorizontal: 6, paddingTop: 2, paddingBottom: 8 },
@@ -424,4 +426,6 @@ const styles = StyleSheet.create({
   viewerClose: { position: "absolute", right: 18, width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.18)" },
   input: { flex: 1, minHeight: 52, maxHeight: 140, paddingHorizontal: 10, paddingTop: 16, paddingBottom: 16, fontSize: 16, color: C.ink },
   send: { width: 52, height: 52, borderRadius: 26, backgroundColor: C.green, alignItems: "center", justifyContent: "center" },
+  // Nothing to send yet: a lighter green, solid so it does not mix with the glass behind it.
+  sendEmpty: { backgroundColor: "#83e0b0" },
 });
